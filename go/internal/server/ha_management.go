@@ -206,10 +206,8 @@ func commitHACandidate(ctx context.Context, configPath string, candidate ha.Gene
 	if err != nil {
 		return err
 	}
-	secureClient := ownedhttp.NewClient(ownedhttp.ClientOptions{})
-	insecureClient := ownedhttp.NewClient(ownedhttp.ClientOptions{
-		TLSConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec
-	})
+	secureClient := newHASyncHTTPClient(nil)
+	insecureClient := newHASyncHTTPClient(&tls.Config{InsecureSkipVerify: true}) //nolint:gosec
 	coordinator := ha.Coordinator{Client: ha.SyncClient{HTTPClientForPeer: func(peer ha.Peer) ownedhttp.Doer {
 		if peer.AllowInsecure {
 			return insecureClient

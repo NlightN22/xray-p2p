@@ -59,6 +59,9 @@ when a previously staged HA update becomes API-capable. HA synchronization
 requires successful remote commits for its voting quorum; a prepared peer
 whose runtime apply fails no longer counts as a committed acknowledgement.
 The coordinator retains its old local generation when committed quorum fails.
+HA synchronization has a dedicated bounded 20-second request/header budget
+for runtime verification and persistence, below the control server write
+timeout. Dial/TLS timeouts and cancellation remain bounded independently.
 
 ## Verification evidence
 
