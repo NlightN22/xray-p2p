@@ -20,7 +20,6 @@ arches:
   - aarch64_generic
   - arm_cortex-a15_neon-vfpv4
   - i386_pentium4
-  - mips_24kc
   - mipsel_24kc
   - x86_64
 
@@ -43,5 +42,6 @@ package_filename:
   regex: '^(?P<name>[A-Za-z0-9][A-Za-z0-9+.-]*)_(?P<version>[0-9]+\.[0-9]+\.[0-9]+)-(?P<pkgrel>[0-9]+)_(?P<arch>[^.]+)\.ipk$'
 
 retention:
-  keep_last: 5
+  # Historical packages remain in GitHub Releases; Pages stays below its 1 GB limit.
+  keep_last: 1
 

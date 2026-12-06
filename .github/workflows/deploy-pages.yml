@@ -40,6 +40,11 @@ jobs:
           MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
+          if [ "$MODE" = "both" ]; then
+            rm -rf .pages
+            mkdir -p .pages
+            exit 0
+          fi
           run_id="$(gh run list --workflow deploy-pages.yml --json databaseId,conclusion -L 50 \
             | jq -r '.[] | select(.conclusion=="success") | .databaseId' \
             | head -n 1 || true)"
@@ -125,8 +130,8 @@ jobs:
             echo "No stable releases found to download .ipk assets from." >&2
             exit 1
           fi
-          # Keep a rolling history for the feed (latest 5 stable releases).
-          tags=("${tags[@]:0:5}")
+          # Keep history in GitHub Releases, not nine copies of it on Pages.
+          tags=("${tags[@]:0:1}")
           echo "Downloading .ipk assets from releases: ${tags[*]}" >&2
           for t in "${tags[@]}"; do
             gh release download "$t" -p "*.ipk" -D .tmp/release-ipks || true
@@ -144,6 +149,7 @@ jobs:
         if: ${{ inputs.mode == 'feed-only' || inputs.mode == 'both' }}
         run: |
           set -euo pipefail
+          python3 scripts/publish/pages_limits.py prune --pages-root .pages
           python3 scripts/publish/openwrt_feed.py assemble \
             --manifest openwrt/feed-manifest.yml \
             --inputs-root .tmp/inputs \
@@ -208,11 +214,31 @@ jobs:
           cp -a openwrt/repo/install-xp2p.sh .pages/install-xp2p.sh
           chmod 755 .pages/install-xp2p.sh
 
+      - name: Check published Pages size
+        run: python3 scripts/publish/pages_limits.py check --pages-root .pages
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./.pages
           retention-days: 90
+
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            artifact_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              --jq '.artifacts[] | select(.name=="github-pages") | .id')"
+            if [ -n "$artifact_id" ]; then
+              sleep 5
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Pages artifact metadata did not become available" >&2
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
