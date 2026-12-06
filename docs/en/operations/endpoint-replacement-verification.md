@@ -51,6 +51,10 @@ Use `-Scenario running` or `-Scenario staged` to rerun one failed parameter.
 The default runs both cases. Failure dumps retain the complete `.state` tree,
 apply markers, process information, and role logs in a separate failure journal.
 
+Use `-KeepEnvironment` only when immediately continuing another focused check
+on the same Debian group. It skips the final halt; run `make halt-deb12` after
+the last check and before starting any other VM group.
+
 ## Verification recorded on 2026-12-07
 
 - Published 0.3.1: staged replacement passed. Running replacement failed

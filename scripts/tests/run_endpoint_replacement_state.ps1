@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string] $Package,
-    [ValidateSet('all', 'staged', 'running')][string] $Scenario = 'all'
+    [ValidateSet('all', 'staged', 'running')][string] $Scenario = 'all',
+    [switch] $KeepEnvironment
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,8 +35,10 @@ try {
         Tee-Object -FilePath $logPath | Out-Null
     $exitCode = $LASTEXITCODE
 } finally {
-    make halt-deb12 *>> $environmentLog
-    if ($LASTEXITCODE -ne 0) { $exitCode = 1 }
+    if (-not $KeepEnvironment) {
+        make halt-deb12 *>> $environmentLog
+        if ($LASTEXITCODE -ne 0) { $exitCode = 1 }
+    }
     Pop-Location
 }
 Write-Host "Endpoint replacement checks exit=$exitCode. Log: $logPath"
