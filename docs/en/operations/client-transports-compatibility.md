@@ -75,8 +75,17 @@ interface through the running core API.
 [Repeatable connection-count measurements](client-transport-benchmark.md)
 cover the bundled core with Mux enabled and disabled and XHTTP.
 
-Full host, package upgrade, credential recovery and resource plateau evidence
-must be recorded with the final release artifact. Parser success alone is
+The 155-case complete Linux host session recorded 154 passes and one
+intermittent core startup stall in the restart-owner test (36m22s). Six
+independent repetitions of the unchanged test passed; the original startup
+stall was not reproduced and its cause remains unconfirmed. No clean full
+session is claimed. Further verification was explicitly narrowed to focused
+checks. On the prepared 0.3.0 package, ten upgrade, credential and forward/reverse
+traffic checks passed. A subsequent HA request-budget correction passed its
+slow-commit/cancellation regression and the HA primary-loss/failover test.
+The nightly five-client resource plateau passed in the complete host session.
+Native Windows and Linux/WSL Go tests, schema checks and lifecycle analysis
+passed after the final implementation change. Parser success alone is
 not proof of connectivity or resource acceptance on routers. See the
 [upgrade guide](xray-26.11.9-upgrade-preparation.md) for rollback and rollout.
 
