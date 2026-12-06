@@ -18,9 +18,9 @@ var expiryDaysPattern = regexp.MustCompile(`expires in -?\d+ days`)
 
 var humanBaselineDigests = map[string]string{
 	"xp2p client forward list":        "61cc0911cd51e9202099a12879b83ce3d76e8c8d6ce81d3ea514e8041965a41d",
-	"xp2p client dns-forward list":    "b9c5213e8c7184e024fd0fabae91122e4667927ded6e39d7860033b5f76d5349",
-	"xp2p client dns-forward add":     "8d7e936b0a7ee106cac26f1ec162c97e3e203cc252d9e5626e9b300188ab099a",
-	"xp2p client dns-forward remove":  "972e9c90f9d46f0bc412c4cfabac84e90863449b51d781a8cd071639a32e008e",
+	"xp2p client dns-forward list":    "6bb380a340348960522b2833d13c7f47dc6ee527320c4824524986b812e6e28b",
+	"xp2p client dns-forward add":     "0bf597006b87d5a5284e86c1fdb38bb7aba23cb8b7c18b670dea1708c0e70363",
+	"xp2p client dns-forward remove":  "e47d0f0fbc769dc4bc5792f8b0abbf2503024986e68bd614059d4a864c6e60c9",
 	"xp2p client group list":          "d2e06c9bf3f108f1720c422146aa999f152c7dc4d300e0eff7e46a0c02d47958",
 	"xp2p client list":                "ed3a4389ed1bd63176519c0f6695d5e353fbd67e55a5fac34a5ae9a54d4a0076",
 	"xp2p client mode":                "9c27100236b105e08827018e7dbca1cd18dabf4105a48d1a8bb9e44c2f22bba3",
@@ -36,14 +36,14 @@ var humanBaselineDigests = map[string]string{
 	"xp2p client subscription offers": "10d2a8c8ce02c4fa4df94500e3fc4ed0dfc7a6308bb626b8d810dc80fc2266c2",
 	"xp2p client subscription status": "b902257fb2a1b3f254de1ddd13f26e3d47507a6d2d8f5025e9c7518250ff7704",
 	"xp2p heartbeat contract":         "f40c05e3d46a73d7e1445db6fedc953a65f8ee65af751ee730c4efe1dda81791",
-	"xp2p nat-redirect list":          "192df5a2fa7407e711cdbf08955880814baf7a0955da786adaf4ab72006b8db9",
-	"xp2p nat-redirect add":           "4379792348e26b4a8d934563c6b42a386a272ee5b766e7a912c628451f1b553c",
-	"xp2p nat-redirect remove":        "b126d344d9a5d8247e32a1292f506c8ec69c2f175f379f1de606c17a339b1b08",
+	"xp2p nat-redirect list":          "e06f52b42b7b1f13cea28a00c162ece9ca16d88b86add145cc6b43b7c93f02c4",
+	"xp2p nat-redirect add":           "af7a5e8fbe56e47b575a6cc7534d51aa9279797c980ce61682b7a08948211fa2",
+	"xp2p nat-redirect remove":        "674b39640f88c552dfca76a4ed3dc3e9dacbdf1baf209341c56e9f8cf6acdf0e",
 	"xp2p server cert state":          "b5a7fa65293ada8b7e53e1aaec5af341e3a5c6cc0d1f57b81cc2a521628b6537",
 	"xp2p server cert set":            "5f6d509889f394332271abefecd3ac6893c426e4f537d184b3144aaba96f6015",
-	"xp2p server dns-forward list":    "b9c5213e8c7184e024fd0fabae91122e4667927ded6e39d7860033b5f76d5349",
-	"xp2p server dns-forward add":     "8d7e936b0a7ee106cac26f1ec162c97e3e203cc252d9e5626e9b300188ab099a",
-	"xp2p server dns-forward remove":  "972e9c90f9d46f0bc412c4cfabac84e90863449b51d781a8cd071639a32e008e",
+	"xp2p server dns-forward list":    "6bb380a340348960522b2833d13c7f47dc6ee527320c4824524986b812e6e28b",
+	"xp2p server dns-forward add":     "0bf597006b87d5a5284e86c1fdb38bb7aba23cb8b7c18b670dea1708c0e70363",
+	"xp2p server dns-forward remove":  "e47d0f0fbc769dc4bc5792f8b0abbf2503024986e68bd614059d4a864c6e60c9",
 	"xp2p server forward list":        "61cc0911cd51e9202099a12879b83ce3d76e8c8d6ce81d3ea514e8041965a41d",
 	"xp2p server ha channel inspect":  "025b214b8a50f135b4bc2206a4e53aceef790d8cc6c64a13741d67472ffe7b7f",
 	"xp2p server ha channel list":     "bc512408ba1dc05dd3de6cad9f23d4f106edefc499a71a4176bfc6e08e103b65",
@@ -68,13 +68,13 @@ var humanBaselineDigests = map[string]string{
 
 var humanPlatformBaselineDigests = map[string]map[string]string{
 	"xp2p client remove": {
-		"linux": "cd26ffa56db354024860603f29c39547727fc59a9045f2e49d45b15f9bc71b31",
+		"linux": "5bdcc01b6965739c1cdb88a3f49d5a530d10e901c46ed7388556be468ea9bb5a",
 	},
 	"xp2p server cert set": {
-		"linux": "9015a140ee7d4749ff6d3e37b2f435e43e8862820bf9e302f06a18d1e0d747f0",
+		"linux": "4f59d6edd5947c12e220b6ab9f408083e08ac6fb86117285f2843b3a5aae10ee",
 	},
 	"xp2p server remove": {
-		"linux": "78c93050715e9f36a371952723815fc2400d0389b75e54de6b2011f03b84081c",
+		"linux": "6373d6a355a200f7a8aab3ea5e48ae0ffe60004add5cc6d98582a395b977555b",
 	},
 }
 

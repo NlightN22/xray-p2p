@@ -4,10 +4,10 @@ const emptyMutationHumanBaseline = "cbf7e7f57a3ba1abf2828a511a25e8ae15988f43c891
 
 var mutationHumanPlatformBaselineDigests = map[string]map[string]string{
 	"xp2p client mode": {
-		"linux": "e3e164a13b1e3f49145a67903a69704091d355b7b07db00703b1e4a276e2ae7a",
+		"linux": "812516dd8e70742d1ace23f223c000a92f21f76cc2d4d3617e61c0bfe5d25347",
 	},
 	"xp2p server mode": {
-		"linux": "a3c8f67cc1af107913e23a7b2699a5e5de54537599b534dea5bb3e2ccb00145e",
+		"linux": "23c440a1bea50797ee6a192ebd045aa3d311107f2e42555a60517f71deaad5f8",
 	},
 }
 
