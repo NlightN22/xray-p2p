@@ -120,8 +120,15 @@ func applyPendingIfRequestedLocked(role string) (*apply.Rollback, bool, apply.Re
 }
 
 func tryRuntimeApplyPending(ctx context.Context, role string) (xraylive.RuntimeApplyResult, error) {
+	liveDir, err := config.LiveRoleDir(role)
+	if err != nil {
+		return xraylive.RuntimeApplySkipped, err
+	}
+	if err := xraylive.WaitForPendingAPI(ctx, config.ApplyRequestPath(), config.ApplyErrorPath(), role, liveDir); err != nil {
+		logging.Debug("runtime API readiness wait ended", "role", role, "err", err)
+	}
 	var result xraylive.RuntimeApplyResult
-	err := apply.WithRoleLock(ctx, config.StateRoot(), role, func() error {
+	err = apply.WithRoleLock(ctx, config.StateRoot(), role, func() error {
 		var err error
 		result, err = tryRuntimeApplyPendingLocked(ctx, role)
 		return err
