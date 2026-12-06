@@ -59,7 +59,7 @@ outbound_tag = "edge-a"
 		},
 		{
 			path:        "xp2p client forward add",
-			successArgs: []string{"client", "forward", "add", "--target", "unicode-例.example:443", "--listen-port", "62101", "--proto", "tcp"},
+			successArgs: []string{"client", "forward", "add", "--target", "unicode-例.example:443", "--proto", "tcp"},
 			failureArgs: []string{"client", "forward", "add", "--target", "invalid-target"},
 			fixture:     base,
 		},
@@ -109,7 +109,7 @@ outbound_tag = "edge-a"
 	for _, item := range definitions {
 		item := item
 		factory := func(t *testing.T) mutationFixture {
-			fixture := newClientMutationFixture(t, item.fixture, item.successArgs, item.failureArgs, item.sensitive)
+			fixture := newClientMutationFixture(t, item.fixture, mutationSuccessArgs(t, item.successArgs), item.failureArgs, item.sensitive)
 			if item.path == "xp2p client update" {
 				assertDesired := fixture.assertSuccess
 				fixture.assertSuccess = func(t *testing.T, before, after any) {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/configio"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 	"github.com/NlightN22/xray-p2p/go/internal/xrayconfig"
 )
 
@@ -53,7 +54,7 @@ func writeOutboundsConfig(path string, direct xrayconfig.DirectOutboundConfig, e
 
 	out.Outbounds = append(out.Outbounds, preserved...)
 	for _, ep := range endpoints {
-		outbound, err := trojanOutbound(ep, endpointIPs, requireEndpointIPs)
+		outbound, err := tunnelOutbound(ep, endpointIPs, requireEndpointIPs, true)
 		if err != nil {
 			return err
 		}
@@ -119,7 +120,7 @@ func filterUnmanagedOutbounds(existing []any, managed map[string]struct{}) []any
 	return result
 }
 
-func tunnelOutbound(ep clientEndpointRecord, endpointIPs map[string]fullTunnelEndpointIPs, requireEndpointIPs bool) (any, error) {
+func tunnelOutbound(ep clientEndpointRecord, endpointIPs map[string]fullTunnelEndpointIPs, requireEndpointIPs, muxEnabled bool) (any, error) {
 	address := ep.Address
 	serverName := ep.ServerName
 	if requireEndpointIPs {
@@ -138,6 +139,7 @@ func tunnelOutbound(ep clientEndpointRecord, endpointIPs map[string]fullTunnelEn
 		Network:  "tcp",
 		Security: ep.Security,
 		TLSSettings: tlsSettings{
+			UseSystemCA:          true,
 			ServerName:           serverName,
 			ALPN:                 ep.ALPN,
 			PinnedPeerCertSHA256: ep.PinnedPeerCertSHA256,
@@ -149,7 +151,19 @@ func tunnelOutbound(ep clientEndpointRecord, endpointIPs map[string]fullTunnelEn
 			},
 		},
 	}
+	mux := outboundMux{Enabled: muxEnabled}
+	if muxEnabled {
+		mux.Concurrency = 128
+		mux.XUDPConcurrency = -1
+		mux.XUDPProxyUDP443 = "skip"
+	}
+	if ep.Profile == string(tunnel.ProfileVLESSXHTTPTLS) || ep.Transport == "xhttp" {
+		return xhttpProxyOutbound(ep, address, stream.TLSSettings)
+	}
 	if ep.Protocol == "vless" {
+		if strings.HasPrefix(ep.Flow, "xtls-rprx-vision") {
+			mux = outboundMux{}
+		}
 		return map[string]any{
 			"protocol": "vless",
 			"tag":      ep.Tag,
@@ -159,23 +173,31 @@ func tunnelOutbound(ep clientEndpointRecord, endpointIPs map[string]fullTunnelEn
 				}},
 			}}},
 			"streamSettings": stream,
+			"mux":            mux,
 		}, nil
 	}
-	return struct {
-		Protocol       string         `json:"protocol"`
-		Settings       trojanSettings `json:"settings"`
-		StreamSettings streamSettings `json:"streamSettings"`
-		Tag            string         `json:"tag"`
-	}{
+	return trojanProxyOutbound{
 		Protocol:       "trojan",
 		Settings:       trojanSettings{Servers: []trojanServer{{Address: address, Port: ep.Port, Password: ep.Password, Email: ep.User}}},
 		StreamSettings: stream,
 		Tag:            ep.Tag,
+		Mux:            mux,
 	}, nil
 }
 
-func trojanOutbound(ep clientEndpointRecord, endpointIPs map[string]fullTunnelEndpointIPs, requireEndpointIPs bool) (any, error) {
-	return tunnelOutbound(ep, endpointIPs, requireEndpointIPs)
+type outboundMux struct {
+	Enabled         bool   `json:"enabled"`
+	Concurrency     int32  `json:"concurrency,omitempty"`
+	XUDPConcurrency int32  `json:"xudpConcurrency,omitempty"`
+	XUDPProxyUDP443 string `json:"xudpProxyUDP443,omitempty"`
+}
+
+type trojanProxyOutbound struct {
+	Protocol       string         `json:"protocol"`
+	Settings       trojanSettings `json:"settings"`
+	StreamSettings streamSettings `json:"streamSettings"`
+	Tag            string         `json:"tag"`
+	Mux            outboundMux    `json:"mux"`
 }
 
 type trojanSettings struct {
@@ -197,6 +219,7 @@ type streamSettings struct {
 }
 
 type tlsSettings struct {
+	UseSystemCA          bool     `json:"useSystemCA"`
 	ServerName           string   `json:"serverName,omitempty"`
 	ALPN                 []string `json:"alpn,omitempty"`
 	PinnedPeerCertSHA256 string   `json:"pinnedPeerCertSha256,omitempty"`

@@ -65,6 +65,7 @@ func applyMixedRuntimeDiff(ctx context.Context, opts Options, req apply.Request,
 
 type mixedAppliers struct {
 	routing     runtimeapply.RoutingApplier
+	inbound     runtimeapply.InboundApplier
 	outbound    runtimeapply.OutboundApplier
 	inboundUser runtimeapply.InboundUserApplier
 }
@@ -88,6 +89,21 @@ func openMixedAppliers(ctx context.Context, opts Options, address string, diff r
 			return result, func() {}, err
 		}
 		result.routing = applier
+		if closeFn != nil {
+			closers = append(closers, closeFn)
+		}
+	}
+	if len(diff.AddedInbounds)+len(diff.RemovedInbounds) > 0 {
+		factory := opts.NewInbound
+		if factory == nil {
+			factory = DefaultInboundApplierFactory
+		}
+		applier, closeFn, err := factory(ctx, address)
+		if err != nil {
+			closeAll()
+			return result, func() {}, err
+		}
+		result.inbound = applier
 		if closeFn != nil {
 			closers = append(closers, closeFn)
 		}
@@ -129,9 +145,11 @@ func mixedApplyPhases(diff runtimeapply.Diff) []runtimeapply.Diff {
 	return []runtimeapply.Diff{
 		routingRemovePhase(diff),
 		outboundRemovePhase(diff),
+		{Kind: runtimeapply.DiffInboundOnly, RemovedInboundTags: diff.RemovedInboundTags, RemovedInbounds: diff.RemovedInbounds},
 		inboundUserRemovePhase(diff),
 		inboundUserAddPhase(diff),
 		outboundAddPhase(diff),
+		{Kind: runtimeapply.DiffInboundOnly, AddedInbounds: diff.AddedInbounds},
 		routingAddPhase(diff),
 	}
 }
@@ -140,6 +158,8 @@ func applyMixedPhase(ctx context.Context, appliers mixedAppliers, diff runtimeap
 	switch diff.Kind {
 	case runtimeapply.DiffRoutingOnly:
 		return runtimeapply.ApplyRoutingDiff(ctx, appliers.routing, diff)
+	case runtimeapply.DiffInboundOnly:
+		return runtimeapply.ApplyInboundDiff(ctx, appliers.inbound, diff)
 	case runtimeapply.DiffOutboundOnly:
 		return runtimeapply.ApplyOutboundDiff(ctx, appliers.outbound, diff)
 	case runtimeapply.DiffInboundUsers:
@@ -164,6 +184,8 @@ func reverseMixedPhase(diff runtimeapply.Diff) runtimeapply.Diff {
 	switch diff.Kind {
 	case runtimeapply.DiffRoutingOnly:
 		return reverseRoutingDiff(diff)
+	case runtimeapply.DiffInboundOnly:
+		return reverseInboundDiff(diff)
 	case runtimeapply.DiffOutboundOnly:
 		return reverseOutboundDiff(diff)
 	case runtimeapply.DiffInboundUsers:
@@ -198,5 +220,5 @@ func inboundUserAddPhase(diff runtimeapply.Diff) runtimeapply.Diff {
 }
 
 func isEmptyDiff(diff runtimeapply.Diff) bool {
-	return len(diff.AddedRules)+len(diff.RemovedRules)+len(diff.AddedOutbounds)+len(diff.RemovedOutbounds)+len(diff.AddedInboundUsers)+len(diff.RemovedInboundUsers) == 0
+	return len(diff.AddedRules)+len(diff.RemovedRules)+len(diff.AddedOutbounds)+len(diff.RemovedOutbounds)+len(diff.AddedInboundUsers)+len(diff.RemovedInboundUsers)+len(diff.AddedInbounds)+len(diff.RemovedInbounds) == 0
 }

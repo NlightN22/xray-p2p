@@ -22,6 +22,10 @@ func stableOfferID(source SourceRef, endpoint tunnel.Endpoint) string {
 	values.Set("source", strings.TrimSpace(source.ID))
 	values.Set("transport", strings.ToLower(strings.TrimSpace(endpoint.Transport)))
 	values.Set("target", net.JoinHostPort(endpoint.Host, strconv.Itoa(endpoint.Port)))
+	if endpoint.XHTTP != nil {
+		values.Set("xhttp_host", strings.ToLower(strings.TrimSpace(endpoint.XHTTP.Host)))
+		values.Set("xhttp_path", endpoint.XHTTP.Path)
+	}
 	sum := sha256.Sum256([]byte(values.Encode()))
 	return "offer-" + hex.EncodeToString(sum[:12])
 }

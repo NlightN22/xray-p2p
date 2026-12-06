@@ -8,6 +8,7 @@ import pytest
 from tests.host.linux import _helpers as helpers
 from tests.host.linux import _runtime_disable as runtime
 from tests.host.linux import _sessions
+from tests.host.linux._runtime_api_readiness import wait_for_runtime_api
 from tests.host.linux import env as linux_env
 from tests.host.linux import _ha_control_plane_helpers as ha_helpers
 
@@ -458,7 +459,7 @@ def _start_service_debug(host, run, role: str) -> None:
     host.run("sudo -n pkill -f '/etc/xp2p/bin/[x]ray' >/dev/null 2>&1 || true")
     run("--log-level", "debug", role, "service", "start", check=True)
     runtime.wait_for_service(host, role, active=True)
-    runtime.wait_for_live_xray(host, role)
+    wait_for_runtime_api(host, runtime.wait_for_live_xray(host, role))
 
 
 def _isolate_server(host, tunnel_port: str) -> None:

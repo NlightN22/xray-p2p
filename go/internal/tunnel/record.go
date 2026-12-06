@@ -8,7 +8,7 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/version"
 )
 
-const legacyFieldsRemovedSince = "0.3.0"
+const legacyFieldsRemovedSince = "0.4.0"
 
 var currentAppVersion = version.Current
 

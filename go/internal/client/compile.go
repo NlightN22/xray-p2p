@@ -14,6 +14,7 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/forward"
 	"github.com/NlightN22/xray-p2p/go/internal/layout"
 	"github.com/NlightN22/xray-p2p/go/internal/redirect"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 	"github.com/NlightN22/xray-p2p/go/internal/version"
 	"github.com/NlightN22/xray-p2p/go/internal/xrayassets"
 	"github.com/NlightN22/xray-p2p/go/internal/xrayconfig"
@@ -44,24 +45,25 @@ type runtimeDesired struct {
 }
 
 type runtimeEndpoint struct {
-	Profile              string   `json:"profile,omitempty"`
-	Protocol             string   `json:"protocol,omitempty"`
-	Transport            string   `json:"transport,omitempty"`
-	Security             string   `json:"security,omitempty"`
-	Flow                 string   `json:"flow,omitempty"`
-	Hostname             string   `json:"hostname,omitempty"`
-	Address              string   `json:"address,omitempty"`
-	Tag                  string   `json:"tag,omitempty"`
-	Port                 int      `json:"port,omitempty"`
-	User                 string   `json:"user,omitempty"`
-	Credential           string   `json:"credential,omitempty"`
-	Disabled             bool     `json:"disabled,omitempty"`
-	ServerName           string   `json:"server_name,omitempty"`
-	AllowInsecure        bool     `json:"allow_insecure,omitempty"`
-	PinnedPeerCertSHA256 string   `json:"pinned_peer_cert_sha256,omitempty"`
-	VerifyPeerCertByName string   `json:"verify_peer_cert_by_name,omitempty"`
-	HeartbeatMode        string   `json:"heartbeat_mode,omitempty"`
-	ALPN                 []string `json:"alpn,omitempty"`
+	Profile              string              `json:"profile,omitempty"`
+	Protocol             string              `json:"protocol,omitempty"`
+	Transport            string              `json:"transport,omitempty"`
+	Security             string              `json:"security,omitempty"`
+	XHTTP                *tunnel.XHTTPConfig `json:"xhttp,omitempty"`
+	Flow                 string              `json:"flow,omitempty"`
+	Hostname             string              `json:"hostname,omitempty"`
+	Address              string              `json:"address,omitempty"`
+	Tag                  string              `json:"tag,omitempty"`
+	Port                 int                 `json:"port,omitempty"`
+	User                 string              `json:"user,omitempty"`
+	Credential           string              `json:"credential,omitempty"`
+	Disabled             bool                `json:"disabled,omitempty"`
+	ServerName           string              `json:"server_name,omitempty"`
+	AllowInsecure        bool                `json:"allow_insecure,omitempty"`
+	PinnedPeerCertSHA256 string              `json:"pinned_peer_cert_sha256,omitempty"`
+	VerifyPeerCertByName string              `json:"verify_peer_cert_by_name,omitempty"`
+	HeartbeatMode        string              `json:"heartbeat_mode,omitempty"`
+	ALPN                 []string            `json:"alpn,omitempty"`
 }
 
 type compiledArtifacts struct {
@@ -172,6 +174,7 @@ func sanitizeRuntimeEndpoints(endpoints []clientEndpointRecord) []runtimeEndpoin
 			Transport:            strings.TrimSpace(ep.Transport),
 			Security:             strings.TrimSpace(ep.Security),
 			Flow:                 strings.TrimSpace(ep.Flow),
+			XHTTP:                ep.XHTTP,
 			Hostname:             strings.TrimSpace(ep.Hostname),
 			Address:              strings.TrimSpace(ep.Address),
 			Tag:                  strings.TrimSpace(ep.Tag),
@@ -204,10 +207,16 @@ func buildClientXrayDocWithSelector(xrayCfg xrayconfig.ClientXrayConfig, desired
 
 	inboundsDoc := buildClientInboundsWithForwards(xrayCfg, cfg.Client.TunEnabled, cfg.Client.TunName, cfg.Client.TunMTU, desired.Forwards)
 	inbounds, _ := inboundsDoc["inbounds"].([]any)
-	outbounds, err := buildClientOutboundsWithSelector(xrayCfg.DirectOutbound, desired, endpointIPs, fullTunnelEnabled, selector)
+	outbounds, err := buildClientOutboundsWithSelector(xrayCfg, desired, endpointIPs, fullTunnelEnabled, selector)
 	if err != nil {
 		return nil, err
 	}
+
+	probes, err := diagnosticsOutbounds(desired.Endpoints, endpointIPs, fullTunnelEnabled, xrayCfg.ProxyMuxEnabled())
+	if err != nil {
+		return nil, err
+	}
+	outbounds = append(outbounds, probes...)
 
 	inboundTags := collectTags(inbounds)
 	outboundTags := collectTags(outbounds)
@@ -221,7 +230,7 @@ func buildClientXrayDocWithSelector(xrayCfg xrayconfig.ClientXrayConfig, desired
 	inbounds = append(inbounds, snips.InboundsAppend...)
 	outbounds = append(outbounds, snips.OutboundsAppend...)
 
-	routing, reverse, err := buildClientRoutingWithSelector(xrayCfg.Routing, desired, endpointIPs, fullTunnelEnabled, cfg.Client.FullTunnelTag, snips, selector)
+	routing, reverse, err := buildClientRoutingWithSelector(xrayCfg.Routing, desired, endpointIPs, fullTunnelEnabled, cfg.Client.FullTunnelTag, snips, selector, xrayCfg.ProxyMuxEnabled())
 	if err != nil {
 		return nil, err
 	}
@@ -233,19 +242,33 @@ func buildClientXrayDocWithSelector(xrayCfg xrayconfig.ClientXrayConfig, desired
 	}
 	doc["routing"] = routing
 
+	activeReverseTags := make(map[string]bool)
+	for _, channel := range selectedClientReverse(desired, selector) {
+		activeReverseTags[channel.Tag] = true
+	}
+	if err := provisionNativeReverse(doc, desired, selector, endpointIPs, fullTunnelEnabled); err != nil {
+		return nil, err
+	}
+	if err := extensions.PreserveManagedEgress(doc, xrayCfg.DirectOutbound.Tag); err != nil {
+		return nil, err
+	}
+	if err := extensions.ApplyVLESSReverse(doc, "bridges", activeReverseTags); err != nil {
+		return nil, err
+	}
+
 	return doc, nil
 }
 
-func buildClientOutbounds(direct xrayconfig.DirectOutboundConfig, desired clientInstallState, endpointIPs map[string]fullTunnelEndpointIPs, fullTunnelEnabled bool) ([]any, error) {
-	return buildClientOutboundsWithSelector(direct, desired, endpointIPs, fullTunnelEnabled, endpointSelectorState{})
+func buildClientOutbounds(cfg xrayconfig.ClientXrayConfig, desired clientInstallState, endpointIPs map[string]fullTunnelEndpointIPs, fullTunnelEnabled bool) ([]any, error) {
+	return buildClientOutboundsWithSelector(cfg, desired, endpointIPs, fullTunnelEnabled, endpointSelectorState{})
 }
 
-func buildClientOutboundsWithSelector(direct xrayconfig.DirectOutboundConfig, desired clientInstallState, endpointIPs map[string]fullTunnelEndpointIPs, fullTunnelEnabled bool, selector endpointSelectorState) ([]any, error) {
+func buildClientOutboundsWithSelector(cfg xrayconfig.ClientXrayConfig, desired clientInstallState, endpointIPs map[string]fullTunnelEndpointIPs, fullTunnelEnabled bool, selector endpointSelectorState) ([]any, error) {
 	requireEndpointIPs := fullTunnelEnabled
 	endpoints := activeClientEndpoints(desired.Endpoints)
 	outbounds := make([]any, 0, len(endpoints)+len(desired.EndpointGroups)+1)
 	for _, ep := range endpoints {
-		outbound, err := tunnelOutbound(ep, endpointIPs, requireEndpointIPs)
+		outbound, err := tunnelOutbound(ep, endpointIPs, requireEndpointIPs, cfg.ProxyMuxEnabled())
 		if err != nil {
 			return nil, err
 		}
@@ -255,6 +278,10 @@ func buildClientOutboundsWithSelector(direct xrayconfig.DirectOutboundConfig, de
 		group, err := rawGroup.normalized()
 		if err != nil {
 			return nil, err
+		}
+		if endpointGroupUsesXHTTP(group, desired.Endpoints) {
+			outbounds = append(outbounds, map[string]any{"protocol": "blackhole", "tag": group.Tag, "settings": map[string]any{}})
+			continue
 		}
 		selected, ok := selectEndpointGroup(group, desired.Endpoints, selector.Groups[strings.ToLower(group.GroupID)], time.Now().UTC())
 		if !ok {
@@ -269,12 +296,13 @@ func buildClientOutboundsWithSelector(direct xrayconfig.DirectOutboundConfig, de
 			}
 		}
 		target.Tag = group.Tag
-		outbound, err := tunnelOutbound(target, endpointIPs, requireEndpointIPs)
+		outbound, err := tunnelOutbound(target, endpointIPs, requireEndpointIPs, cfg.ProxyMuxEnabled())
 		if err != nil {
 			return nil, err
 		}
 		outbounds = append(outbounds, outbound)
 	}
+	direct := cfg.DirectOutbound
 	if tag := strings.TrimSpace(direct.Tag); tag != "" {
 		outbounds = append(outbounds, freedomOutbound(tag, direct, direct.SendThrough))
 	}
@@ -282,17 +310,17 @@ func buildClientOutboundsWithSelector(direct xrayconfig.DirectOutboundConfig, de
 }
 
 func buildClientRouting(cfg xrayconfig.RoutingConfig, desired clientInstallState, endpointIPs map[string]fullTunnelEndpointIPs, fullTunnelEnabled bool, fullTunnelTag string, snips extensions.Snippets) (map[string]any, map[string]any, error) {
-	return buildClientRoutingWithSelector(cfg, desired, endpointIPs, fullTunnelEnabled, fullTunnelTag, snips, endpointSelectorState{})
+	return buildClientRoutingWithSelector(cfg, desired, endpointIPs, fullTunnelEnabled, fullTunnelTag, snips, endpointSelectorState{}, false)
 }
 
-func buildClientRoutingWithSelector(cfg xrayconfig.RoutingConfig, desired clientInstallState, endpointIPs map[string]fullTunnelEndpointIPs, fullTunnelEnabled bool, fullTunnelTag string, snips extensions.Snippets, selector endpointSelectorState) (map[string]any, map[string]any, error) {
+func buildClientRoutingWithSelector(cfg xrayconfig.RoutingConfig, desired clientInstallState, endpointIPs map[string]fullTunnelEndpointIPs, fullTunnelEnabled bool, fullTunnelTag string, snips extensions.Snippets, selector endpointSelectorState, muxEnabled bool) (map[string]any, map[string]any, error) {
 	routing := map[string]any{
 		"domainStrategy": strings.TrimSpace(cfg.DomainStrategy),
 	}
 
 	activeEndpoints := activeClientEndpoints(desired.Endpoints)
 	activeRedirects := activeClientRedirectsWithGroups(desired.Redirects, desired.Endpoints, desired.EndpointGroups)
-	activeReverseRules := activeClientReverseForRules(desired.Reverse, desired.Endpoints)
+	activeReverseRules := selectedClientReverse(desired, selector)
 
 	ensureIPs := fullTunnelEnabled
 	bypassRules, err := endpointBypassRules(activeEndpoints, endpointIPs, ensureIPs)
@@ -302,7 +330,7 @@ func buildClientRoutingWithSelector(cfg xrayconfig.RoutingConfig, desired client
 
 	systemRules := make([]any, 0, len(activeEndpoints)+len(activeReverseRules)*2)
 	systemRules = append(systemRules, buildClientReverseRules(activeReverseRules)...)
-	markerRules, err := diagnosticsMarkerRules(desired.Endpoints)
+	markerRules, err := diagnosticsMarkerRulesWithMux(desired.Endpoints, muxEnabled)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -325,6 +353,9 @@ func buildClientRoutingWithSelector(cfg xrayconfig.RoutingConfig, desired client
 			rules = append(rules, rule)
 		}
 	}
+	if err := resolveXHTTPGroupRules(rules, desired, selector, time.Now().UTC()); err != nil {
+		return nil, nil, err
+	}
 	routing["rules"] = rules
 
 	reverseObj := make(map[string]any)
@@ -339,11 +370,13 @@ func buildClientRoutingWithSelector(cfg xrayconfig.RoutingConfig, desired client
 func collectTags(items []any) map[string]struct{} {
 	tags := make(map[string]struct{})
 	for _, raw := range items {
-		obj, ok := raw.(map[string]any)
-		if !ok {
-			continue
+		var tag string
+		switch outbound := raw.(type) {
+		case map[string]any:
+			tag, _ = outbound["tag"].(string)
+		case trojanProxyOutbound:
+			tag = outbound.Tag
 		}
-		tag, _ := obj["tag"].(string)
 		tag = strings.ToLower(strings.TrimSpace(tag))
 		if tag == "" {
 			continue

@@ -68,6 +68,7 @@ type Endpoint struct {
 	Security   string            `json:"security" toml:"security"`
 	ServerName string            `json:"server_name,omitempty" toml:"server_name,omitempty"`
 	Generation int               `json:"generation,omitempty" toml:"generation,omitempty"`
+	XHTTP      *XHTTPConfig      `json:"xhttp,omitempty" toml:"xhttp,omitempty"`
 	TLS        TLSMetadata       `json:"tls,omitempty" toml:"tls,omitempty"`
 	Metadata   map[string]string `json:"metadata,omitempty" toml:"metadata,omitempty"`
 }
@@ -85,6 +86,9 @@ func DefaultProfile(profile Profile) (Endpoint, error) {
 
 // Normalize applies compatibility defaults to records written before profiles existed.
 func Normalize(endpoint Endpoint) (Endpoint, error) {
+	if endpoint.Profile == ProfileVLESSXHTTPTLS {
+		return normalizeXHTTPEndpoint(endpoint)
+	}
 	defaults, err := DefaultProfile(endpoint.Profile)
 	if err != nil {
 		return Endpoint{}, err

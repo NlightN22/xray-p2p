@@ -55,6 +55,11 @@ func TestBundledXrayAPI(t *testing.T) {
 		t.Fatalf("dial xray API: %v", err)
 	}
 	defer client.Close()
+	version, err := exec.Command(xrayPath, "version").Output()
+	if err != nil {
+		t.Fatalf("read Xray smoke binary version: %v", err)
+	}
+	client.geodataRouting = bytes.HasPrefix(version, []byte("Xray 26.11.9 "))
 
 	if tags, err := client.ListOutboundTags(context.Background()); err != nil {
 		t.Fatalf("list outbounds: %v", err)
@@ -82,8 +87,13 @@ func TestBundledXrayAPI(t *testing.T) {
 		requireNotContains(t, tags, "direct-smoke")
 	}
 	protocolTag := "protocol-switch-smoke"
-	if err := client.AddOutbound(context.Background(), mustOutbound(t, smokeTrojanOutbound(protocolTag))); err != nil {
+	trojanWithMux := smokeTrojanOutbound(protocolTag)
+	trojanWithMux["mux"] = map[string]any{"enabled": true, "concurrency": 128, "xudpConcurrency": -1, "xudpProxyUDP443": "skip"}
+	if err := client.AddOutbound(context.Background(), mustOutbound(t, trojanWithMux)); err != nil {
 		t.Fatalf("add Trojan outbound: %v", err)
+	}
+	if err := client.VerifyOutboundTransport(context.Background(), map[string]map[string]any{protocolTag: trojanWithMux}); err != nil {
+		t.Fatalf("verify Trojan outbound Mux: %v", err)
 	}
 	if err := client.RemoveOutbound(context.Background(), protocolTag); err != nil {
 		t.Fatalf("remove Trojan outbound: %v", err)
@@ -99,11 +109,29 @@ func TestBundledXrayAPI(t *testing.T) {
 	if err := client.RemoveOutbound(context.Background(), protocolTag); err != nil {
 		t.Fatalf("remove VLESS outbound: %v", err)
 	}
-	if err := client.AddOutbound(context.Background(), mustOutbound(t, smokeTrojanOutbound(protocolTag))); err != nil {
+	if err := client.AddOutbound(context.Background(), mustOutbound(t, trojanWithMux)); err != nil {
 		t.Fatalf("restore Trojan outbound after VLESS: %v", err)
 	}
 	if err := client.RemoveOutbound(context.Background(), protocolTag); err != nil {
 		t.Fatalf("remove restored Trojan outbound: %v", err)
+	}
+	xhttp := smokeVLESSOutbound("xhttp-smoke")
+	server := xhttp["settings"].(map[string]any)["vnext"].([]any)[0].(map[string]any)
+	delete(server["users"].([]any)[0].(map[string]any), "flow")
+	xhttp["streamSettings"] = map[string]any{
+		"network": "xhttp", "security": "tls",
+		"tlsSettings": map[string]any{"serverName": "smoke.example.com", "alpn": []any{"h2"}, "useSystemCA": true},
+		"xhttpSettings": map[string]any{"path": "/test", "mode": "stream-one",
+			"xmux": map[string]any{"maxConnections": float64(1), "hMaxRequestTimes": float64(900), "hMaxReusableSecs": float64(1800)}},
+	}
+	if err := client.AddOutbound(context.Background(), mustOutbound(t, xhttp)); err != nil {
+		t.Fatalf("add XHTTP outbound: %v", err)
+	}
+	if err := client.VerifyOutboundTransport(context.Background(), map[string]map[string]any{"xhttp-smoke": xhttp}); err != nil {
+		t.Fatalf("verify XHTTP transport: %v", err)
+	}
+	if err := client.RemoveOutbound(context.Background(), "xhttp-smoke"); err != nil {
+		t.Fatalf("remove XHTTP outbound: %v", err)
 	}
 	if err := client.AddInboundUser(context.Background(), "trojan-smoke", "smoke@example.com", "secret"); err != nil {
 		t.Fatalf("add inbound user: %v", err)
@@ -122,6 +150,7 @@ func TestBundledXrayAPI(t *testing.T) {
 		requireNotContains(t, users, "smoke@example.com")
 	}
 	certPath, keyPath := writeSmokeCertificate(t, workDir)
+	smokeNativeReverse(t, client, certPath, keyPath)
 	inboundTag := "protocol-switch-inbound-smoke"
 	inboundPort := freeTCPPort(t)
 	if err := client.AddInbound(context.Background(), mustInbound(t, smokeTrojanInbound(inboundTag, inboundPort, certPath, keyPath))); err != nil {

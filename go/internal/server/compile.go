@@ -273,6 +273,22 @@ func buildServerXrayDoc(xrayCfg xrayconfig.ServerXrayConfig, desired desiredServ
 		doc[k] = v
 	}
 
+	activeReverseTags := make(map[string]bool)
+	for _, channel := range activeServerReverseRules(desired.Reverse) {
+		if nativeReverseHasUser(channel, desired.Users) {
+			activeReverseTags[channel.Tag] = true
+		}
+	}
+	if err := provisionNativeReverse(doc, desired, xrayCfg); err != nil {
+		return nil, err
+	}
+	if err := extensions.PreserveManagedEgress(doc, xrayCfg.DirectOutbound.Tag, directRandomTagWindows, directUDPTagWindows); err != nil {
+		return nil, err
+	}
+	if err := extensions.ApplyVLESSReverse(doc, "portals", activeReverseTags); err != nil {
+		return nil, err
+	}
+
 	return doc, nil
 }
 

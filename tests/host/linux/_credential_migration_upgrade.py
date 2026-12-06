@@ -42,6 +42,14 @@ def ensure_previous_release_deb(version: str) -> Path:
 
 
 def current_candidate_deb() -> Path:
+    override = os.environ.get("XP2P_TEST_DEB_PACKAGE", "").strip()
+    if override:
+        candidate = Path(override)
+        if not candidate.is_absolute():
+            candidate = REPO_ROOT / candidate
+        if not candidate.is_file():
+            raise AssertionError(f"XP2P_TEST_DEB_PACKAGE is missing: {candidate}")
+        return candidate.resolve()
     candidates = sorted(
         (DEB_ROOT / "artifacts").glob("xp2p_*_amd64.deb"),
         key=lambda path: path.stat().st_mtime,
@@ -57,8 +65,20 @@ def guest_path(path: Path) -> PurePosixPath:
 
 
 def install_deb(host, path: Path) -> None:
-    result = host.run(f"sudo -n dpkg -i {guest_path(path)}")
+    # v0.2.6 classified the packaged Xray executable as a conffile. Restore
+    # the package's core during rollback instead of waiting for a stdin prompt.
+    result = host.run(f"sudo -n dpkg --force-confnew -i {guest_path(path)}")
     assert result.rc == 0, f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+    for binary in ("usr/bin/xp2p", "etc/xp2p/bin/xray"):
+        expected = host.run(
+            f"dpkg-deb --fsys-tarfile {guest_path(path)} | "
+            f"tar -xOf - ./{binary} | sha256sum"
+        )
+        actual = host.run(f"sha256sum /{binary}")
+        assert expected.rc == actual.rc == 0, f"Cannot verify packaged {binary}"
+        assert expected.stdout.split()[0] == actual.stdout.split()[0], (
+            f"Installed {binary} differs from the selected upgrade/rollback package"
+        )
 
 
 def add_hosts_entry(host, address: str, name: str, marker: str) -> None:

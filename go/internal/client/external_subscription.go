@@ -223,7 +223,7 @@ func replaceSubscriptionEndpoints(current []clientEndpointRecord, sourceID, sele
 		result = append(result, clientEndpointRecord{
 			SubscriptionSourceID: sourceID, SubscriptionOfferID: offer.StableID,
 			Profile: string(endpoint.Profile), Protocol: endpoint.Protocol, Transport: endpoint.Transport, Security: endpoint.Security,
-			Flow: endpoint.Metadata["flow"], Hostname: endpoint.Host, Address: endpoint.Host, Port: endpoint.Port,
+			XHTTP: endpoint.XHTTP, Flow: endpoint.Metadata["flow"], Hostname: endpoint.Host, Address: endpoint.Host, Port: endpoint.Port,
 			User: offer.UserLabel, Password: offer.Credential, ServerName: endpoint.ServerName, ALPN: endpoint.TLS.ALPN,
 			AllowInsecure: endpoint.TLS.AllowInsecure, PinnedPeerCertSHA256: endpoint.TLS.PinnedPeerCertSHA256,
 			VerifyPeerCertByName: endpoint.TLS.VerifyPeerCertByName, Tag: externalOfferTag(offer.StableID),

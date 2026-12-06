@@ -136,24 +136,33 @@ func (f *fileWatcher) run() {
 func (f *fileWatcher) schedule(path string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.scheduleLocked(path)
+}
+
+func (f *fileWatcher) scheduleLocked(path string) {
 	if f.closing {
 		return
 	}
 	if timer, ok := f.timers[path]; ok {
-		timer.Reset(f.debounce)
-		return
+		if timer.Stop() {
+			f.timerWG.Done()
+		}
 	}
 	f.timerWG.Add(1)
-	f.timers[path] = time.AfterFunc(f.debounce, func() {
+	var timer *time.Timer
+	timer = time.AfterFunc(f.debounce, func() {
 		defer f.timerWG.Done()
 		f.mu.Lock()
-		delete(f.timers, path)
+		if f.timers[path] == timer {
+			delete(f.timers, path)
+		}
 		f.mu.Unlock()
 		select {
 		case f.pending <- path:
 		default:
 		}
 	})
+	f.timers[path] = timer
 }
 
 func (f *fileWatcher) refreshHash(path string) (bool, error) {

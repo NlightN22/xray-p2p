@@ -49,3 +49,7 @@ func tag(parts ...string) string {
 	sum := sha256.Sum256([]byte(strings.Join(normalized, "\x00")))
 	return "xp2p-" + hex.EncodeToString(sum[:8])
 }
+
+func EndpointGroup(groupTag, outboundTag string) string {
+	return tag("client", "endpoint-group", groupTag, outboundTag)
+}

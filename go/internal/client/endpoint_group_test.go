@@ -28,24 +28,19 @@ func TestBuildClientOutboundsResolvesLogicalGroupAndFailsClosed(t *testing.T) {
 		Endpoints:      []clientEndpointRecord{{Tag: "primary", Address: "198.51.100.1", Port: 443, Password: "secret"}},
 		EndpointGroups: []endpointGroup{{GroupID: "g1", Tag: "group-main", Members: []string{"primary"}}},
 	}
-	outbounds, err := buildClientOutboundsWithSelector(xrayconfig.DefaultClientConfig().DirectOutbound, desired, nil, false, endpointSelectorState{})
+	outbounds, err := buildClientOutboundsWithSelector(xrayconfig.DefaultClientConfig(), desired, nil, false, endpointSelectorState{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(outbounds) < 2 {
 		t.Fatalf("outbounds = %#v", outbounds)
 	}
-	group, _ := outbounds[1].(struct {
-		Protocol       string         `json:"protocol"`
-		Settings       trojanSettings `json:"settings"`
-		StreamSettings streamSettings `json:"streamSettings"`
-		Tag            string         `json:"tag"`
-	})
+	group, _ := outbounds[1].(trojanProxyOutbound)
 	if group.Tag != "group-main" {
 		t.Fatalf("logical group tag = %q", group.Tag)
 	}
 	desired.Endpoints[0].Disabled = true
-	outbounds, err = buildClientOutboundsWithSelector(xrayconfig.DefaultClientConfig().DirectOutbound, desired, nil, false, endpointSelectorState{})
+	outbounds, err = buildClientOutboundsWithSelector(xrayconfig.DefaultClientConfig(), desired, nil, false, endpointSelectorState{})
 	if err != nil {
 		t.Fatal(err)
 	}

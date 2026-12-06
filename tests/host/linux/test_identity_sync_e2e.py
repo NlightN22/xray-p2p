@@ -237,7 +237,7 @@ def _redirect_rule(routing: dict, domain: str, tag: str) -> dict:
     for rule in routing.get("routing", {}).get("rules", []):
         if rule.get("outboundTag") != tag:
             continue
-        if expected in (rule.get("domains") or []):
+        if expected in (rule.get("domain") or rule.get("domains") or []):
             return rule
     raise AssertionError(f"Redirect rule for {domain} via {tag} not found")
 

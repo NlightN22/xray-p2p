@@ -25,10 +25,12 @@ var allowedOutboundFields = map[string]struct{}{
 	"streamSettings": {},
 	"tag":            {},
 	"sendThrough":    {},
+	"mux":            {},
 }
 
 var allowedFreedomSettingsFields = map[string]struct{}{
 	"domainStrategy": {},
+	"finalRules":     {},
 }
 
 var allowedTrojanSettingsFields = map[string]struct{}{
@@ -50,6 +52,7 @@ var allowedStreamSettingsFields = map[string]struct{}{
 }
 
 var allowedTLSSettingsFields = map[string]struct{}{
+	"useSystemCA":             {},
 	"allowInsecure":           {},
 	"serverName":              {},
 	"alpn":                    {},
@@ -84,10 +87,20 @@ func OutboundFromMap(outbound map[string]any) (*coreconfig.OutboundHandlerConfig
 		sender, err = senderSettings(outbound, trojanStreamSettings, err)
 	case "vless":
 		proxyMsg, err = vlessProxySettings(outbound)
-		sender, err = senderSettings(outbound, trojanStreamSettings, err)
+		sender, err = senderSettings(outbound, vlessStreamSettings, err)
+	case "blackhole":
+		if settings, ok := outbound["settings"].(map[string]any); !ok || len(settings) != 0 {
+			return nil, errors.New("runtime blackhole requires empty settings")
+		}
+		proxyMsg = &commonserial.TypedMessage{Type: "xray.proxy.blackhole.Config"}
+		sender, err = senderSettings(outbound, nil, nil)
 	default:
 		err = fmt.Errorf("unsupported outbound protocol %q", protocol)
 	}
+	if err != nil {
+		return nil, err
+	}
+	sender.MultiplexSettings, err = outboundMultiplexSettings(outbound)
 	if err != nil {
 		return nil, err
 	}
@@ -116,6 +129,10 @@ func vlessProxySettings(outbound map[string]any) (*commonserial.TypedMessage, er
 		return nil, errors.New("vless settings are required")
 	}
 	vnext, ok := settings["vnext"].([]any)
+	if !ok && settings["address"] != nil {
+		vnext = []any{map[string]any{"address": settings["address"], "port": settings["port"], "users": []any{settings}}}
+		ok = true
+	}
 	if !ok || len(vnext) != 1 {
 		return nil, errors.New("vless settings must contain exactly one server")
 	}
@@ -145,6 +162,10 @@ func vlessProxySettings(outbound map[string]any) (*commonserial.TypedMessage, er
 		return nil, errors.New("vless user id is required")
 	}
 	account := vlessAccount(id, stringFromAny(user["flow"]), firstString(user["encryption"], "none"))
+	account, err = appendVLESSReverse(account, user["reverse"])
+	if err != nil {
+		return nil, err
+	}
 	endpoint, err := proto.Marshal(&commonprotocol.ServerEndpoint{Address: addr, Port: port, User: &commonprotocol.User{
 		Email: stringFromAny(user["email"]), Account: &commonserial.TypedMessage{Type: "xray.proxy.vless.Account", Value: account},
 	}})
@@ -181,7 +202,13 @@ func freedomProxySettings(outbound map[string]any) (*freedomconfig.Config, error
 	if err != nil {
 		return nil, err
 	}
-	return &freedomconfig.Config{DomainStrategy: strategy}, nil
+	result := &freedomconfig.Config{DomainStrategy: strategy}
+	finalRules, err := freedomFinalRules(settings["finalRules"])
+	if err != nil {
+		return nil, err
+	}
+	result.ProtoReflect().SetUnknown(finalRules)
+	return result, nil
 }
 
 func boolFromAny(raw any) bool {
@@ -320,6 +347,9 @@ func tlsClientSettings(raw any) (*tlsconfig.Config, error) {
 	}
 	if strings.TrimSpace(verifyName) != "" {
 		cfg.VerifyPeerCertByName = []string{strings.TrimSpace(verifyName)}
+	}
+	if boolFromAny(settings["useSystemCA"]) {
+		cfg.ProtoReflect().SetUnknown(protowire.AppendVarint(protowire.AppendTag(nil, 23, protowire.VarintType), 1))
 	}
 	return cfg, nil
 }

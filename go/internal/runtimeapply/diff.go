@@ -368,10 +368,28 @@ func classifyOutbounds(currentOutbounds, candidateOutbounds []map[string]any) (D
 	sort.Slice(diff.AddedOutbounds, func(i, j int) bool {
 		return diff.AddedOutbounds[i].Tag < diff.AddedOutbounds[j].Tag
 	})
+	// Xray makes the first added handler the default after removing its default.
+	if len(currentOutbounds) != 0 && len(candidateOutbounds) != 0 &&
+		currentOutbounds[0]["tag"] == candidateOutbounds[0]["tag"] {
+		tag, _ := currentOutbounds[0]["tag"].(string)
+		prioritizeOutbound(diff.AddedOutbounds, tag)
+		prioritizeOutbound(diff.RemovedOutbounds, tag)
+	}
+
 	if len(diff.AddedOutbounds) == 0 && len(diff.RemovedOutboundTags) == 0 {
 		diff.Kind = DiffNoop
 	}
 	return diff, nil
+}
+
+func prioritizeOutbound(changes []OutboundChange, tag string) {
+	for i, change := range changes {
+		if i > 0 && change.Tag == tag {
+			copy(changes[1:i+1], changes[:i])
+			changes[0] = change
+			return
+		}
+	}
 }
 
 func parseJSONDocument(data []byte) (map[string]any, error) {

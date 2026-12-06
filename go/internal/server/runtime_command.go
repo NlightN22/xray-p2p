@@ -9,6 +9,7 @@ import (
 
 	"github.com/NlightN22/xray-p2p/go/internal/apply"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
+	"github.com/NlightN22/xray-p2p/go/internal/identitysync"
 	"github.com/NlightN22/xray-p2p/go/internal/layout"
 	"github.com/NlightN22/xray-p2p/go/internal/runtimeboundary"
 	servicecontrol "github.com/NlightN22/xray-p2p/go/internal/service/control"
@@ -80,9 +81,15 @@ func commitServerRuntimeDocResultLocked(ctx context.Context, doc map[string]any)
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
+	return commitServerRuntimeArtifactsLocked(ctx, artifacts, func() error {
+		return writeServerStateDoc(pendingConfigPath(), doc)
+	})
+}
+
+func commitServerRuntimeArtifactsLocked(ctx context.Context, artifacts xraylive.Artifacts, persistDesired func() error) (xraylive.RuntimeApplyResult, error) {
 	desiredCommitted := false
 	commitDesired := func() error {
-		if err := writeServerStateDoc(pendingConfigPath(), doc); err != nil {
+		if err := persistDesired(); err != nil {
 			return err
 		}
 		desiredCommitted = true
@@ -93,7 +100,7 @@ func commitServerRuntimeDocResultLocked(ctx context.Context, doc map[string]any)
 		return result, err
 	}
 	if result == xraylive.RuntimeApplyServiceLayerRequired || result == xraylive.RuntimeApplyUnsupported {
-		if err := writeServerStateDoc(pendingConfigPath(), doc); err != nil {
+		if err := commitDesired(); err != nil {
 			return result, err
 		}
 		if err := writeServerRuntimeApplyRequest(); err != nil {
@@ -110,10 +117,18 @@ func commitServerRuntimeDocResultLocked(ctx context.Context, doc map[string]any)
 		}
 		return result, commitDesired()
 	}
-	return result, writeServerStateDoc(pendingConfigPath(), doc)
+	return result, commitDesired()
 }
 
 func compileServerRuntimeCandidateDoc(doc map[string]any) (xraylive.Artifacts, error) {
+	state, err := identitysync.DefaultStore().Load()
+	if err != nil {
+		return xraylive.Artifacts{}, err
+	}
+	return compileServerRuntimeCandidateWithIdentity(doc, state)
+}
+
+func compileServerRuntimeCandidateWithIdentity(doc map[string]any, state identitysync.State) (xraylive.Artifacts, error) {
 	sourcePath := pendingConfigPath()
 	file, err := os.CreateTemp("", "xp2p-server-candidate-*.toml")
 	if err != nil {
@@ -139,7 +154,7 @@ func compileServerRuntimeCandidateDoc(doc map[string]any) (xraylive.Artifacts, e
 	if err != nil {
 		return xraylive.Artifacts{}, err
 	}
-	artifacts, err := compileDesired(candidatePath, extensionsDir)
+	artifacts, err := compileDesiredWithIdentityState(candidatePath, extensionsDir, state)
 	if err != nil {
 		return xraylive.Artifacts{}, err
 	}

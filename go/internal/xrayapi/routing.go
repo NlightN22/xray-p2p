@@ -8,6 +8,7 @@ import (
 	"time"
 
 	commonnet "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/commonnet"
+	commonserial "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/commonserial"
 	routerconfig "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/routerconfig"
 	routingcommand "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/routingcommand"
 )
@@ -103,7 +104,12 @@ func (c *Client) AddRule(ctx context.Context, rule map[string]any) error {
 	if err != nil {
 		return err
 	}
-	msg, err := typedMessage(&routerconfig.Config{Rule: []*routerconfig.RoutingRule{protoRule}})
+	var msg *commonserial.TypedMessage
+	if c.geodataRouting {
+		msg, err = encodeGeodataRoutingRule(protoRule)
+	} else {
+		msg, err = typedMessage(&routerconfig.Config{Rule: []*routerconfig.RoutingRule{protoRule}})
+	}
 	if err != nil {
 		return err
 	}

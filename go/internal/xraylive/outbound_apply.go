@@ -86,6 +86,18 @@ func (a xrayOutboundApplier) ListOutboundTags(ctx context.Context) ([]string, er
 	return a.client.ListOutboundTags(ctx)
 }
 
+func (a xrayOutboundApplier) VerifyOutboundTransport(ctx context.Context, changes []runtimeapply.OutboundChange) error {
+	expected := make(map[string]map[string]any)
+	for _, change := range changes {
+		_, hasMux := change.Outbound["mux"]
+		stream, _ := change.Outbound["streamSettings"].(map[string]any)
+		if hasMux || stream["network"] == "xhttp" {
+			expected[change.Tag] = change.Outbound
+		}
+	}
+	return a.client.VerifyOutboundTransport(ctx, expected)
+}
+
 func reverseOutboundDiff(diff runtimeapply.Diff) runtimeapply.Diff {
 	reversed := runtimeapply.Diff{Kind: runtimeapply.DiffOutboundOnly}
 	for _, change := range diff.AddedOutbounds {

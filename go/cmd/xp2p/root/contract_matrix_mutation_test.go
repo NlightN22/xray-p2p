@@ -7,11 +7,13 @@ import (
 	"os"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
 	clioutput "github.com/NlightN22/xray-p2p/go/internal/cli/output"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
+	"github.com/NlightN22/xray-p2p/go/internal/testutil"
 	"github.com/pelletier/go-toml"
 )
 
@@ -146,6 +148,10 @@ func TestStage3MutationContractCases(t *testing.T) {
 			if strings.Contains(stdout+stderr, "\x1b[") {
 				t.Fatalf("human output contains ANSI: stdout=%q stderr=%q", stdout, stderr)
 			}
+			if path == "xp2p client forward add" || path == "xp2p server forward add" {
+				port := fixture.args[len(fixture.args)-1]
+				stderr = strings.Replace(stderr, "listen: 127.0.0.1:"+port+".", "listen: 127.0.0.1:62101.", 1)
+			}
 			assertMutationHumanBaseline(t, path, stdout, stderr)
 		})
 	}
@@ -266,4 +272,13 @@ func withMutationEntity(
 		}
 		return fixture
 	}
+}
+
+func mutationSuccessArgs(t *testing.T, args []string) []string {
+	t.Helper()
+	if len(args) >= 3 && args[1] == "forward" && args[2] == "add" {
+		port, _ := testutil.FreePort(t)
+		return append(slices.Clone(args), "--listen-port", port)
+	}
+	return args
 }

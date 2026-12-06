@@ -1,8 +1,48 @@
 # XP2P 0.3.0 implementation checkpoint
 
-Updated 2026-12-06. Work resumed after the user reset limits; the independent Linux gate is running.
-Continue this task; do not start over or ask for release authorization again.
-Chat language is Russian; all project artifacts are English.
+Updated 2026-12-07. Continue existing implementation; do not restart planning.
+Chat Russian; repository artifacts English. User authorized push/release after
+verification and explicitly prohibited any further complete Linux host runs.
+
+## Latest verified state
+
+Exact candidate 0561530FEAB4B37BC76D6508D13A5F3CABA480CB657022C6824037562DB60B35
+completed the full Linux gate:154passed/1failed in2182.32s. The only failure
+was test_client_restart_and_server_shutdown_release_previous_owners: second
+server core read config but did not open SOCKS. No panic/start message appeared.
+Independent targeted reruns pass; original root cause remains unproven.
+Do not misreport this as a single all-green full gate. User explicitly accepts
+focused follow-up instead of waiting another36minutes. No more full gates.
+
+Current diagnostic4-repeat loop exec62486, logs restart-owner-repeat-20261207-*
+under .logs/tests. Three passed74.14s/74.23s/107.94s; fourth in progress.
+Earlier standalone runs passed82.95s and112.57s. Monitor exec42487 (bounded480s)
+collects SIGQUIT stack only for alive Xray>=12s without SOCKS; no capture yet.
+Only Debian group running. Finish diagnostics then focused prepared-artifact
+upgrade/rollback/parser/reverse checks; do not launch a full host suite.
+
+New production fixes since original checkpoint:
+- service/file_watcher.go expired AfterFunc rescheduling had negative WaitGroup
+  counter; separate timer ownership/admission and identity-checked removal.
+  Deterministic20repeat and WSL race tests pass.
+- HA coordinator now requires successful remote commits for quorum; failed
+  runtime commit returns bounded peer error and leaves old local generation.
+  Unit rejection/recovery coverage and focused HA failover pass.
+- Legacy tunnel record removal postponed0.3.0->0.4.0. Actual version0.3.0
+  schema fixture rejection reproduced, then fixed; both version boundaries tested.
+
+Test infrastructure now honors XP2P_TEST_DEB_PACKAGE in ALL upgrade paths and
+verifies installed hashes of BOTH XP2P and Xray. Previously upgrade helper
+silently selected stale same-version package; older sessions diagnostic only.
+Two regression tests added; full release gate includes them (155total).
+Lab/default artifact hashes now match. Keep private originals/rollback backups.
+Latest full Go Windows+WSL pass after production changes; finalpreflightpass:
+.logs/tests/release-preflight-exact-candidate-final.log. Strict MkDocs pass.
+
+Queued AFTER transports: user supplied task
+.idea/tasks/xp2p-029-endpoint-replacement-state-bug-task-ru.md.
+Do not mark completed without remove/reinstall/restart proof with stale state.
+No infrastructure inventory/Ansible changes or production node access authorized.
 
 ## Objective and scope
 
@@ -11,7 +51,8 @@ configuration migration, full Linux verification and a published release.
 Production inventory and the DCPKT2 to EX3 incident are separate. The user
 provided representative private configurations for local simulation, not
 production access. The user authorized push and release after verification.
-Windows/OpenWrt platform host tests are deferred; Linux is the full host gate.
+Windows/OpenWrt platform host tests are deferred. Linux full gate results and
+focused follow-up must be reported separately; no further full runs allowed.
 Never run multiple VM platform groups together. Limit Go to GOMAXPROCS=2
 and GOFLAGS=-p=2. Shut test VMs down when finished.
 

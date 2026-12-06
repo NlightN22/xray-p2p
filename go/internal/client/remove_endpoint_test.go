@@ -91,12 +91,18 @@ func TestRemoveEndpointUpdatesStateAndConfigs(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected outbounds array, got %T", doc["outbounds"])
 	}
-	if len(outbounds) != 2 {
-		t.Fatalf("expected 2 outbounds, got %d", len(outbounds))
+	if len(outbounds) != 3 {
+		t.Fatalf("expected proxy, direct and diagnostics outbounds, got %d", len(outbounds))
 	}
 	first, _ := outbounds[0].(map[string]any)
 	if tag, _ := first["tag"].(string); tag != "proxy-server-b" {
 		t.Fatalf("unexpected first outbound tag %q", tag)
+	}
+
+	probeTag := diagnosticsOutboundTag("proxy-server-b")
+	probe := outbounds[2].(map[string]any)
+	if probe["tag"] != probeTag || probe["mux"].(map[string]any)["enabled"] != false {
+		t.Fatalf("missing non-multiplexed diagnostics outbound for remaining endpoint")
 	}
 
 	rules := extractRoutingRules(t, doc)

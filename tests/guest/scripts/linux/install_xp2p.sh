@@ -37,7 +37,7 @@ if [ -z "$SOURCE_VERSION" ]; then
   exit 3
 fi
 ARCH=$(dpkg --print-architecture)
-EXPECTED_PKG="$ARTIFACT_DIR/xp2p_${SOURCE_VERSION}_${ARCH}.deb"
+EXPECTED_PKG=${XP2P_TEST_DEB_PACKAGE:-"$ARTIFACT_DIR/xp2p_${SOURCE_VERSION}_${ARCH}.deb"}
 SKIP_BUILD="${XP2P_SKIP_BUILD:-0}"
 LATEST_PKG=""
 echo "==> Purging existing xp2p package"
@@ -95,6 +95,14 @@ install_package() {
 }
 
 install_package
+for binary in usr/bin/xp2p etc/xp2p/bin/xray; do
+  expected_hash=$(dpkg-deb --fsys-tarfile "$LATEST_PKG" | tar -xOf - "./$binary" | sha256sum | cut -d ' ' -f 1)
+  installed_hash=$(sha256sum "/$binary" | cut -d ' ' -f 1)
+  if [ "$expected_hash" != "$installed_hash" ]; then
+    echo "Installed $binary differs from candidate package $LATEST_PKG" >&2
+    exit 3
+  fi
+done
 if [ ! -x "$INSTALL_BIN" ]; then
   echo "xp2p binary is still not executable: $(ls -l "$INSTALL_BIN" 2>/dev/null || true)" >&2
   emit_versions "$SOURCE_VERSION" ""

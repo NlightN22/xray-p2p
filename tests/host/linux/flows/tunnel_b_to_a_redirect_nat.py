@@ -7,6 +7,7 @@ import pytest
 from tests.host.linux import _helpers as helpers
 from tests.host.linux.flows import tunnel_b_to_a_fixture as fixture
 from tests.host.linux.flows import tunnel_b_to_a_nat_helpers as nat_helpers
+from tests.host.linux.flows.tunnel_b_to_a_readiness import wait_for_reverse_socks
 from tests.host.tunnel import common as tunnel_common
 
 
@@ -215,6 +216,7 @@ def assert_client_and_server_redirect_with_nat(env: dict) -> None:
             reverse_ip = server_target_alias.split("/")[0]
             with fixture.active_tunnel_sessions(env):
                 server_socks_addr = f"127.0.0.1:{fixture.socks_port(server_host, helpers.SERVER_LIVE_DIR / 'xray.json')}"
+                wait_for_reverse_socks(server_runner, reverse_ip, server_listener_port, server_socks_addr)
                 socks_ping = server_runner(
                     "ping",
                     reverse_ip,

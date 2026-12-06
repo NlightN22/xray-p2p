@@ -77,6 +77,11 @@ func verifyOutboundDiff(ctx context.Context, applier OutboundApplier, diff Diff)
 			return fmt.Errorf("removed outbound %s still present", change.Tag)
 		}
 	}
+	if verifier, ok := applier.(interface {
+		VerifyOutboundTransport(context.Context, []OutboundChange) error
+	}); ok {
+		return verifier.VerifyOutboundTransport(ctx, diff.AddedOutbounds)
+	}
 	return nil
 }
 

@@ -44,7 +44,7 @@ remark = "remove.example:443"
 	definitions := []definition{
 		{
 			path:        "xp2p server forward add",
-			successArgs: []string{"server", "forward", "add", "--target", "unicode-例.example:443", "--listen-port", "62101", "--proto", "tcp"},
+			successArgs: []string{"server", "forward", "add", "--target", "unicode-例.example:443", "--proto", "tcp"},
 			failureArgs: []string{"server", "forward", "add", "--target", "invalid-target"},
 			fixture:     base,
 		},
@@ -122,7 +122,7 @@ remark = "remove.example:443"
 	for _, item := range definitions {
 		item := item
 		factory := func(t *testing.T) mutationFixture {
-			return newServerMutationFixture(t, item.fixture, item.successArgs, item.failureArgs, item.sensitive)
+			return newServerMutationFixture(t, item.fixture, mutationSuccessArgs(t, item.successArgs), item.failureArgs, item.sensitive)
 		}
 		registerMutation(registry, item.path, factory, factory)
 	}

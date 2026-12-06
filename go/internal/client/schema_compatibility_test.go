@@ -15,6 +15,10 @@ func TestSchemaCompatibilityV027ClientDesired(t *testing.T) {
 	testSchemaCompatibilityClientDesired(t, "v0.2.7")
 }
 
+func TestSchemaCompatibilityV029ClientDesired(t *testing.T) {
+	testSchemaCompatibilityClientDesired(t, "v0.2.9")
+}
+
 func testSchemaCompatibilityClientDesired(t *testing.T, release string) {
 	t.Helper()
 	path := filepath.Join("..", "..", "..", "tests", "schema", "compat", release, "xp2p-client.toml")

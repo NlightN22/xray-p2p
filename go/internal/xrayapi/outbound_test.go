@@ -127,8 +127,8 @@ func TestOutboundFromMapRejectsUnsupportedRuntimeFields(t *testing.T) {
 		{
 			name: "protocol",
 			outbound: map[string]any{
-				"tag":      "blocked",
-				"protocol": "blackhole",
+				"tag":      "unsupported",
+				"protocol": "http",
 				"settings": map[string]any{},
 			},
 		},

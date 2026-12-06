@@ -46,4 +46,18 @@ vless_settings='{"clients":[{"id":"550e8400-e29b-41d4-a716-446655440000","flow":
 add_inbound "xp2p-trojan" "16443" "trojan" "$trojan_settings"
 add_inbound "xp2p-vless" "16444" "vless" "$vless_settings"
 
-curl --fail --silent "http://127.0.0.1:2096/sub/xp2pfixture2811" >/dev/null
+attempt=0
+while :; do
+  if response="$(curl --fail --silent --show-error --max-time 3 "http://127.0.0.1:2096/sub/xp2pfixture2811")" &&
+     decoded="$(printf '%s' "$response" | base64 -d 2>/dev/null)" &&
+     printf '%s\n' "$decoded" | grep -q '^trojan://' &&
+     printf '%s\n' "$decoded" | grep -q '^vless://'; then
+    break
+  fi
+  attempt=$((attempt + 1))
+  [ "$attempt" -lt 30 ] || {
+    echo "3x-ui subscription did not publish both configured offers" >&2
+    exit 1
+  }
+  sleep 1
+done

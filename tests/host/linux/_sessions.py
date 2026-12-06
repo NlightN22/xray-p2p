@@ -59,6 +59,13 @@ def xp2p_run_session(
         )
     try:
         yield {"pid": int(pid_value)}
+    except BaseException:
+        from ._helpers import dump_failure_state
+
+        dump_failure_state(host, f"{role}-run-session")
+        log = host.run(f"sudo -n tail -n 100 /tmp/xp2p-{role}-run.log")
+        print(f"{role} session log:\n{log.stdout}\n{log.stderr}")
+        raise
     finally:
         stop_process(host, pid_value)
 

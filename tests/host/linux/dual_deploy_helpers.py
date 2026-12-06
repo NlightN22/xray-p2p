@@ -35,6 +35,13 @@ def restart_service(host: Host, role: str) -> None:
             f"xp2p {role} service restart failed "
             f"(exit {result.rc}).\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
         )
+    if role == "client":
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            if host.run("ss -ltn | grep -q '127.0.0.1:51180 '").rc == 0:
+                return
+            time.sleep(0.5)
+        raise AssertionError("Client SOCKS listener did not become ready after service restart")
 
 
 def deploy_client_to_server(

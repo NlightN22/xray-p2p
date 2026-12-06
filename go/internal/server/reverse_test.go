@@ -35,18 +35,15 @@ func TestCompileIncludesReverseChannels(t *testing.T) {
 	}
 
 	compiled := compileDesiredDoc(t, pendingConfigPath(), configDir)
-	reverse, ok := compiled["reverse"].(map[string]any)
-	if !ok {
-		t.Fatalf("expected reverse section in xray.json")
+	if compiled["reverse"] != nil {
+		t.Fatal("legacy reverse section survived migration")
 	}
-	portals, ok := reverse["portals"].([]any)
-	if !ok || len(portals) != 1 {
-		t.Fatalf("expected 1 portal, got %v", reverse["portals"])
+	portals := unownedReverseOutbounds(compiled)
+	if len(portals) != 1 || portals[0]["tag"] != "alphaedge-example.rev" {
+		t.Fatalf("unowned channel must remain unavailable: %v", portals)
 	}
-
-	rules := extractRoutingRules(t, compiled)
-	if !hasRuleWithDomainAndOutbound(rules, "full:alphaedge-example.rev", "alphaedge-example.rev") {
-		t.Fatalf("expected reverse routing rule, got %v", rules)
+	if hasRuleWithDomainAndOutbound(extractRoutingRules(t, compiled), "full:alphaedge-example.rev", "alphaedge-example.rev") {
+		t.Fatal("obsolete registration route survived migration")
 	}
 }
 
@@ -69,23 +66,13 @@ func TestCompileOrdersReverseChannelsByTag(t *testing.T) {
 	}
 
 	compiled := compileDesiredDoc(t, pendingConfigPath(), configDir)
-	reverse, ok := compiled["reverse"].(map[string]any)
-	if !ok {
-		t.Fatalf("expected reverse section in xray.json")
-	}
-	portals, ok := reverse["portals"].([]any)
-	if !ok || len(portals) != 2 {
-		t.Fatalf("expected 2 portals, got %v", reverse["portals"])
-	}
-	if got := portals[0].(map[string]any)["tag"]; got != "alpha.rev" {
-		t.Fatalf("first portal tag = %v, want alpha.rev", got)
-	}
-	if got := portals[1].(map[string]any)["tag"]; got != "bravo.rev" {
-		t.Fatalf("second portal tag = %v, want bravo.rev", got)
+	portals := unownedReverseOutbounds(compiled)
+	if len(portals) != 2 || portals[0]["tag"] != "alpha.rev" || portals[1]["tag"] != "bravo.rev" {
+		t.Fatalf("reverse placeholders lost deterministic ordering: %v", portals)
 	}
 }
 
-func TestCompileReverseChannelIncludesPreviousCredentialIdentity(t *testing.T) {
+func TestCompileUnownedReverseChannelCannotRegister(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XP2P_CONFIG_ROOT", dir)
 
@@ -102,16 +89,12 @@ func TestCompileReverseChannelIncludesPreviousCredentialIdentity(t *testing.T) {
 	}
 
 	compiled := compileDesiredDoc(t, pendingConfigPath(), filepath.Join(dir, layout.ServerConfigDir))
-	for _, raw := range extractRoutingRules(t, compiled) {
-		rule, ok := raw.(map[string]any)
-		if !ok || rule["outboundTag"] != "alpha.rev" {
-			continue
-		}
-		if users := extractStringSlice(rule["user"]); len(users) == 2 && users[0] == "alpha" && users[1] == "alpha.previous" {
-			return
-		}
+	if hasRuleWithDomainAndOutbound(extractRoutingRules(t, compiled), "full:alpha.rev", "alpha.rev") {
+		t.Fatal("unowned channel retained a legacy registration route")
 	}
-	t.Fatalf("expected reverse rule identities, got %v", extractRoutingRules(t, compiled))
+	if entries := unownedReverseOutbounds(compiled); len(entries) != 1 || entries[0]["tag"] != "alpha.rev" {
+		t.Fatal("unowned channel is not blocked")
+	}
 }
 
 func hasRuleWithDomainAndOutbound(rules []any, domain string, outboundTag string) bool {
@@ -131,4 +114,15 @@ func hasRuleWithDomainAndOutbound(rules []any, domain string, outboundTag string
 		}
 	}
 	return false
+}
+
+func unownedReverseOutbounds(doc map[string]any) []map[string]any {
+	entries := []map[string]any{}
+	for _, raw := range doc["outbounds"].([]any) {
+		entry := raw.(map[string]any)
+		if entry["protocol"] == "blackhole" {
+			entries = append(entries, entry)
+		}
+	}
+	return entries
 }

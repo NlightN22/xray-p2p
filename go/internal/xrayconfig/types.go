@@ -7,10 +7,15 @@ var ErrConfigMissing = errors.New("xrayconfig: config file not found")
 var ErrConfigEmpty = errors.New("xrayconfig: config file is empty")
 
 type ClientXrayConfig struct {
+	MuxEnabled     *bool                `json:"mux_enabled,omitempty" toml:"mux_enabled,omitempty"`
 	Inbounds       ClientInboundsConfig `json:"inbounds" toml:"inbounds"`
 	Logs           LogsConfig           `json:"logs" toml:"logs"`
 	Routing        RoutingConfig        `json:"routing" toml:"routing"`
 	DirectOutbound DirectOutboundConfig `json:"direct_outbound" toml:"direct_outbound"`
+}
+
+func (cfg ClientXrayConfig) ProxyMuxEnabled() bool {
+	return cfg.MuxEnabled == nil || *cfg.MuxEnabled
 }
 
 type ServerXrayConfig struct {

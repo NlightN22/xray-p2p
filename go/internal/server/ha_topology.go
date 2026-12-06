@@ -119,10 +119,7 @@ func CommitHAGeneration(configPath string, generation ha.Generation) error {
 		doc[serverHAProvisionedKey] = string(generation.Provisioned)
 	}
 	if filepath.Clean(configPath) == filepath.Clean(pendingConfigPath()) {
-		if err := commitServerRuntimeDoc(context.Background(), doc); err != nil {
-			return err
-		}
-		return applyHAIdentityState(generation.IdentityACL, generation.Provisioned)
+		return commitHARuntimeDoc(context.Background(), doc, generation)
 	}
 	if err := writeServerStateDoc(configPath, doc); err != nil {
 		return err

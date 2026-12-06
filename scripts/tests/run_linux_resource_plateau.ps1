@@ -22,11 +22,16 @@ $testTargets = @(
 
 Push-Location $repoRoot
 try {
-    $pytestOutput = @(pytest @testTargets -vv -s 2>&1 | Tee-Object -FilePath $logPath)
+    if ($env:XP2P_TEST_PYTHON) {
+        & $env:XP2P_TEST_PYTHON -m pytest @testTargets -vv -s 2>&1 |
+            Tee-Object -FilePath $logPath | Out-Null
+    } else {
+        pytest @testTargets -vv -s 2>&1 | Tee-Object -FilePath $logPath | Out-Null
+    }
     if ($LASTEXITCODE -ne 0) {
         throw "Linux resource plateau suite failed with exit code $LASTEXITCODE. Log: $logPath"
     }
-    if (($pytestOutput -join "`n") -notmatch "\b[1-9][0-9]* passed\b") {
+    if (-not (Select-String -LiteralPath $logPath -Pattern '\b[1-9][0-9]* passed\b' -Quiet)) {
         throw "Linux resource plateau suite did not execute any passing tests. Log: $logPath"
     }
 } finally {

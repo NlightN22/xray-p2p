@@ -69,7 +69,10 @@ def _server_config() -> dict:
             inbound("trojan", TROJAN_PORT, TROJAN_PASSWORD),
             inbound("vless", VLESS_PORT, VLESS_UUID),
         ],
-        "outbounds": [{"tag": "direct", "protocol": "freedom", "settings": {}}],
+        "outbounds": [{"tag": "direct", "protocol": "freedom", "settings": {
+            "finalRules": [{"action": "allow", "ip": ["127.0.0.1/32"], "port": LOCAL_HTTP_PORT},
+                           {"action": "allow", "ip": ["127.255.0.1/32"], "port": 62022}],
+        }}],
         "routing": {
             "domainStrategy": "IPIfNonMatch",
             "rules": [

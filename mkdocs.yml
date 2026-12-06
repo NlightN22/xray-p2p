@@ -65,6 +65,9 @@ nav:
       - Diagnostics & NAT helpers: operations/diagnostics.md
       - Service Control: operations/service-control.md
       - Backup & Migration: operations/backup-and-migration.md
+      - Xray 26.11.9 Upgrade: operations/xray-26.11.9-upgrade-preparation.md
+      - Client Transport Compatibility: operations/client-transports-compatibility.md
+      - Client Transport Benchmark: operations/client-transport-benchmark.md
       - Shell Completion: operations/shell-completion.md
       - CLI Docs Generation: operations/docs-generation.md
   - Reference:

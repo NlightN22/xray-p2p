@@ -102,7 +102,11 @@ func (c SyncClient) Commit(ctx context.Context, peer Peer, generation Generation
 	defer response.Body.Close()
 	defer ownedhttp.DrainAndClose(response, maxSyncResponseBytes)
 	if response.StatusCode != http.StatusOK {
-		return Generation{}, fmt.Errorf("HA peer %q commit failed: %s", peer.ID, response.Status)
+		message, err := io.ReadAll(io.LimitReader(response.Body, 4096))
+		if err != nil {
+			return Generation{}, fmt.Errorf("HA peer %q commit failed: %s: %w", peer.ID, response.Status, err)
+		}
+		return Generation{}, fmt.Errorf("HA peer %q commit failed: %s: %s", peer.ID, response.Status, strings.TrimSpace(string(message)))
 	}
 	var committed Generation
 	if err := decodeSyncResponse(response.Body, &committed); err != nil {

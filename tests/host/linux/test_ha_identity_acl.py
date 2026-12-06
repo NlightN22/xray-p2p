@@ -79,6 +79,15 @@ def test_ha_identity_acl_replicates_to_backup_server(linux_host_factory, ldap_di
         assert backup_labels == engineering_labels
 
         routing = helpers.render_xray(backup_host, backup, "server", desired=False)
+        try:
+            _redirect_rule(routing, HA_IDENTITY_DOMAIN, HA_IDENTITY_REVERSE_TAG)
+        except AssertionError:
+            print("HA ACL Live rules:", routing.get("routing", {}).get("rules", []), flush=True)
+            desired = helpers.render_xray(backup_host, backup, "server", desired=True)
+            print("HA ACL Desired rules:", desired.get("routing", {}).get("rules", []), flush=True)
+            marker = backup_host.run("sudo -n cat /etc/xp2p/.state/apply.error 2>/dev/null || true")
+            print("HA ACL apply error:", marker.stdout, flush=True)
+            raise
         rule = _redirect_rule(routing, HA_IDENTITY_DOMAIN, HA_IDENTITY_REVERSE_TAG)
         assert sorted(rule.get("user") or []) == engineering_labels
     finally:

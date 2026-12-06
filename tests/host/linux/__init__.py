@@ -523,65 +523,7 @@ def assert_server_reverse_state(state: dict, reverse_tag: str, *, user: str | No
         raise AssertionError(f"Reverse entry {reverse_tag} recorded domain {domain}")
 
 
-def assert_server_reverse_routing(routing: dict, reverse_tag: str, *, user: str | None = None) -> None:
-    reverse = routing.get("reverse", {})
-    portals = reverse.get("portals") or []
-    found_portal = False
-    for raw in portals:
-        if not isinstance(raw, dict):
-            continue
-        if raw.get("tag") == reverse_tag and raw.get("domain") == reverse_tag:
-            found_portal = True
-            break
-    if not found_portal:
-        raise AssertionError(f"Reverse portal {reverse_tag} not found in server routing config")
-
-    rules = routing.get("routing", {}).get("rules", [])
-    expected_domain = f"full:{reverse_tag}"
-    for rule in rules:
-        if not isinstance(rule, dict):
-            continue
-        outbound = (rule.get("outboundTag") or "").strip()
-        domains = [entry.strip().lower() for entry in rule.get("domain") or [] if isinstance(entry, str)]
-        users = [entry.strip().lower() for entry in rule.get("user") or [] if isinstance(entry, str)]
-        if outbound == reverse_tag and expected_domain in domains:
-            if user:
-                trimmed_user = user.strip().lower()
-                if trimmed_user and (len(users) != 1 or users[0] != trimmed_user):
-                    continue
-            return
-    raise AssertionError(f"Reverse routing rule for {reverse_tag} not found in server routing config")
-
-
-def assert_client_reverse_artifacts(routing: dict, reverse_tag: str, endpoint_tag: str) -> None:
-    reverse = routing.get("reverse", {})
-    bridges = reverse.get("bridges") or []
-    for raw in bridges:
-        if not isinstance(raw, dict):
-            continue
-        if raw.get("tag") == reverse_tag and raw.get("domain") == reverse_tag:
-            break
-    else:
-        raise AssertionError(f"Reverse bridge {reverse_tag} not recorded in client routing config")
-
-    rules = routing.get("routing", {}).get("rules", [])
-    target_domain = f"full:{reverse_tag}"
-    domain_rule_found = False
-    direct_rule_found = False
-    for rule in rules:
-        if not isinstance(rule, dict):
-            continue
-        outbound = (rule.get("outboundTag") or "").strip()
-        inbound = [entry.strip() for entry in rule.get("inboundTag") or [] if isinstance(entry, str)]
-        domains = [entry.strip().lower() for entry in rule.get("domain") or [] if isinstance(entry, str)]
-        if outbound == endpoint_tag and target_domain in domains:
-            domain_rule_found = True
-        if outbound == "direct" and reverse_tag in inbound:
-            direct_rule_found = True
-    if not domain_rule_found:
-        raise AssertionError(f"Client routing is missing reverse domain rule for {reverse_tag}")
-    if not direct_rule_found:
-        raise AssertionError(f"Client routing is missing reverse direct rule for {reverse_tag}")
+from ._reverse_assertions import assert_server_reverse_routing, assert_client_reverse_artifacts
 
 
 def assert_client_reverse_state(

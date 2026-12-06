@@ -72,3 +72,17 @@ func TestURIListDecoderIgnoresExplicitOptionalExtension(t *testing.T) {
 		t.Fatalf("optional extension changed decoded offer: %+v", snapshot.Offers)
 	}
 }
+
+func TestURIListDecoderPreservesDistinctXHTTPPaths(t *testing.T) {
+	base := "vless://550e8400-e29b-41d4-a716-446655440000@edge.example:443?type=xhttp&security=tls&host=front.example&mode=stream-one&path="
+	body := base + "%2Ffirst" + "\n" + base + "%2Fsecond"
+	snapshot, err := (URIListDecoder{}).Decode(RawSnapshot{Data: []byte(body)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := snapshot.Offers[0]
+	if first.Endpoint.XHTTP.Path != "/first" || first.Endpoint.XHTTP.Host != "front.example" ||
+		first.StableID == snapshot.Offers[1].StableID {
+		t.Fatal("XHTTP offers lost their transport settings or share the same identity")
+	}
+}

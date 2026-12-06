@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 
 from tests.host.host_common.polling import wait_until
 from tests.host.linux import _helpers as helpers
@@ -69,25 +70,25 @@ def wait_fresh(host, path, baseline):
 def force_server_persistence_failure(host):
     path = helpers.SERVER_HEARTBEAT_STATE_FILE
     backup = f"{path}.acceptance-backup"
-    result = host.run(
-        f"rm -rf {backup}; mv {path} {backup}; mkdir {path}; touch {path}/block"
-    )
+    command = f"rm -rf {backup}; mv {path} {backup}; mkdir {path}; touch {path}/block"
+    result = host.run(f"sudo -n /bin/sh -c {shlex.quote(command)}")
     assert result.rc == 0, result.stderr
 
 
 def restore_server_heartbeat_file(host):
     path = helpers.SERVER_HEARTBEAT_STATE_FILE
     backup = f"{path}.acceptance-backup"
-    host.run(
+    command = (
         f"if [ -d {path} ]; then rm -rf {path}; fi; "
         f"if [ -f {backup} ]; then mv {backup} {path}; fi"
     )
+    host.run(f"sudo -n /bin/sh -c {shlex.quote(command)}")
 
 
 def set_heartbeat_mode(host, mode: str):
     path = helpers.CLIENT_CONFIG_FILE
     result = host.run(
-        f"sed -i -E 's/heartbeat_mode = "
+        f"sudo -n sed -i -E 's/heartbeat_mode = "
         f"\"(auto|required|disabled)\"/heartbeat_mode = \"{mode}\"/' {path}"
     )
     assert result.rc == 0, result.stderr

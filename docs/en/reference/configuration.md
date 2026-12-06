@@ -48,6 +48,95 @@ Runtime checks validate the pinned xray version before launch. Override with:
 - `XP2P_XRAY_SKIP_VERSION_CHECK=1` (skip the check)
 - `XP2P_XRAY_ALLOW_MISMATCH=1` (warn and continue on mismatches)
 
+## Client TCP multiplexing
+
+XP2P enables Xray TCP Mux on managed Trojan and VLESS proxy outbounds, including
+the selected outbound of each endpoint group. VLESS Vision profiles are excluded
+because Vision accounts reject multiplexed TCP traffic under this policy. The
+default per-connection concurrency is 128 streams. XP2P preserves the normal
+UDP path, including UDP/443, by leaving XUDP disabled and using the UDP/443
+`skip` policy. Managed diagnostic probes use a separate outbound with the same
+endpoint and TLS settings, so they can test new hub connections after an outage.
+
+To preserve the previous per-stream TCP behavior, set this in the client Desired
+file `xp2p-client.toml`:
+
+```toml
+[client.xray]
+mux_enabled = false
+```
+
+Existing client files inherit the default with no file migration. A running
+client uses the normal Desired watcher for manual edits. Outbound changes use
+Xray HandlerService RemoveOutbound and AddOutbound, then read back
+SenderSettings through ListOutbounds before publishing Live. When the client
+is stopped, the next start compiles the saved setting. With a rollback to a
+previous package, restore the saved Desired and Live state through the normal
+package rollback procedure.
+
+## VLESS over XHTTP with TLS
+
+For a hub with a VLESS XHTTP TLS inbound, use the `vless-xhttp-tls` profile
+in a client Desired endpoint or import a compatible VLESS URI through a
+URI-list subscription. Configure the same path on both ends and use an empty
+VLESS flow on the hub. The hub certificate must be valid for `server_name`
+or satisfy the configured certificate pin. XP2P defaults XHTTP ALPN to
+`h2` and uses the transport's XMUX pool.
+
+```toml
+[[client.endpoints]]
+profile = "vless-xhttp-tls"
+hostname = "hub.example.com"
+address = "hub.example.com"
+tag = "hub-xhttp"
+port = 443
+user = "router"
+password = "550e8400-e29b-41d4-a716-446655440000"
+server_name = "hub.example.com"
+
+[client.endpoints.xhttp]
+path = "/tunnel"
+```
+
+Keep the existing endpoint during migration. Add the new tag to the intended
+endpoint group after validating reachability. Use `heartbeat_mode = "auto"`
+for a third-party hub whose readiness capabilities must be discovered. Test
+SOCKS egress and failover in both directions before removing the existing
+endpoint. Groups containing XHTTP keep the physical hub outbounds stable.
+XP2P updates the group routing rules when selection changes so existing XMUX
+pools can be reused. If no member is available, group routes fail closed.
+
+Advanced:
+
+- `client.endpoints.xhttp.mode` accepts `stream-one`, `stream-up`, `packet-up`
+  and `auto`. Desired endpoints use `stream-one` by default. URI imports
+  preserve the advertised mode or use `auto` when it is absent.
+- `client.endpoints.xhttp.host` overrides the HTTP Host value separately from
+  the TLS server name. Normally the server name supplies the default Host.
+- `client.endpoints.xhttp.max_connections` sets the XMUX pool size and defaults
+  to one. The pool stops assigning new work to a connection after 900 requests or 1800 seconds of reuse.
+  HTTP/2 limits and renewal can affect the number of actual TCP sockets.
+- `[client.xray].mux_enabled` controls Mux.Cool on compatible RAW profiles.
+  XHTTP always uses its own XMUX pool.
+- For third-party URI subscriptions, supported XHTTP URI parameters include
+  `type=xhttp`, `security=tls`, `sni`, `host`, `path` and `mode`. Arbitrary
+  XHTTP `extra` settings require a separate client capability.
+
+### Upgrade and rollback
+
+Existing Trojan and Vision Desired files remain valid without edits. The
+upgrade recompiles Live from the saved Desired files. Trojan receives the
+TCP Mux default described above, and the existing Vision profile keeps its
+previous transport behavior. XHTTP is selected by adding an endpoint or
+importing an offer. Keep a backup of Desired, Live and LKG before changing a
+running node. If the new endpoint fails validation or egress, revert the
+endpoint-group selection and restore the previous Desired or package as
+appropriate.
+
+The package bundles Xray 26.11.9. See the
+[upgrade and automatic reverse migration guide](../operations/xray-26.11.9-upgrade-preparation.md)
+for coordinated peer upgrades, TLS trust, loopback forwarding and rollback.
+
 ## Xray asset files
 
 Use `xray_assets` when routing rules reference xray-core `.dat` assets such as `geoip.dat`, `geosite.dat`, or `ext:<file>:...` files.

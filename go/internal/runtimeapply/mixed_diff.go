@@ -6,7 +6,10 @@ func classifyMixedResourceDiff(current, candidate []byte) (Diff, bool, error) {
 	if diff, ok, err := classifyRoutingOutboundDiff(current, candidate); err != nil || ok {
 		return diff, ok, err
 	}
-	return classifyRoutingInboundUsersDiff(current, candidate)
+	if diff, ok, err := classifyRoutingInboundUsersDiff(current, candidate); err != nil || ok {
+		return diff, ok, err
+	}
+	return classifyManagedResourcesDiff(current, candidate)
 }
 
 func classifyRoutingOutboundDiff(current, candidate []byte) (Diff, bool, error) {
@@ -104,6 +107,9 @@ func mergeDiffs(parts ...Diff) Diff {
 		merged.AddedOutbounds = append(merged.AddedOutbounds, part.AddedOutbounds...)
 		merged.RemovedOutboundTags = append(merged.RemovedOutboundTags, part.RemovedOutboundTags...)
 		merged.RemovedOutbounds = append(merged.RemovedOutbounds, part.RemovedOutbounds...)
+		merged.AddedInbounds = append(merged.AddedInbounds, part.AddedInbounds...)
+		merged.RemovedInboundTags = append(merged.RemovedInboundTags, part.RemovedInboundTags...)
+		merged.RemovedInbounds = append(merged.RemovedInbounds, part.RemovedInbounds...)
 		merged.AddedInboundUsers = append(merged.AddedInboundUsers, part.AddedInboundUsers...)
 		merged.RemovedInboundUsers = append(merged.RemovedInboundUsers, part.RemovedInboundUsers...)
 		if merged.Kind == DiffNoop {

@@ -37,7 +37,7 @@ def setup_3xui(aux_host) -> None:
     started = aux_host.run(f"cd {FIXTURE_DIR} && sudo -n docker-compose up -d")
     assert started.rc == 0, started.stderr
     setup = aux_host.run(f"sudo -n sh {FIXTURE_DIR}/setup.sh")
-    assert setup.rc == 0, setup.stderr
+    assert setup.rc == 0, f"3x-ui setup exit {setup.rc}\nSTDOUT:\n{setup.stdout}\nSTDERR:\n{setup.stderr}"
 
 
 def cleanup_3xui(aux_host) -> None:

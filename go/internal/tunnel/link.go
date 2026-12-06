@@ -93,6 +93,13 @@ func parseVLESS(u *url.URL) (Link, error) {
 	}
 	query := u.Query()
 	endpoint, _ := DefaultProfile(ProfileVLESSTLSVision)
+	if query.Get("type") == "xhttp" {
+		if query.Get("extra") != "" || query.Get("extraData") != "" {
+			return Link{}, fmt.Errorf("XHTTP link extra settings are unsupported")
+		}
+		endpoint = Endpoint{Profile: ProfileVLESSXHTTPTLS, Protocol: "vless", Transport: "xhttp", Security: "tls",
+			XHTTP: &XHTTPConfig{Host: query.Get("host"), Path: first(query.Get("path"), "/"), Mode: first(query.Get("mode"), "auto")}, Metadata: map[string]string{}}
+	}
 	endpoint.Host, endpoint.Port = host, port
 	endpoint.Transport = first(query.Get("type"), endpoint.Transport)
 	endpoint.Security = first(query.Get("security"), endpoint.Security)
@@ -105,7 +112,13 @@ func parseVLESS(u *url.URL) (Link, error) {
 	if err != nil {
 		return Link{}, err
 	}
-	return Link{Endpoint: endpoint, User: User{UserLabel: labelFromURL(u), Credential: credential}, Unknown: unknown(query, vlessKnown)}, nil
+	unknownParams := unknown(query, vlessKnown)
+	if endpoint.XHTTP != nil {
+		delete(unknownParams, "host")
+		delete(unknownParams, "path")
+		delete(unknownParams, "mode")
+	}
+	return Link{Endpoint: endpoint, User: User{UserLabel: labelFromURL(u), Credential: credential}, Unknown: unknownParams}, nil
 }
 
 func parseAuthority(u *url.URL) (string, string, int, error) {
@@ -132,6 +145,13 @@ func renderVLESS(endpoint Endpoint, user User, values url.Values) string {
 	values = clone(values)
 	if flow := strings.TrimSpace(endpoint.Metadata["flow"]); flow != "" {
 		values.Set("flow", flow)
+	}
+	if endpoint.XHTTP != nil {
+		if endpoint.XHTTP.Host != "" {
+			values.Set("host", endpoint.XHTTP.Host)
+		}
+		values.Set("path", endpoint.XHTTP.Path)
+		values.Set("mode", endpoint.XHTTP.Mode)
 	}
 	values.Set("encryption", "none")
 	u := newURL("vless", endpoint, user, values)

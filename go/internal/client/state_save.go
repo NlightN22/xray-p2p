@@ -5,6 +5,7 @@ import (
 
 	"github.com/NlightN22/xray-p2p/go/internal/forward"
 	"github.com/NlightN22/xray-p2p/go/internal/redirect"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
 func (s *clientInstallState) normalize() {
@@ -12,6 +13,14 @@ func (s *clientInstallState) normalize() {
 		endpoint := &s.Endpoints[index]
 		if endpoint.Profile == "" {
 			endpoint.Profile = "trojan-tls"
+		}
+		if endpoint.Profile == string(tunnel.ProfileVLESSXHTTPTLS) {
+			if endpoint.Protocol == "" {
+				endpoint.Protocol = "vless"
+			}
+			if endpoint.Transport == "" {
+				endpoint.Transport = "xhttp"
+			}
 		}
 		if endpoint.Protocol == "" {
 			endpoint.Protocol = "trojan"

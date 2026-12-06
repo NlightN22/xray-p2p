@@ -170,9 +170,11 @@ def assert_no_route_to(xray: dict, outbound_tag: str) -> None:
 
 
 def assert_client_reverse_bridge_without_rules(xray: dict, reverse_tag: str) -> None:
-    bridges = xray.get("reverse", {}).get("bridges") or []
-    if not any(entry.get("tag") == reverse_tag for entry in bridges if isinstance(entry, dict)):
-        raise AssertionError(f"Reverse bridge {reverse_tag} missing from live xray config")
+    if "reverse" in xray:
+        raise AssertionError("Disabled channel retained unsupported legacy reverse configuration")
+    for outbound in xray.get("outbounds") or []:
+        if outbound.get("settings", {}).get("reverse", {}).get("tag") == reverse_tag:
+            raise AssertionError(f"Disabled channel {reverse_tag} retained a native registration")
     rules = xray.get("routing", {}).get("rules") or []
     for rule in rules:
         if not isinstance(rule, dict):

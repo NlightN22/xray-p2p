@@ -28,6 +28,7 @@ func (c Coordinator) Sync(ctx context.Context, store *Store, generation Generati
 		return fmt.Errorf("HA local peer identity is required")
 	}
 	var prepareErrors []string
+	var prepared []Peer
 	for _, peer := range peers {
 		ack, err := client.Prepare(ctx, peer, generation)
 		if err != nil {
@@ -37,6 +38,7 @@ func (c Coordinator) Sync(ctx context.Context, store *Store, generation Generati
 		if err := store.Acknowledge(ack); err != nil {
 			return err
 		}
+		prepared = append(prepared, peer)
 	}
 	if !store.RecoveryState().Quorum.Available {
 		if len(prepareErrors) > 0 {
@@ -44,8 +46,17 @@ func (c Coordinator) Sync(ctx context.Context, store *Store, generation Generati
 		}
 		return fmt.Errorf("%w for generation %d", ErrQuorumUnavailable, generation.Number)
 	}
-	for _, peer := range peers {
-		_, _ = client.Commit(ctx, peer, generation)
+	var commitErrors []string
+	for _, peer := range prepared {
+		if _, err := client.Commit(ctx, peer, generation); err != nil {
+			commitErrors = append(commitErrors, err.Error())
+			if err := store.Acknowledge(Acknowledgement{PeerID: peer.ID, Generation: generation.Number}); err != nil {
+				return err
+			}
+		}
+	}
+	if !store.RecoveryState().Quorum.Available {
+		return fmt.Errorf("%w while committing generation %d: %s", ErrQuorumUnavailable, generation.Number, strings.Join(commitErrors, "; "))
 	}
 	if _, err := store.Commit(); err != nil {
 		return err

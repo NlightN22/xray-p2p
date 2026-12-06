@@ -26,23 +26,26 @@ func TestApplyClientEndpointConfigAddsReverseRules(t *testing.T) {
 	}
 
 	doc := compileDesiredDoc(t, configFile, extensionsDir)
-	reverse := doc["reverse"].(map[string]any)
-	bridges := reverse["bridges"].([]any)
-	if len(bridges) != 1 {
-		t.Fatalf("expected 1 reverse bridge, got %d", len(bridges))
+	if doc["reverse"] != nil {
+		t.Fatal("legacy reverse must not be emitted for the bundled core")
 	}
-	entry := bridges[0].(map[string]any)
-	if entry["tag"] != "reverse-userserver-example.rev" || entry["domain"] != "reverse-userserver-example.rev" {
-		t.Fatalf("unexpected bridge entry: %+v", entry)
+	var registration map[string]any
+	for _, raw := range doc["outbounds"].([]any) {
+		entry := raw.(map[string]any)
+		if entry["tag"] == "reverse-register-reverse-userserver-example.rev" {
+			registration = entry
+		}
 	}
-
+	if registration == nil || registration["protocol"] != "vless" {
+		t.Fatal("expected native VLESS reverse registration")
+	}
+	settings := registration["settings"].(map[string]any)
+	if settings["reverse"].(map[string]any)["tag"] != "reverse-userserver-example.rev" || settings["address"] != "server.example" || settings["id"] == "secret" {
+		t.Fatalf("reverse identity or dedicated credential was lost: %v", settings)
+	}
 	rules := extractRoutingRules(t, doc)
-	domainRule := findRuleWithDomainRule(rules, "full:reverse-userserver-example.rev")
-	if domainRule == nil {
-		t.Fatalf("expected reverse domain rule, got %+v", rules)
-	}
-	if domainRule["outboundTag"] != "proxy-server-example" {
-		t.Fatalf("unexpected outbound tag: %+v", domainRule)
+	if findRuleWithDomainRule(rules, "full:reverse-userserver-example.rev") != nil {
+		t.Fatal("obsolete registration rule survived migration")
 	}
 	expectedDirect := "direct"
 	directRule := findRuleWithInboundAndOutbound(rules, "reverse-userserver-example.rev", expectedDirect)

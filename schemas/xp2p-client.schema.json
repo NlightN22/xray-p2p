@@ -73,6 +73,9 @@
         },
         "verify_peer_cert_by_name": {
           "type": "string"
+        },
+        "xhttp": {
+          "$ref": "#/definitions/tunnel_x_h_t_t_p_config"
         }
       },
       "type": "object"
@@ -426,6 +429,24 @@
       },
       "type": "object"
     },
+    "tunnel_x_h_t_t_p_config": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "max_connections": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "xrayconfig_a_p_i_config": {
       "additionalProperties": false,
       "properties": {
@@ -470,6 +491,9 @@
         },
         "logs": {
           "$ref": "#/definitions/xrayconfig_logs_config"
+        },
+        "mux_enabled": {
+          "type": "boolean"
         },
         "routing": {
           "$ref": "#/definitions/xrayconfig_routing_config"

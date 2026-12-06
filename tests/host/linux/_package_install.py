@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import time
 
 from testinfra.host import Host
@@ -19,13 +20,17 @@ def ensure_xp2p_installed(machine: str, host: Host) -> dict[str, str]:
         )
 
     install_timeout = 600
-    if _env._DEB_BUILD_READY:
+    candidate = os.environ.get("XP2P_TEST_DEB_PACKAGE")
+    if candidate or _env._DEB_BUILD_READY:
         timing_label = f"linux install_xp2p {machine} (skip_build)"
         start = time.perf_counter()
+        env = {"XP2P_SKIP_BUILD": "1"}
+        if candidate:
+            env["XP2P_TEST_DEB_PACKAGE"] = candidate
         result = run_guest_script_with_env(
             host,
             "scripts/linux/install_xp2p.sh",
-            {"XP2P_SKIP_BUILD": "1"},
+            env,
             timeout=install_timeout,
         )
         print(f"TIMING: {timing_label}: {time.perf_counter() - start:.2f}s")

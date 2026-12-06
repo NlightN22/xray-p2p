@@ -180,7 +180,11 @@ func trojanInboundFromMap(inbound map[string]any, tag string, listenAddr *common
 	if err != nil {
 		return nil, err
 	}
-	proxy, err := typedMessage(&trojanconfig.ServerConfig{Users: users})
+	fallbacks, err := trojanFallbacks(inbound)
+	if err != nil {
+		return nil, err
+	}
+	proxy, err := typedMessage(&trojanconfig.ServerConfig{Users: users, Fallbacks: fallbacks})
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +255,11 @@ func vlessInboundAccount(client map[string]any) (*commonserial.TypedMessage, err
 	if id == "" {
 		return nil, errors.New("vless inbound id is required")
 	}
-	return &commonserial.TypedMessage{Type: "xray.proxy.vless.Account", Value: vlessAccount(id, stringFromAny(client["flow"]), "none")}, nil
+	account, err := appendVLESSReverse(vlessAccount(id, stringFromAny(client["flow"]), "none"), client["reverse"])
+	if err != nil {
+		return nil, err
+	}
+	return &commonserial.TypedMessage{Type: "xray.proxy.vless.Account", Value: account}, nil
 }
 
 func boolWire(value bool) uint64 {
@@ -286,6 +294,9 @@ func inboundStreamSettings(inbound map[string]any) (*internetconfig.StreamConfig
 	}
 	if network, _ := stream["network"].(string); strings.TrimSpace(network) != "tcp" {
 		return nil, fmt.Errorf("unsupported inbound stream network %q", network)
+	}
+	if stream["security"] == "none" && inbound["tag"] == "reverse-registration" && inbound["listen"] == "127.0.0.1" {
+		return &internetconfig.StreamConfig{ProtocolName: "tcp"}, nil
 	}
 	if security, _ := stream["security"].(string); strings.TrimSpace(security) != "tls" {
 		return nil, fmt.Errorf("unsupported inbound stream security %q", security)
