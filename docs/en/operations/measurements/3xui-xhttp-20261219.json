@@ -1,0 +1,194 @@
+{
+  "date": "2026-12-19",
+  "xp2p_version": "0.3.2",
+  "xp2p_release_commit": "557a73a7ce1bf86d06b85f8250ea929c6ff3ea51",
+  "package_sha256": "aef6fe6ea9c3c9b71a8e3777b304ab59db14c50c4d6ff3b49f4fea9860cf51bd",
+  "client_xray": "26.11.9",
+  "panel": "3x-ui 2.8.11",
+  "server_xray": "26.2.6",
+  "pytest_result": "3 passed in 188.44 seconds",
+  "sample_interval_seconds": 0.5,
+  "payload_bytes": 16384,
+  "guest_logical_cpus": 4,
+  "echo_destination": "10.62.10.12:18081",
+  "fixture_policy": "Panel API-managed narrow TCP exception before the default private-IP block",
+  "limitations": [
+    "Shared-workstation VirtualBox environment, not a router capacity or WAN performance result",
+    "RSS is per-process sampled RSS, not absolute process high-water or total device RAM",
+    "New ESTABLISHED inodes are sampled observations, not an authoritative data-reconnect counter",
+    "Observed retransmission delta sums counters on sampled live hub sockets; workload application retries are separate"
+  ],
+  "harness_sha256": {
+    "scripts/tests/run_3xui_xhttp.ps1": "028870c761fb3eb5a10d3ae20cefe534aa64484d5a1b9fddb4e07e0303f1e351",
+    "scripts/tests/summarize_3xui_xhttp.py": "3af9bfa45737b0fe81a6070a06fa97d5928ba1e10b3c7a26b7320f5c58981bc0",
+    "tests/host/linux/_three_x_ui_xhttp.py": "0d068c110f059e21a45ec0354c561ed739ce527b0396d1f909f9dcb1871fa5fa",
+    "tests/host/linux/test_external_subscription_3xui_xhttp.py": "1bda807cd76def36084498ee4dfdd4a34b5d60be3f0294e82f94a99876b449ad",
+    "tests/guest/scripts/linux/three_x_ui_xhttp_fixture.py": "b07e186637b1014744e859fff6d9307c461d42dd2964967a42c6a219a57d71c9",
+    "tests/guest/scripts/linux/three_x_ui_transport_load.py": "05b72d13d51bbec380eaf58e75544aad90f8f87b3f0ed70ce2937882c8201fb9",
+    "infra/vagrant/debian12/deb-test/3x-ui/compose.yaml": "06a09f8b9ffbd851aff23550a9135e8f74f544dccbac6ad243c08eec256a76ad"
+  },
+  "runs": [
+    {
+      "streams": 32,
+      "successful_streams": 32,
+      "duration_seconds": 8.159554658000047,
+      "established_min": 32,
+      "established_max": 32,
+      "syn_sent_max": 0,
+      "new_established_inodes_after_warmup": 0,
+      "hub_retransmissions_observed_delta": 2923,
+      "application_retries": 0,
+      "echo_mib_per_second": 27.184388033055654,
+      "echo_rtt_median_ms": 15.29089349998003,
+      "echo_rtt_p95_ms": 37.749140999949304,
+      "guest_logical_cpus": 4,
+      "xray": {
+        "idle_rss_mib": 34.2421875,
+        "peak_rss_mib": 44.78515625,
+        "cpu_percent_one_core": 97.67689946394074
+      },
+      "xp2p": {
+        "idle_rss_mib": 20.65625,
+        "peak_rss_mib": 21.98046875,
+        "cpu_percent_one_core": 1.2255570823581021
+      },
+      "profile": "trojan-baseline",
+      "panel_port": 16446
+    },
+    {
+      "streams": 128,
+      "successful_streams": 128,
+      "duration_seconds": 30.267786461000014,
+      "established_min": 128,
+      "established_max": 128,
+      "syn_sent_max": 1,
+      "new_established_inodes_after_warmup": 0,
+      "hub_retransmissions_observed_delta": 47232,
+      "application_retries": 0,
+      "echo_mib_per_second": 22.564728209643743,
+      "echo_rtt_median_ms": 55.50719500001833,
+      "echo_rtt_p95_ms": 293.6273650000203,
+      "guest_logical_cpus": 4,
+      "xray": {
+        "idle_rss_mib": 35.34375,
+        "peak_rss_mib": 63.44140625,
+        "cpu_percent_one_core": 98.15716137115372
+      },
+      "xp2p": {
+        "idle_rss_mib": 21.59375,
+        "peak_rss_mib": 23.890625,
+        "cpu_percent_one_core": 1.2554601589040193
+      },
+      "profile": "trojan-baseline",
+      "panel_port": 16446
+    },
+    {
+      "streams": 32,
+      "successful_streams": 32,
+      "duration_seconds": 8.173878080000009,
+      "established_min": 1,
+      "established_max": 1,
+      "syn_sent_max": 0,
+      "new_established_inodes_after_warmup": 0,
+      "hub_retransmissions_observed_delta": 874,
+      "application_retries": 0,
+      "echo_mib_per_second": 26.99911814686619,
+      "echo_rtt_median_ms": 15.338319999955274,
+      "echo_rtt_p95_ms": 37.58733300003314,
+      "guest_logical_cpus": 4,
+      "xray": {
+        "idle_rss_mib": 34.515625,
+        "peak_rss_mib": 44.953125,
+        "cpu_percent_one_core": 96.7716905315034
+      },
+      "xp2p": {
+        "idle_rss_mib": 22.69140625,
+        "peak_rss_mib": 25.33984375,
+        "cpu_percent_one_core": 0.9787275907105274
+      },
+      "profile": "trojan-mux128",
+      "panel_port": 16446
+    },
+    {
+      "streams": 128,
+      "successful_streams": 128,
+      "duration_seconds": 30.14747640300004,
+      "established_min": 1,
+      "established_max": 1,
+      "syn_sent_max": 0,
+      "new_established_inodes_after_warmup": 0,
+      "hub_retransmissions_observed_delta": 5932,
+      "application_retries": 0,
+      "echo_mib_per_second": 26.05576713949535,
+      "echo_rtt_median_ms": 62.337929000022996,
+      "echo_rtt_p95_ms": 159.61589499988804,
+      "guest_logical_cpus": 4,
+      "xray": {
+        "idle_rss_mib": 34.171875,
+        "peak_rss_mib": 50.22265625,
+        "cpu_percent_one_core": 75.9599234572124
+      },
+      "xp2p": {
+        "idle_rss_mib": 19.625,
+        "peak_rss_mib": 23.640625,
+        "cpu_percent_one_core": 0.9619378953096767
+      },
+      "profile": "trojan-mux128",
+      "panel_port": 16446
+    },
+    {
+      "streams": 32,
+      "successful_streams": 32,
+      "duration_seconds": 8.162425039999903,
+      "established_min": 1,
+      "established_max": 1,
+      "syn_sent_max": 0,
+      "new_established_inodes_after_warmup": 0,
+      "hub_retransmissions_observed_delta": 403,
+      "application_retries": 0,
+      "echo_mib_per_second": 24.016300185220732,
+      "echo_rtt_median_ms": 19.02286950002008,
+      "echo_rtt_p95_ms": 36.0096759999351,
+      "guest_logical_cpus": 4,
+      "xray": {
+        "idle_rss_mib": 36.0234375,
+        "peak_rss_mib": 48.79296875,
+        "cpu_percent_one_core": 108.30114771871897
+      },
+      "xp2p": {
+        "idle_rss_mib": 21.34375,
+        "peak_rss_mib": 23.34375,
+        "cpu_percent_one_core": 0.857588273790761
+      },
+      "profile": "xhttp-xmux1",
+      "panel_port": 16445
+    },
+    {
+      "streams": 128,
+      "successful_streams": 128,
+      "duration_seconds": 30.12941205300001,
+      "established_min": 1,
+      "established_max": 1,
+      "syn_sent_max": 0,
+      "new_established_inodes_after_warmup": 0,
+      "hub_retransmissions_observed_delta": 6589,
+      "application_retries": 0,
+      "echo_mib_per_second": 30.682746924294907,
+      "echo_rtt_median_ms": 58.71596999998019,
+      "echo_rtt_p95_ms": 116.27792600006615,
+      "guest_logical_cpus": 4,
+      "xray": {
+        "idle_rss_mib": 34.0078125,
+        "peak_rss_mib": 137.89453125,
+        "cpu_percent_one_core": 100.89808571944253
+      },
+      "xp2p": {
+        "idle_rss_mib": 21.9453125,
+        "peak_rss_mib": 24.99609375,
+        "cpu_percent_one_core": 1.128465432388502
+      },
+      "profile": "xhttp-xmux1",
+      "panel_port": 16445
+    }
+  ]
+}
