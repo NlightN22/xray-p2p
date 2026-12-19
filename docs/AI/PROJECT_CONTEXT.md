@@ -6,25 +6,18 @@ adaptation is handled downstream and was explicitly excluded from this work.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.2
-Annotated release tag SHA: 557a73a7ce1bf86d06b85f8250ea929c6ff3ea51.
-Main contains the release. Tags 0.3.0 and 0.3.1 were preserved, never retagged.
-0.3.0 was a build candidate, not a stable release; 0.3.1 remains available.
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.3
+Release commit: 1c3c6b4150784d191c9698c5b8dd16c42b3b0671 (main and `latest`).
+It adds the managed `vless-xhttp-tls` server profile; see
+`docs/en/operations/upgrade-0.3.3.md`. 0.3.2 and earlier tags were not touched.
 
-CI, generic builds, all DEBs, both MSIs, MkDocs and focused resource gate passed
-on the exact release SHA. Resource workflow 47695897785: 10 passed / 422.13s.
-Aggregate workflow 47697841881 succeeded in SHA mode without artifact fallback.
-Audit verified 17 payloads plus SHA256SUMS, all five local IPKs, latest payload
-digests/manifest and latest tag target. Local report .logs/tests/v032-release-audit.json.
+The full Linux gate ran once: 165 passed, 1 failed with a start-up timeout that
+passed when rerun; the user accepted this instead of a second full run. Later
+changes were covered by Go tests, the XHTTP host module (7 passed) and a
+simulated 0.3.2 to 0.3.3 canary on Debian VMs. No real node was touched.
 
-Pages workflow 47698416079 succeeded in both mode. All five live architecture
-feeds serve0.3.2-1 with SHA256 matching audited IPKs; x86_64 also verified under
-24.10.3. Configuration reference and endpoint report return200 with new content.
-Reports: .logs/tests/v032-pages-live-audit.json and v032-feed-package-audit.json.
-
-All test VM groups are halted. The ephemeral runner unregistered itself and
-removed credentials; GitHub runner count is zero. Diagnostic artifact retained
-at .logs/tests/v032-resource-workflow-artifact. No new test campaign is needed.
+Open: Xray 26.11.9 can hang during start-up (issue #1). A reproduced dump is in
+`.logs/tests/xray-startup-hang-goroutines.log`.
 
 ## Implemented behavior
 
