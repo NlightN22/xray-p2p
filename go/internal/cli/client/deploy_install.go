@@ -18,7 +18,7 @@ func buildInstallOptionsFromLink(cfg config.Config, link trojanLink) client.Inst
 	if endpoint.TLS.PinnedPeerCertSHA256 != "" {
 		allowInsecure = false
 	}
-	return client.InstallOptions{
+	opts := client.InstallOptions{
 		InstallDir:           cfg.Client.InstallDir,
 		ConfigDir:            cfg.Client.ConfigDir,
 		ServerAddress:        endpoint.Host,
@@ -38,6 +38,16 @@ func buildInstallOptionsFromLink(cfg config.Config, link trojanLink) client.Inst
 		TunAddr:              cfg.Client.TunAddr,
 		TunMode:              cfg.Client.TunMode,
 	}
+	// Trojan links keep the historic defaults; VLESS needs the full profile.
+	if strings.EqualFold(endpoint.Protocol, "vless") {
+		opts.Profile = string(endpoint.Profile)
+		opts.Protocol = endpoint.Protocol
+		opts.Transport = endpoint.Transport
+		opts.Security = endpoint.Security
+		opts.Flow = endpoint.Metadata["flow"]
+		opts.XHTTP = endpoint.XHTTP
+	}
+	return opts
 }
 
 func applyClientDeployMode(installOpts client.InstallOptions, cfg config.Config, tunEnabled bool, tunMode string, tunModeSet bool, fullTunnelTag string) error {

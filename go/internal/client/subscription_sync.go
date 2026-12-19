@@ -237,6 +237,10 @@ func subscriptionCandidate(current clientInstallState, endpoint clientEndpointRe
 		record.Transport = profile.Transport
 		record.Security = profile.Security
 		record.Flow = profile.Metadata["flow"]
+		// XMUX is a local client setting that the server subscription does not carry.
+		if record.XHTTP != nil && profile.XHTTP != nil {
+			profile.XHTTP.MaxConnections = record.XHTTP.MaxConnections
+		}
 		record.XHTTP = profile.XHTTP
 		record.Hostname = profile.Host
 		record.Address = subscriptionAddress(endpoint, profile.Host)

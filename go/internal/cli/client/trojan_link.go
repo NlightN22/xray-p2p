@@ -14,8 +14,8 @@ func parseTrojanLink(raw string) (trojanLink, error) {
 	if err != nil {
 		return trojanLink{}, err
 	}
-	if !strings.EqualFold(link.Endpoint.Protocol, "trojan") {
-		return trojanLink{}, fmt.Errorf("connection link protocol %q is not trojan", link.Endpoint.Protocol)
+	if p := link.Endpoint.Protocol; !strings.EqualFold(p, "trojan") && !strings.EqualFold(p, "vless") {
+		return trojanLink{}, fmt.Errorf("connection link protocol %q is not supported", p)
 	}
 	if strings.TrimSpace(link.User.UserLabel) == "" {
 		return trojanLink{}, fmt.Errorf("connection link missing user label (expected #label or email/remarks query parameter)")

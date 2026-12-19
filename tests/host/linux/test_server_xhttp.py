@@ -54,10 +54,17 @@ def _capture(env, case):
             assert outbound["streamSettings"]["xhttpSettings"]["xmux"]["maxConnections"] == 1
 
 
+def _live_text(env):
+    return json.dumps(helpers.read_json(env["server_host"], helpers.SERVER_LIVE_DIR / "xray.json"))
+
+
 def test_xhttp_forward_and_regeneration(tunnel_environment):
     env = tunnel_environment
     flow.assert_forward_tunnel_operational(env)
-    # Each entry starts both peers from Desired; the second proves regeneration.
+    # Drop Live artifacts so that the next start has to regenerate them from Desired.
+    for role, live in (("server", helpers.SERVER_LIVE_DIR), ("client", helpers.CLIENT_LIVE_DIR)):
+        helpers.remove_path(env[role + "_host"], live)
+        assert not linux_env.path_exists(env[role + "_host"], live / "xray.json")
     flow.assert_forward_tunnel_operational(env)
     _capture(env, "forward-regeneration")
 
@@ -85,9 +92,14 @@ def test_xhttp_user_removal_cleanup(tunnel_environment):
             "--host", fixture.SERVER_IP, "--force", check=True)
         run("server", "redirect", "add", *common, "--cidr", cidr, "--tag", tag, check=True)
         try:
+            assert user in _live_text(env) and tag in _live_text(env)
+            assert tag in (helpers.read_pending_server_config(env["server_host"]).get("reverse_channels") or {})
             run("server", "user", "remove", *common, "--id", user, check=True)
             state = helpers.read_pending_server_config(env["server_host"])
             assert tag not in (state.get("reverse_channels") or {})
+            live = _live_text(env)
+            assert user not in live and tag not in live and cidr not in live
+            assert user not in json.dumps(state) and cidr not in json.dumps(state)
             _capture(env, "user-removal")
         finally:
             run("server", "redirect", "remove", *common, "--cidr", cidr, "--tag", tag, check=False)
@@ -135,3 +147,35 @@ def test_xhttp_managed_user_with_third_party_client(tunnel_environment):
             third_party.stop(env["client_host"])
             third_party.stop(env["server_host"])
             server("server", "user", "remove", *common, "--id", user, check=False)
+
+
+def test_xhttp_live_profile_switch(tunnel_environment):
+    env = tunnel_environment
+    host, run = env["server_host"], env["server_runner"]
+    common = ("--path", env["server_install_path"], "--config-dir", helpers.SERVER_CONFIG_DIR_NAME)
+    files = f"{helpers.SERVER_CONFIG_FILE} {helpers.SERVER_LIVE_DIR / 'xray.json'}"
+    user = "xhttp-legacy-password"
+
+    def networks():
+        live = helpers.read_json(host, helpers.SERVER_LIVE_DIR / "xray.json")
+        return [i.get("streamSettings", {}).get("network") for i in live["inbounds"]]
+
+    with linux_env.xp2p_run_session(
+        host, "server", env["server_install_path"], helpers.SERVER_CONFIG_DIR_NAME
+    ):
+        fixture.wait_for_port(host, 51080, timeout_seconds=45)
+        run("server", "profile", "trojan-tls", check=True)
+        assert "xhttp" not in networks()
+        run("server", "user", "add", *common, "--id", user, "--password", "plain-password-123",
+            "--host", fixture.SERVER_IP, check=True)
+        try:
+            before = host.run(f"sudo -n sha256sum {files}")
+            rejected = run("server", "profile", "vless-xhttp-tls")
+            assert rejected.rc != 0, "non-UUID credential must block the XHTTP profile"
+            after = host.run(f"sudo -n sha256sum {files}")
+            assert before.rc == 0 and before.stdout == after.stdout
+        finally:
+            run("server", "user", "remove", *common, "--id", user, check=True)
+        run("server", "profile", "vless-xhttp-tls", check=True)
+        assert "xhttp" in networks()
+

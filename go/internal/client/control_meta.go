@@ -7,6 +7,7 @@ import (
 
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
 func buildClientControlRuntime(cfg config.Config, endpoints []clientEndpointRecord) controlplane.Runtime {
@@ -102,6 +103,12 @@ func subscriptionParameters(ep clientEndpointRecord) map[string]string {
 	parameters := map[string]string{"tunnel_port": strconv.Itoa(ep.Port)}
 	if strings.TrimSpace(ep.Flow) != "" {
 		parameters["flow"] = strings.TrimSpace(ep.Flow)
+	}
+	// Must mirror the server subscription, otherwise generations never converge.
+	if ep.Profile == string(tunnel.ProfileVLESSXHTTPTLS) && ep.XHTTP != nil {
+		parameters["xhttp_path"] = ep.XHTTP.Path
+		parameters["xhttp_mode"] = ep.XHTTP.Mode
+		parameters["xhttp_host"] = ep.XHTTP.Host
 	}
 	return parameters
 }
