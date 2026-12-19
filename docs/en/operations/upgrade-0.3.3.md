@@ -12,8 +12,9 @@ action.
 
 ## Changes
 
-- The server can manage users and issue links for `vless-xhttp-tls`. Links
-  carry the certificate pin as `pcs` and the verification name as `vcn`.
+- The server can manage users and issue links for `vless-xhttp-tls`. For a
+  self-signed certificate, links carry the pin as `pcs` and the verification
+  name as `vcn`.
 - Clients install, deploy and add endpoints from XHTTP links, and follow the
   server control subscription.
 - `server user add --link` accepts VLESS links.
@@ -30,12 +31,13 @@ All users need UUID credentials. See
 Xray-core 26.11.9 can occasionally hang during start-up. xp2p then reports
 `xray-core health check failed`. A reproduced hang was inside Xray's IP matcher
 construction, waiting for a forced garbage collection that never returned; the
-failures seen in tests are assumed, not proven, to have the same cause. Restart the service if this happens. See
-[issue #1](https://github.com/NlightN22/xray-p2p/issues/1).
+failures seen in tests are assumed, not proven, to have the same cause. Restart
+the service if this happens. A possibly related intermittent failure is tracked
+in [issue #1](https://github.com/NlightN22/xray-p2p/issues/1).
 
 ## Verification
 
 The complete Linux host suite with all opt-in scenarios ran once: 165 passed
-and 1 failed because of the start-up hang above. The failed test passed when
+and 1 failed with a start-up timeout, assumed to be the known issue above. The failed test passed when
 rerun without changes. Changes made after that run were verified by Go tests and
 the focused XHTTP host module.
