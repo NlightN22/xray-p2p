@@ -1,6 +1,6 @@
 # XP2P 0.3.2 release handoff
 
-Updated 2026-12-07. Chat Russian; repository artifacts English/LF. User authorized
+Updated 2026-12-19. Chat Russian; repository artifacts English/LF. User authorized
 implementation, push, release and feed publication. Production inventory/router
 adaptation is handled downstream and was explicitly excluded from this work.
 
@@ -92,6 +92,39 @@ First aggregate47697315996 was cancelled before creating a release after this
 staging error was noticed. Replacement47697841881 published the correct set.
 
 ## Reusable commands and remaining work
+
+### 3x-ui XHTTP follow-up completed on 2026-12-19
+
+User requested a real Debian/3x-ui XHTTP compatibility and resource comparison.
+Branch codex/3xui-xhttp-verification, implementation/report commit29de6f6a.
+No production Go code or published0.3.2 package changed; only tests/docs added.
+Current Desired exposes xhttp.max_connections (default1), not maxConcurrency.
+Never edit generated Live JSON to add that missing declarative capability.
+
+Pinned3x-ui2.8.11/serverXray26.2.6 accepted publishedXP2P0.3.2/clientXray26.11.9
+VLESS XHTTP TLS stream-one, HTTP/2, XMUX1 and empty flow. Real subscriptions
+were imported, Live parsed, all data echoed, Desired bytes unchanged.
+Final target module:3passed/188.44s;32streams8s and128streams30s per profile.
+At128streams: plainTrojan128TCP/63.4MiB XrayRSS; Mux1281TCP/50.2MiB;
+XHTTP1TCP/137.9MiB. XP2P service added about24-25MiB. All workload retries0;
+kernel retransmissions occurred on VM network and are recorded separately.
+Do not infer clean WAN benchmarks, a hard TCP cap or router capacity. The
+30-second XHTTP memory observation is not proof of a leak or long-term plateau.
+
+Report docs/en/operations/3xui-xhttp-verification.md and versioned JSON under
+docs/en/operations/measurements/3xui-xhttp-20261219.json. Full raw evidence and
+exact executed harness snapshot: .logs/tests/3xui-xhttp-20261219-131513/.
+Launcher scripts/tests/run_3xui_xhttp.ps1 starts ONLY Debian and halts in finally.
+Final wrapper exited tests0/shutdown0; all VMs confirmed off. No full Linux suite
+or additional platform tests were run. No new release is needed for this report.
+
+Fixture isolation matters:3x-ui blocks geoip:private by default. The comparison
+uses a panel API-managed exception ONLY for TCP10.62.10.12:18081 before that
+block and explicitly applies/verifies the panel template. Echo runs on a third
+guest, not the hub IP, avoiding XP2P endpoint-bypass routing. Initial fixture
+failures and eight-second exploratory results remain in earlier log directories.
+The old intermittent restart-owner full-suite failure is tracked as low-priority
+GitHub issue https://github.com/NlightN22/xray-p2p/issues/1; it is not fixed/proven.
 
 Focused launcher scripts/tests/run_endpoint_replacement_state.ps1 requires
 -Package; defaults to both scenarios and always halts Debian. Advanced
