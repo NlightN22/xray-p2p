@@ -1,4 +1,4 @@
-# XP2P 0.3.2 release handoff
+# XP2P server XHTTP implementation handoff
 
 Updated 2026-12-19. Chat Russian; repository artifacts English/LF. User authorized
 implementation, push, release and feed publication. Production inventory/router
@@ -133,10 +133,55 @@ Never run VM groups simultaneously. GOMAXPROCS=2, GOFLAGS=-p=2 -buildvcs=false.
 WSL tests on this workstation need explicit WSL_CD=cd /mnt/e/Programming/Go/xray-p2p
 Make override; release scripts use that env with MAKEFLAGS=-e.
 
-Implementation, publication and verification are complete. This final handoff
-is committed separately on main. No required work remains for this release or
-the repository endpoint task. Future separate work: correct MIPS64LE SDK mapping.
+The 0.3.2 release and 3x-ui comparison above are complete historical work.
+The current server XHTTP implementation below is a separate, unreleased change.
 Do not start another full Linux suite or production rollout as an inferred follow-up.
+
+## Current focus: native server XHTTP (2026-12-19)
+
+Branch codex/server-xhttp-profile, implementation commit
+19513e92bdb2fc97c686b14d4288a1d399d5c5be. Not pushed or released.
+User explicitly ordered tests stopped, code/scenarios committed, and a handoff
+for a new session. Do not describe the new integration scenarios as passing.
+
+The additive `vless-xhttp-tls` server profile now compiles a managed VLESS
+XHTTP TLS public inbound with h2 ALPN, empty VLESS flow, configurable Desired
+server.xhttp path/mode/host, generated link, control subscription, client
+refresh preservation, UUID validation, and pinned Xray gRPC inbound encoding.
+Existing Trojan default and Vision profile remain. The CLI profile option,
+generated command map, TOML schema, schema fixture, Go unit/smoke scenarios,
+and focused Debian host module are committed. Details and migration constraints:
+docs/en/operations/server-xhttp-profile.md. Main entry points are
+go/internal/server/xhttp_profile.go, go/internal/xrayapi/inbound_xhttp.go,
+tests/host/linux/test_server_xhttp.py, and
+scripts/tests/run_server_xhttp.ps1. No Nginx or 3x-ui dependency is added.
+
+Before the stop request, affected Go packages passed locally, and `make schema`
+and `make command-map` succeeded. These results precede some final test and
+renderer edits. A local diagnostic 0.3.2 DEB was built before the final source
+edits; it is NOT a published package or a valid final candidate. A Debian
+integration run started and was interrupted before its first case finished;
+it has no pass/fail result. The interrupted log is under
+.logs/tests/server-xhttp-20261219-161116.log. All Debian VMs were halted and
+VirtualBox reported no running VMs. No full Linux/Windows/OpenWrt suite was run
+for this change, and no new release/tag/feed was created. Public 0.3.2 remains
+unchanged. The branch has a clean worktree after the implementation commit.
+
+Next session, in order:
+
+1. Inspect this commit and the Debian fixture for profile-specific assumptions.
+   Rebuild a diagnostic DEB from HEAD, using a distinct staging directory.
+2. Run the focused Debian integration module via the launcher, one VM group
+   only; save failure journal and artifacts, fix failures and rerun focused
+   cases. Do not launch the old 36-minute full Linux suite without new user
+   authorization. Check native inbound API add/remove, client subscription
+   rotation, forward, reverse, NAT, cleanup, parser and regeneration.
+3. Run the applicable Go/schema/config/compatibility and release gates on the
+   final candidate, using the project testing and release skills. Review API
+   on-flow verification and resource plateau evidence; retain rollback state.
+4. Select a new version after gates (0.3.2 must never be overwritten), prepare
+   release artifacts, publish through the standard workflow, audit the feed,
+   and then update this context. No production router rollout is authorized.
 
 ## Preserved recovery data
 
