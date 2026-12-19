@@ -83,8 +83,8 @@ func runServerUserAdd(ctx context.Context, cfg config.Config, opts serverUserAdd
 			logging.Error("xp2p server user add: invalid --link", "err", err)
 			return 2
 		}
-		if !strings.EqualFold(parsed.Endpoint.Protocol, "trojan") {
-			logging.Error("xp2p server user add: invalid --link", "err", "connection link protocol is not trojan")
+		if p := parsed.Endpoint.Protocol; !strings.EqualFold(p, "trojan") && !strings.EqualFold(p, "vless") {
+			logging.Error("xp2p server user add: invalid --link", "err", "unsupported connection link protocol")
 			return 2
 		}
 		opts.UserID = parsed.User.UserLabel

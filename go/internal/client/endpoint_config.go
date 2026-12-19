@@ -2,6 +2,7 @@ package client
 
 import (
 	"errors"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 	"strings"
 
 	"github.com/NlightN22/xray-p2p/go/internal/heartbeat"
@@ -15,6 +16,7 @@ type endpointConfig struct {
 	Transport             string
 	Security              string
 	Flow                  string
+	XHTTP                 *tunnel.XHTTPConfig
 	Hostname              string
 	Address               string
 	Port                  int
@@ -82,6 +84,7 @@ func buildClientEndpointState(configDir, configFile string, endpoint endpointCon
 		Transport:            strings.TrimSpace(endpoint.Transport),
 		Security:             strings.TrimSpace(endpoint.Security),
 		Flow:                 strings.TrimSpace(endpoint.Flow),
+		XHTTP:                endpoint.XHTTP,
 		Hostname:             host,
 		Tag:                  tag,
 		Address:              address,

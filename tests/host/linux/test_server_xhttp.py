@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from . import _helpers as helpers
+from . import _server_xhttp_third_party as third_party
 from . import env as linux_env
 from tests.host import _credential_migration as credentials
 from .flows import tunnel_b_to_a as flow
@@ -78,17 +79,18 @@ def test_xhttp_user_removal_cleanup(tunnel_environment):
     user = "xhttp-cleanup-user"
     tag = helpers.expected_reverse_tag(user, fixture.SERVER_IP)
     cidr = f"{fixture.CLIENT_REVERSE_TEST_IP}/32"
-    run("server", "user", "add", *common, "--id", user,
-        "--password", "550e8400-e29b-41d4-a716-446655440001",
-        "--host", fixture.SERVER_IP, "--force", check=True)
-    run("server", "redirect", "add", *common, "--cidr", cidr, "--tag", tag, check=True)
-    try:
-        run("server", "user", "remove", *common, "--id", user, check=True)
-        state = helpers.read_pending_server_config(env["server_host"])
-        assert tag not in (state.get("reverse_channels") or {})
-        _capture(env, "user-removal")
-    finally:
-        run("server", "redirect", "remove", *common, "--cidr", cidr, "--tag", tag, check=False)
+    with fixture.active_tunnel_sessions(env):
+        run("server", "user", "add", *common, "--id", user,
+            "--password", "550e8400-e29b-41d4-a716-446655440001",
+            "--host", fixture.SERVER_IP, "--force", check=True)
+        run("server", "redirect", "add", *common, "--cidr", cidr, "--tag", tag, check=True)
+        try:
+            run("server", "user", "remove", *common, "--id", user, check=True)
+            state = helpers.read_pending_server_config(env["server_host"])
+            assert tag not in (state.get("reverse_channels") or {})
+            _capture(env, "user-removal")
+        finally:
+            run("server", "redirect", "remove", *common, "--cidr", cidr, "--tag", tag, check=False)
 
 
 def test_xhttp_rotation_uses_control_subscription(tunnel_environment):
@@ -110,3 +112,26 @@ def test_xhttp_rotation_uses_control_subscription(tunnel_environment):
         ping = client("ping", fixture.SERVER_IP, "--tunnel", "--count", "3", check=True)
         assert "0% loss" in ping.stdout and "100% loss" not in ping.stdout
         _capture(env, "rotation")
+
+
+def test_xhttp_managed_user_with_third_party_client(tunnel_environment):
+    env = tunnel_environment
+    server = env["server_runner"]
+    common = ("--path", env["server_install_path"], "--config-dir", helpers.SERVER_CONFIG_DIR_NAME)
+    user = "xhttp-third-party"
+    third_party.stop(env["client_host"])
+    third_party.stop(env["server_host"])
+    with fixture.active_tunnel_sessions(env):
+        try:
+            third_party.start_http(env["server_host"], fixture.SERVER_IP)
+            added = server("server", "user", "add", "--json", *common, "--id", user,
+                           "--host", fixture.SERVER_IP, check=True)
+            third_party.start_client(env["client_host"], credentials.connection_link(added.stdout))
+            third_party.wait_for_access(env["client_host"], fixture.SERVER_IP, allowed=True)
+            _capture(env, "third-party")
+            server("server", "user", "remove", *common, "--id", user, check=True)
+            third_party.wait_for_access(env["client_host"], fixture.SERVER_IP, allowed=False)
+        finally:
+            third_party.stop(env["client_host"])
+            third_party.stop(env["server_host"])
+            server("server", "user", "remove", *common, "--id", user, check=False)

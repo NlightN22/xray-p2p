@@ -1,6 +1,7 @@
 package server
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/NlightN22/xray-p2p/go/internal/config"
@@ -29,12 +30,20 @@ func TestServerXHTTPProfileAndLink(t *testing.T) {
 	if _, exists := user["flow"]; exists {
 		t.Fatalf("XHTTP must not inherit Vision flow: %#v", user)
 	}
-	link, err := buildXHTTPLink(trojanLinkParams{host: "hub.example", port: 443, xhttp: ep.XHTTP, pinnedPeerSHA256: "pin"}, user["id"].(string), "alice")
+	link, err := buildXHTTPLink(trojanLinkParams{host: "hub.example", port: 443, xhttp: ep.XHTTP, pinnedPeerSHA256: "pin", verifyPeerCertName: "hub.example"}, user["id"].(string), "alice")
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, want := range []string{"pcs=pin", "vcn=hub.example", "type=xhttp", "security=tls", "alpn=h2", "sni=hub.example", "encryption=none"} {
+		if !strings.Contains(link, want) {
+			t.Fatalf("link misses %q: %s", want, link)
+		}
+	}
+	if strings.Contains(link, "xp2p_") || strings.Contains(link, "flow=") {
+		t.Fatalf("non-standard XHTTP link parameters: %s", link)
+	}
 	parsed, err := tunnel.ParseLink(link)
-	if err != nil || parsed.Endpoint.Profile != ep.Profile || parsed.Endpoint.XHTTP.Path != "/custom" || parsed.Endpoint.XHTTP.Host != "front.example" || parsed.Endpoint.Metadata["flow"] != "" {
+	if err != nil || parsed.Endpoint.Profile != ep.Profile || parsed.Endpoint.XHTTP.Path != "/custom" || parsed.Endpoint.XHTTP.Host != "front.example" || parsed.Endpoint.Metadata["flow"] != "" || parsed.Endpoint.TLS.PinnedPeerCertSHA256 != "pin" {
 		t.Fatalf("link round trip: %#v, %v", parsed, err)
 	}
 }

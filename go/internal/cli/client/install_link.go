@@ -25,6 +25,7 @@ type installLink struct {
 	Transport        string
 	Security         string
 	Flow             string
+	XHTTP            *tunnel.XHTTPConfig
 }
 
 func parseInstallLink(raw string) (installLink, error) {
@@ -55,5 +56,6 @@ func parseInstallLink(raw string) (installLink, error) {
 		Transport:        endpoint.Transport,
 		Security:         endpoint.Security,
 		Flow:             endpoint.Metadata["flow"],
+		XHTTP:            endpoint.XHTTP,
 	}, nil
 }

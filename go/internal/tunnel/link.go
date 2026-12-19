@@ -165,7 +165,18 @@ func newURL(scheme string, endpoint Endpoint, user User, values url.Values) *url
 	if endpoint.ServerName != "" {
 		values.Set("sni", endpoint.ServerName)
 	}
-	writeTLS(values, endpoint.TLS)
+	tls := endpoint.TLS
+	if endpoint.XHTTP != nil {
+		// Standard Xray share-link names, so that third-party clients honour the pin.
+		if tls.PinnedPeerCertSHA256 != "" {
+			values.Set("pcs", tls.PinnedPeerCertSHA256)
+		}
+		if tls.VerifyPeerCertByName != "" {
+			values.Set("vcn", tls.VerifyPeerCertByName)
+		}
+		tls.PinnedPeerCertSHA256, tls.VerifyPeerCertByName = "", ""
+	}
+	writeTLS(values, tls)
 	u := &url.URL{Scheme: scheme, Host: net.JoinHostPort(endpoint.Host, strconv.Itoa(endpoint.Port)), User: url.User(ActiveCredential(user)), RawQuery: values.Encode()}
 	if strings.TrimSpace(user.UserLabel) != "" {
 		u.Fragment = user.UserLabel
@@ -174,8 +185,8 @@ func newURL(scheme string, endpoint Endpoint, user User, values url.Values) *url
 }
 
 func tlsFromQuery(values url.Values) TLSMetadata {
-	pin := first(values.Get("xp2p_pin_sha256"), values.Get("pinnedPeerCertSha256"))
-	verify := first(values.Get("xp2p_verify_name"), values.Get("verifyPeerCertByName"))
+	pin := first(values.Get("xp2p_pin_sha256"), first(values.Get("pinnedPeerCertSha256"), values.Get("pcs")))
+	verify := first(values.Get("xp2p_verify_name"), first(values.Get("verifyPeerCertByName"), values.Get("vcn")))
 	return TLSMetadata{ALPN: splitALPN(values["alpn"]), AllowInsecure: boolValue(values.Get("allowInsecure")), PinnedPeerCertSHA256: strings.TrimSpace(pin), VerifyPeerCertByName: strings.TrimSpace(verify)}
 }
 func writeTLS(values url.Values, tls TLSMetadata) {
@@ -247,8 +258,8 @@ func unknown(values url.Values, known map[string]struct{}) url.Values {
 
 var linkLabelKeys = []string{"email", "user", "username", "name", "remark", "remarks", "peer"}
 
-var trojanKnown = known(append([]string{"security", "type", "sni", "alpn", "allowInsecure", "pinnedPeerCertSha256", "verifyPeerCertByName", "xp2p_pin_sha256", "xp2p_verify_name"}, linkLabelKeys...)...)
-var vlessKnown = known(append([]string{"security", "type", "sni", "alpn", "allowInsecure", "pinnedPeerCertSha256", "verifyPeerCertByName", "xp2p_pin_sha256", "xp2p_verify_name", "flow", "encryption"}, linkLabelKeys...)...)
+var trojanKnown = known(append([]string{"security", "type", "sni", "alpn", "allowInsecure", "pinnedPeerCertSha256", "verifyPeerCertByName", "xp2p_pin_sha256", "xp2p_verify_name", "pcs", "vcn"}, linkLabelKeys...)...)
+var vlessKnown = known(append([]string{"security", "type", "sni", "alpn", "allowInsecure", "pinnedPeerCertSha256", "verifyPeerCertByName", "xp2p_pin_sha256", "xp2p_verify_name", "pcs", "vcn", "flow", "encryption"}, linkLabelKeys...)...)
 
 func known(keys ...string) map[string]struct{} {
 	values := make(map[string]struct{}, len(keys))

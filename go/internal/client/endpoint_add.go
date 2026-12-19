@@ -49,6 +49,12 @@ func addEndpoint(ctx context.Context, opts InstallOptions, commit func(context.C
 		return err
 	}
 	state, err := buildClientEndpointState("", base.configFile, endpointConfig{
+		Profile:               base.installOpts.Profile,
+		Protocol:              base.installOpts.Protocol,
+		Transport:             base.installOpts.Transport,
+		Security:              base.installOpts.Security,
+		Flow:                  base.installOpts.Flow,
+		XHTTP:                 base.installOpts.XHTTP,
 		Hostname:              base.address,
 		Address:               resolved,
 		Port:                  base.portVal,

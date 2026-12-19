@@ -28,7 +28,7 @@ func generateSecret(size int) (string, error) {
 }
 
 func generateDeployPassword(profile string) (string, error) {
-	if tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSTLSVision {
+	if p := tunnel.Profile(strings.TrimSpace(profile)); p == tunnel.ProfileVLESSTLSVision || p == tunnel.ProfileVLESSXHTTPTLS {
 		return tunnel.NewCredential()
 	}
 	return generateSecret(18)

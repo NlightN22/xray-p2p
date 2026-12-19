@@ -226,6 +226,10 @@ trojan://PASSWORD@host:port?security=tls&sni=server.example#remark
 | `alpn` | Comma-separated ALPN values when required. |
 | `allowInsecure` | Disable TLS verification. Avoid in generated default links. |
 
+XHTTP links carry the certificate pin as `pcs` and the verification name as
+`vcn`, the short names used by third-party Xray clients, instead of the `xp2p_`
+extensions. xp2p parses both forms.
+
 Self-signed TLS is supported. Existing `pinnedPeerCertSha256` and
 `verifyPeerCertByName` parameters remain supported by xp2p for current
 deployments.

@@ -2,6 +2,7 @@ package client
 
 import (
 	"errors"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 	"time"
 
 	"github.com/NlightN22/xray-p2p/go/internal/layout"
@@ -34,6 +35,7 @@ type InstallOptions struct {
 	Transport             string
 	Security              string
 	Flow                  string
+	XHTTP                 *tunnel.XHTTPConfig
 	HeartbeatMode         string
 	AllowInsecureOverride bool
 	Force                 bool

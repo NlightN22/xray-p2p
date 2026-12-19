@@ -107,6 +107,7 @@ func buildClientInstallBase(installDir, configDir string, opts InstallOptions) (
 			Transport:             profile.Transport,
 			Security:              profile.Security,
 			Flow:                  profile.Flow,
+			XHTTP:                 profile.XHTTP,
 			HeartbeatMode:         strings.TrimSpace(opts.HeartbeatMode),
 			AllowInsecureOverride: opts.AllowInsecureOverride,
 			Force:                 opts.Force,
@@ -147,17 +148,22 @@ func normalizeInstallProfile(opts InstallOptions) (installProfile, error) {
 	if value := strings.TrimSpace(opts.Flow); value != "" {
 		profile.Flow = value
 	}
+	xhttp := endpoint.XHTTP
+	if opts.XHTTP != nil {
+		xhttp = opts.XHTTP
+	}
 	normalized, err := tunnel.Normalize(tunnel.Endpoint{
 		Profile:   tunnel.Profile(profile.Profile),
 		Protocol:  profile.Protocol,
 		Transport: profile.Transport,
 		Security:  profile.Security,
+		XHTTP:     xhttp,
 		Metadata:  map[string]string{"flow": profile.Flow},
 	})
 	if err != nil {
 		return installProfile{}, fmt.Errorf("invalid client profile: %w", err)
 	}
-	if normalized.Profile == tunnel.ProfileVLESSTLSVision {
+	if normalized.Profile == tunnel.ProfileVLESSTLSVision || normalized.Profile == tunnel.ProfileVLESSXHTTPTLS {
 		if err := tunnel.ValidateVLESSCredential(opts.Password); err != nil {
 			return installProfile{}, err
 		}
@@ -168,6 +174,7 @@ func normalizeInstallProfile(opts InstallOptions) (installProfile, error) {
 		Transport: normalized.Transport,
 		Security:  normalized.Security,
 		Flow:      strings.TrimSpace(normalized.Metadata["flow"]),
+		XHTTP:     normalized.XHTTP,
 	}, nil
 }
 
@@ -177,6 +184,7 @@ type installProfile struct {
 	Transport string
 	Security  string
 	Flow      string
+	XHTTP     *tunnel.XHTTPConfig
 }
 
 func normalizeTunModeValue(value string) string {

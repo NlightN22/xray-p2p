@@ -34,7 +34,7 @@ func normalizeProfileSelection(value string) (profileSelection, error) {
 }
 
 func validateProfileCredential(profile string, credential string) error {
-	if tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSTLSVision {
+	if p := tunnel.Profile(strings.TrimSpace(profile)); p == tunnel.ProfileVLESSTLSVision || p == tunnel.ProfileVLESSXHTTPTLS {
 		return tunnel.ValidateVLESSCredential(credential)
 	}
 	return nil

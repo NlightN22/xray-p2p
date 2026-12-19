@@ -239,6 +239,7 @@ func deployDesiredConfiguration(ctx context.Context, state installState) error {
 		Transport:             state.Transport,
 		Security:              state.Security,
 		Flow:                  state.Flow,
+		XHTTP:                 state.XHTTP,
 		Hostname:              state.serverHost,
 		Address:               resolved,
 		Port:                  state.serverPort,
