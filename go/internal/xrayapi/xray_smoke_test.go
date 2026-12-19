@@ -151,6 +151,7 @@ func TestBundledXrayAPI(t *testing.T) {
 	}
 	certPath, keyPath := writeSmokeCertificate(t, workDir)
 	smokeNativeReverse(t, client, certPath, keyPath)
+	smokeXHTTPInbound(t, client, certPath, keyPath)
 	inboundTag := "protocol-switch-inbound-smoke"
 	inboundPort := freeTCPPort(t)
 	if err := client.AddInbound(context.Background(), mustInbound(t, smokeTrojanInbound(inboundTag, inboundPort, certPath, keyPath))); err != nil {

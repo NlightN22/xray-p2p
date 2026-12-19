@@ -57,7 +57,7 @@ func TestServerProfileCommandIsRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatalf("find profile command: %v", err)
 	}
-	if found == nil || found.Use != "profile [trojan-tls|vless-tls-vision]" {
+	if found == nil || found.Use != "profile [trojan-tls|vless-tls-vision|vless-xhttp-tls]" {
 		t.Fatalf("unexpected command: %#v", found)
 	}
 }

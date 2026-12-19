@@ -15,12 +15,12 @@ import (
 
 func newServerProfileCmd(cfg commandConfig) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "profile [trojan-tls|vless-tls-vision]",
+		Use:   "profile [trojan-tls|vless-tls-vision|vless-xhttp-tls]",
 		Short: "Show or switch the server tunnel profile",
 		Args:  cobra.RangeArgs(0, 1),
 		ValidArgsFunction: func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
 			if len(args) == 0 {
-				return []string{string(tunnel.ProfileTrojanTLS), string(tunnel.ProfileVLESSTLSVision)}, cobra.ShellCompDirectiveNoFileComp
+				return []string{string(tunnel.ProfileTrojanTLS), string(tunnel.ProfileVLESSTLSVision), string(tunnel.ProfileVLESSXHTTPTLS)}, cobra.ShellCompDirectiveNoFileComp
 			}
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		},

@@ -237,6 +237,7 @@ func subscriptionCandidate(current clientInstallState, endpoint clientEndpointRe
 		record.Transport = profile.Transport
 		record.Security = profile.Security
 		record.Flow = profile.Metadata["flow"]
+		record.XHTTP = profile.XHTTP
 		record.Hostname = profile.Host
 		record.Address = subscriptionAddress(endpoint, profile.Host)
 		record.Port = profile.Port

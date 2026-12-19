@@ -278,7 +278,9 @@ func GetUserLink(ctx context.Context, opts UserLinkOptions) (UserLink, error) {
 	}
 
 	var link string
-	if params.profile == tunnel.ProfileVLESSTLSVision {
+	if params.profile == tunnel.ProfileVLESSXHTTPTLS {
+		link, err = buildXHTTPLink(params, client.Password, client.Email)
+	} else if params.profile == tunnel.ProfileVLESSTLSVision {
 		link, err = buildVLESSLink(params.host, params.port, client.Password, client.Email, tunnel.TLSMetadata{
 			PinnedPeerCertSHA256: params.pinnedPeerSHA256,
 			VerifyPeerCertByName: params.verifyPeerCertName,

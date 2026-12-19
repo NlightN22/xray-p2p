@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from . import _helpers as helpers
+from . import env as linux_env
+from tests.host import _credential_migration as credentials
+from .flows import tunnel_b_to_a as flow
+from .flows import tunnel_b_to_a_fixture as fixture
+
+
+pytestmark = [pytest.mark.host, pytest.mark.linux, pytest.mark.serial]
+
+
+@pytest.fixture
+def tunnel_environment(linux_host_factory, xp2p_full_cleanup, monkeypatch):
+    original = linux_env.run_xp2p
+
+    def run(host, *args):
+        if args[:2] == ("server", "install"):
+            args = (*args, "--profile", "vless-xhttp-tls")
+        return original(host, *args)
+
+    monkeypatch.setattr(linux_env, "run_xp2p", run)
+    yield from fixture.tunnel_environment.__wrapped__(linux_host_factory, xp2p_full_cleanup)
+
+
+def _capture(env, case):
+    root = Path(os.environ.get("XP2P_SERVER_XHTTP_REPORT_ROOT", ".logs/tests/server-xhttp"))
+    root.mkdir(parents=True, exist_ok=True)
+    for role in ("server", "client"):
+        host = env[role + "_host"]
+        path = helpers.SERVER_LIVE_DIR if role == "server" else helpers.CLIENT_LIVE_DIR
+        live = helpers.read_json(host, path / "xray.json")
+        (root / (case + "-" + role + "-live.json")).write_text(json.dumps(live, indent=2), newline="\n")
+        parsed = host.run(f"sudo -n /etc/xp2p/bin/xray run -test -config {path}/xray.json")
+        assert parsed.rc == 0, parsed.stderr
+        if role == "server":
+            inbound = next(i for i in live["inbounds"] if i.get("streamSettings", {}).get("network") == "xhttp")
+            assert inbound["protocol"] == "vless"
+            assert all(not user.get("flow") for user in inbound["settings"]["clients"])
+            meta = helpers.read_json(host, path / "runtime.json")
+            sub = meta["control"]["subscription"]
+            assert sub["profile"] == "vless-xhttp-tls" and sub["transport"] == "xhttp"
+            assert sub["parameters"]["xhttp_path"] == "/xp2p"
+        else:
+            outbound = next(o for o in live["outbounds"] if o["tag"] == env["endpoint_tag"])
+            assert outbound["streamSettings"]["network"] == "xhttp"
+            assert outbound["streamSettings"]["xhttpSettings"]["xmux"]["maxConnections"] == 1
+
+
+def test_xhttp_forward_and_regeneration(tunnel_environment):
+    env = tunnel_environment
+    flow.assert_forward_tunnel_operational(env)
+    # Each entry starts both peers from Desired; the second proves regeneration.
+    flow.assert_forward_tunnel_operational(env)
+    _capture(env, "forward-regeneration")
+
+
+def test_xhttp_reverse_redirect(tunnel_environment):
+    flow.assert_reverse_redirect_via_server_portal(tunnel_environment)
+    _capture(tunnel_environment, "reverse-redirect")
+
+
+def test_xhttp_redirect_nat(tunnel_environment):
+    flow.assert_client_and_server_redirect_with_nat(tunnel_environment)
+    _capture(tunnel_environment, "redirect-nat")
+
+
+def test_xhttp_user_removal_cleanup(tunnel_environment):
+    env = tunnel_environment
+    run = env["server_runner"]
+    common = ("--path", env["server_install_path"], "--config-dir", helpers.SERVER_CONFIG_DIR_NAME)
+    user = "xhttp-cleanup-user"
+    tag = helpers.expected_reverse_tag(user, fixture.SERVER_IP)
+    cidr = f"{fixture.CLIENT_REVERSE_TEST_IP}/32"
+    run("server", "user", "add", *common, "--id", user,
+        "--password", "550e8400-e29b-41d4-a716-446655440001",
+        "--host", fixture.SERVER_IP, "--force", check=True)
+    run("server", "redirect", "add", *common, "--cidr", cidr, "--tag", tag, check=True)
+    try:
+        run("server", "user", "remove", *common, "--id", user, check=True)
+        state = helpers.read_pending_server_config(env["server_host"])
+        assert tag not in (state.get("reverse_channels") or {})
+        _capture(env, "user-removal")
+    finally:
+        run("server", "redirect", "remove", *common, "--cidr", cidr, "--tag", tag, check=False)
+
+
+def test_xhttp_rotation_uses_control_subscription(tunnel_environment):
+    env = tunnel_environment
+    client = env["client_runner"]
+    server = env["server_runner"]
+    with fixture.active_tunnel_sessions(env):
+        live = helpers.read_json(env["client_host"], helpers.CLIENT_LIVE_DIR / "runtime.json")
+        endpoint = next(ep for ep in live["desired"]["endpoints"] if ep["tag"] == env["endpoint_tag"])
+        before = endpoint["credential"]
+        server("server", "user", "rotate", env["client_user"], check=True)
+
+        def current():
+            meta = helpers.read_json(env["client_host"], helpers.CLIENT_LIVE_DIR / "runtime.json")
+            return next(ep for ep in meta["desired"]["endpoints"] if ep["tag"] == env["endpoint_tag"])
+
+        credentials.wait_until(current, lambda ep: ep["credential"] != before,
+                               timeout=90, description="XHTTP control subscription rotation")
+        ping = client("ping", fixture.SERVER_IP, "--tunnel", "--count", "3", check=True)
+        assert "0% loss" in ping.stdout and "100% loss" not in ping.stdout
+        _capture(env, "rotation")

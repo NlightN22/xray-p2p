@@ -59,7 +59,7 @@ func buildServerInbounds(cfg xrayconfig.ServerXrayConfig, profile tunnel.Profile
 }
 
 func buildTunnelInbound(cfg xrayconfig.ServerXrayConfig, profile tunnel.Profile, port int, certPath, keyPath string, forceAllowInsecure bool, clients []trojanClient) map[string]any {
-	if profile != tunnel.ProfileVLESSTLSVision {
+	if profile != tunnel.ProfileVLESSTLSVision && profile != tunnel.ProfileVLESSXHTTPTLS {
 		return buildTrojanInbound(cfg, port, certPath, keyPath, forceAllowInsecure, clients)
 	}
 	users := make([]any, 0, len(clients))

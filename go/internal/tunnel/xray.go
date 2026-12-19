@@ -71,5 +71,13 @@ func streamSettings(endpoint Endpoint) map[string]any {
 		}
 		stream["tlsSettings"] = tlsSettings
 	}
+	if endpoint.Profile == ProfileVLESSXHTTPTLS && endpoint.XHTTP != nil {
+		settings := map[string]any{"path": endpoint.XHTTP.Path, "mode": endpoint.XHTTP.Mode}
+		if endpoint.XHTTP.Host != "" {
+			settings["host"] = endpoint.XHTTP.Host
+		}
+		settings["xmux"] = map[string]any{"maxConnections": endpoint.XHTTP.MaxConnections, "hMaxRequestTimes": 900, "hMaxReusableSecs": 1800}
+		stream["xhttpSettings"] = settings
+	}
 	return stream
 }

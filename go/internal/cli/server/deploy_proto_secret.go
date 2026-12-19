@@ -12,14 +12,14 @@ func generateSecret(size int) (string, error) {
 }
 
 func generateDeployPassword(profile string) (string, error) {
-	if tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSTLSVision {
+	if tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSTLSVision || tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSXHTTPTLS {
 		return tunnel.NewCredential()
 	}
 	return generateSecret(18)
 }
 
 func validateDeployProfileCredential(profile string, credential string) error {
-	if tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSTLSVision {
+	if tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSTLSVision || tunnel.Profile(strings.TrimSpace(profile)) == tunnel.ProfileVLESSXHTTPTLS {
 		return tunnel.ValidateVLESSCredential(credential)
 	}
 	return nil

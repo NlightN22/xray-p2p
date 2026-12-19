@@ -65,6 +65,7 @@ type ServerConfig struct {
 	Port             string                 `koanf:"port"`
 	TrojanPort       string                 `koanf:"trojan_port"`
 	Profile          string                 `koanf:"profile"`
+	XHTTP            ServerXHTTPConfig      `koanf:"xhttp"`
 	InstallDir       string                 `koanf:"install_dir"`
 	ConfigDir        string                 `koanf:"config_dir"`
 	Mode             string                 `koanf:"mode"`

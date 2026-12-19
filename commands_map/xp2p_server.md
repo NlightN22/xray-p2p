@@ -412,7 +412,7 @@ Includes: inherited options
 - --config-dir, -D <dir> server configuration directory name
 - --path, -p <path> server installation directory
 
-xp2p server profile [trojan-tls|vless-tls-vision]
+xp2p server profile [trojan-tls|vless-tls-vision|vless-xhttp-tls]
   Summary: Show or switch the server tunnel profile
   Machine output: json
 Options:

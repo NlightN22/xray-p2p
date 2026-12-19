@@ -245,11 +245,16 @@ func buildServerXrayDoc(xrayCfg xrayconfig.ServerXrayConfig, desired desiredServ
 	if err != nil {
 		return nil, err
 	}
-	if profile == tunnel.ProfileVLESSTLSVision && (certPath == "" || keyPath == "") {
-		return nil, fmt.Errorf("VLESS TLS Vision requires a server certificate and key")
+	if (profile == tunnel.ProfileVLESSTLSVision || profile == tunnel.ProfileVLESSXHTTPTLS) && (certPath == "" || keyPath == "") {
+		return nil, fmt.Errorf("VLESS TLS profile requires a server certificate and key")
 	}
 	inboundsDoc := buildServerInbounds(xrayCfg, profile, cfg.Server.TunEnabled, cfg.Server.TunName, cfg.Server.TunMTU, parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort), certPath, keyPath, xrayCfg.Inbounds.Trojan.AllowInsecure, desired.Forwards, activeServerUsers(desired.Users))
 	inbounds, _ := inboundsDoc["inbounds"].([]any)
+	if profile == tunnel.ProfileVLESSXHTTPTLS {
+		if err := configureServerXHTTP(inbounds, cfg.Server, xrayCfg.Inbounds.Trojan.Tag); err != nil {
+			return nil, err
+		}
+	}
 
 	outbounds := buildServerOutbounds(xrayCfg.DirectOutbound)
 

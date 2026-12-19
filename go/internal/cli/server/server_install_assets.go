@@ -59,6 +59,7 @@ func performInstall(ctx context.Context, cfg config.Config, installDir, configDi
 		ConfigDir:     configDirName,
 		Port:          resolveInstallPort(cfg, ""),
 		Host:          hostValue,
+		Profile:       cfg.Server.Profile,
 		TunEnabled:    cfg.Server.TunEnabled,
 		TunEnabledSet: true,
 		TunName:       cfg.Server.TunName,

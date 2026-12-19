@@ -118,6 +118,21 @@
       },
       "type": "object"
     },
+    "config_server_x_h_t_t_p_config": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "config_xray_asset_config": {
       "additionalProperties": false,
       "properties": {
@@ -472,6 +487,9 @@
             "$ref": "#/definitions/tunnel_user"
           },
           "type": "array"
+        },
+        "xhttp": {
+          "$ref": "#/definitions/config_server_x_h_t_t_p_config"
         },
         "xray": {
           "$ref": "#/definitions/xrayconfig_server_xray_config"

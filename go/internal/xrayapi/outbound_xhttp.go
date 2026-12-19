@@ -60,6 +60,10 @@ func vlessStreamSettings(outbound map[string]any) (*internetconfig.StreamConfig,
 }
 
 func xhttpTransportSettings(settings map[string]any) (*commonserial.TypedMessage, error) {
+	return encodeXHTTPTransport(settings, true)
+}
+
+func encodeXHTTPTransport(settings map[string]any, requireXMUX bool) (*commonserial.TypedMessage, error) {
 	path := stringFromAny(settings["path"])
 	if path == "" {
 		return nil, errors.New("XHTTP path is required")
@@ -72,30 +76,34 @@ func xhttpTransportSettings(settings map[string]any) (*commonserial.TypedMessage
 	}
 	// Match Xray 26.2.6's SplitHTTPConfig.Build and splithttp/config.proto.
 	fields, ok := settings["xmux"].(map[string]any)
-	if !ok || len(fields) != 3 {
+	if requireXMUX && (!ok || len(fields) != 3) {
 		return nil, errors.New("XHTTP xmux requires connection, request and lifetime limits")
 	}
 	var xmux []byte
-	for _, field := range []struct {
-		name   string
-		number protowire.Number
-	}{
-		{"maxConnections", 2}, {"hMaxRequestTimes", 4}, {"hMaxReusableSecs", 5},
-	} {
-		n, ok := fields[field.name].(float64)
-		if !ok || n < 1 || n > math.MaxInt32 || math.Trunc(n) != n {
-			return nil, fmt.Errorf("XHTTP %s must be a positive int32", field.name)
+	if requireXMUX {
+		for _, field := range []struct {
+			name   string
+			number protowire.Number
+		}{
+			{"maxConnections", 2}, {"hMaxRequestTimes", 4}, {"hMaxReusableSecs", 5},
+		} {
+			n, ok := fields[field.name].(float64)
+			if !ok || n < 1 || n > math.MaxInt32 || math.Trunc(n) != n {
+				return nil, fmt.Errorf("XHTTP %s must be a positive int32", field.name)
+			}
+			xmux = appendXHTTPRange(xmux, field.number, uint64(n), uint64(n))
 		}
-		xmux = appendXHTTPRange(xmux, field.number, uint64(n), uint64(n))
-	}
 
+	}
 	var data []byte
 	if host := stringFromAny(settings["host"]); host != "" {
 		data = protowire.AppendString(protowire.AppendTag(data, 1, protowire.BytesType), host)
 	}
 	data = protowire.AppendString(protowire.AppendTag(data, 2, protowire.BytesType), path)
 	data = protowire.AppendString(protowire.AppendTag(data, 3, protowire.BytesType), mode)
-	data = protowire.AppendBytes(protowire.AppendTag(data, 12, protowire.BytesType), xmux)
+	if requireXMUX {
+		data = protowire.AppendBytes(protowire.AppendTag(data, 12, protowire.BytesType), xmux)
+	}
 	for _, field := range []struct {
 		number protowire.Number
 		value  string

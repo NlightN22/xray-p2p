@@ -8,7 +8,6 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
-	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
 func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPath, keyPath, statePath string) (controlplane.Runtime, error) {
@@ -16,11 +15,7 @@ func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPat
 	trojanPort := parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort)
 	host := controlHost(cfg, certPath)
 	tlsMeta := controlTLSMetadata(host, certPath, keyPath)
-	profile, err := serverProfile(cfg.Server.Profile)
-	if err != nil {
-		return controlplane.Runtime{}, err
-	}
-	endpoint, err := tunnel.DefaultProfile(profile)
+	endpoint, err := serverTunnelEndpoint(cfg.Server)
 	if err != nil {
 		return controlplane.Runtime{}, err
 	}
@@ -28,10 +23,15 @@ func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPat
 	if flow := endpoint.Metadata["flow"]; flow != "" {
 		parameters["flow"] = flow
 	}
+	if endpoint.XHTTP != nil {
+		parameters["xhttp_path"] = endpoint.XHTTP.Path
+		parameters["xhttp_mode"] = endpoint.XHTTP.Mode
+		parameters["xhttp_host"] = endpoint.XHTTP.Host
+	}
 	sub, err := controlplane.BuildSubscription(controlplane.Subscription{
 		Profile:    string(endpoint.Profile),
 		Protocol:   endpoint.Protocol,
-		Transport:  "tcp",
+		Transport:  endpoint.Transport,
 		Security:   endpoint.Security,
 		Host:       host,
 		Port:       trojanPort,

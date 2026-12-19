@@ -1,0 +1,16 @@
+[server]
+profile = "vless-xhttp-tls"
+host = "hub.example.com"
+trojan_port = "443"
+certificate = "/etc/xp2p/tls/server.crt"
+key = "/etc/xp2p/tls/server.key"
+
+[server.xhttp]
+path = "/xp2p"
+mode = "stream-one"
+host = "hub.example.com"
+
+[[server.users]]
+user_label = "example-router"
+active_credential = "550e8400-e29b-41d4-a716-446655440000"
+credential_generation = 1

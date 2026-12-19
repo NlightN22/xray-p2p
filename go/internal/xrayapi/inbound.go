@@ -289,6 +289,9 @@ func inboundStreamSettings(inbound map[string]any) (*internetconfig.StreamConfig
 	if !ok {
 		return nil, errors.New("inbound streamSettings are required")
 	}
+	if stream["network"] == "xhttp" {
+		return xhttpInboundStreamSettings(stream)
+	}
 	if err := rejectUnknownKeys(stream, allowedStreamSettingsFields, "streamSettings"); err != nil {
 		return nil, err
 	}

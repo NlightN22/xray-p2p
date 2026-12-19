@@ -48,6 +48,9 @@ func (d XP2PControlDecoder) Decode(raw RawSnapshot) (Snapshot, error) {
 	profile.TLS.PinnedPeerCertSHA256 = strings.TrimSpace(value.TLS.PinnedPeerCertSHA256)
 	profile.TLS.VerifyPeerCertByName = strings.TrimSpace(value.TLS.VerifyPeerCertByName)
 	profile.TLS.AllowInsecure = value.TLS.ClientMayAllowInsecure
+	if profile.XHTTP != nil {
+		profile.XHTTP = &tunnel.XHTTPConfig{Path: value.Parameters["xhttp_path"], Mode: value.Parameters["xhttp_mode"], Host: value.Parameters["xhttp_host"]}
+	}
 	if flow := strings.TrimSpace(value.Parameters["flow"]); flow != "" {
 		profile.Metadata["flow"] = flow
 	}

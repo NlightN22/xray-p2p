@@ -273,6 +273,7 @@ type trojanLinkParams struct {
 	host               string
 	port               int
 	profile            tunnel.Profile
+	xhttp              *tunnel.XHTTPConfig
 	tlsEnabled         bool
 	pinnedPeerSHA256   string
 	verifyPeerCertName string
@@ -287,7 +288,8 @@ func resolveTrojanLinkParams(configPath string, configDir string, hostOverride s
 		return trojanLinkParams{}, err
 	}
 	port := parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort)
-	profile, err := serverProfile(cfg.Server.Profile)
+	endpoint, err := serverTunnelEndpoint(cfg.Server)
+	profile := endpoint.Profile
 	if err != nil {
 		return trojanLinkParams{}, err
 	}
@@ -330,6 +332,7 @@ func resolveTrojanLinkParams(configPath string, configDir string, hostOverride s
 		host:               host,
 		port:               port,
 		profile:            profile,
+		xhttp:              endpoint.XHTTP,
 		tlsEnabled:         tlsEnabled,
 		pinnedPeerSHA256:   pinnedSHA,
 		verifyPeerCertName: verifyName,

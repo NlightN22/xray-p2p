@@ -77,6 +77,8 @@ func DefaultProfile(profile Profile) (Endpoint, error) {
 	switch profile {
 	case "", ProfileTrojanTLS:
 		return Endpoint{Profile: ProfileTrojanTLS, Protocol: "trojan", Transport: "tcp", Security: "tls"}, nil
+	case ProfileVLESSXHTTPTLS:
+		return Endpoint{Profile: ProfileVLESSXHTTPTLS, Protocol: "vless", Transport: "xhttp", Security: "tls", XHTTP: &XHTTPConfig{Path: "/xp2p", Mode: "stream-one", MaxConnections: 1}, Metadata: map[string]string{}}, nil
 	case ProfileVLESSTLSVision:
 		return Endpoint{Profile: ProfileVLESSTLSVision, Protocol: "vless", Transport: "tcp", Security: "tls", Metadata: map[string]string{"flow": "xtls-rprx-vision"}}, nil
 	default:
