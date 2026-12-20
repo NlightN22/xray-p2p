@@ -445,10 +445,7 @@ def _extract_legacy_xray_fragment(xray: dict, fragment_name: str) -> dict:
     if fragment_name == "outbounds.json":
         return {"outbounds": xray.get("outbounds") or []}
     if fragment_name == "routing.json":
-        return {
-            "routing": xray.get("routing") or {},
-            "reverse": xray.get("reverse") or {},
-        }
+        return xray
     if fragment_name == "logs.json":
         out: dict = {}
         for key in ("log", "api", "stats", "policy"):

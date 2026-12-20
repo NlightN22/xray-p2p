@@ -52,11 +52,11 @@ def test_openwrt_upgrade_migrates_previous_release_client_credential(
             "--port", SERVER_PORT, "--force", check=True,
         )
         added = server_runner(
-            "server", "user", "add", "--json", "--path", helpers.INSTALL_ROOT.as_posix(),
+            "server", "user", "add", "--path", helpers.INSTALL_ROOT.as_posix(),
             "--config-dir", helpers.SERVER_CONFIG_DIR_NAME, "--id", USER,
             "--password", OLD_CREDENTIAL, "--host", SERVER_HOST, check=True,
         )
-        link = credentials.connection_link(added.stdout or "")
+        link = _text_link(added.stdout or "")
         client_runner(
             "client", "install", "--path", helpers.INSTALL_ROOT.as_posix(),
             "--config-dir", helpers.CLIENT_CONFIG_DIR_NAME, "--link", link,
@@ -145,6 +145,12 @@ def test_openwrt_upgrade_migrates_previous_release_client_credential(
         helpers.cleanup_client_install(openwrt_client_host, client_runner)
         helpers.cleanup_server_install(openwrt_server_host, server_runner)
         _remove_hosts_entry(openwrt_client_host)
+
+
+def _text_link(output: str) -> str:
+    links = [word for word in output.split() if word.startswith(("trojan://", "vless://"))]
+    assert links, f"Server user command did not emit a connection link:\n{output}"
+    return links[0]
 
 
 def _runner(host):

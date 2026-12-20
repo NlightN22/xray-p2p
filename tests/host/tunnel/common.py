@@ -14,6 +14,29 @@ def strip_ansi(value: str | None) -> str:
     return ANSI_ESCAPE_RE.sub("", value)
 
 
+STATE_TABLE_BASE_HEADER = (
+    "TAG",
+    "HOST",
+    "STATUS",
+    "LAST_RTT",
+    "AVG_RTT",
+    "LAST_UPDATE",
+    "CLIENT_USER",
+    "CLIENT_IP",
+)
+
+
+def split_state_line(line: str, expected: int) -> list[str]:
+    """Split one line of the human-readable state table into columns."""
+    parts = [segment.strip() for segment in line.split("\t") if segment.strip()]
+    if len(parts) >= expected:
+        return parts[:expected]
+    regex_parts = [segment.strip() for segment in re.split(r"\s{2,}", line) if segment.strip()]
+    if len(regex_parts) >= expected:
+        return regex_parts[:expected]
+    return regex_parts or parts
+
+
 def parse_state_result(output: str) -> list[dict[str, str]]:
     document = json.loads(output)
     tunnels = (document.get("result") or {}).get("tunnels") or []

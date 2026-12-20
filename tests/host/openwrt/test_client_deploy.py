@@ -6,7 +6,6 @@ from pathlib import PurePosixPath
 from urllib import parse
 
 import pytest
-from tests.host import cli_json
 from testinfra.host import Host
 
 from tests.host.openwrt import _helpers as helpers
@@ -546,12 +545,16 @@ def _find_trojan_inbound(data: dict) -> dict:
 
 
 def _wait_for_client_link(host: Host, log_path: PurePosixPath) -> str:
-    def _parse_json_link(text: str) -> str | None:
-        return cli_json.link(text)
+    def _extract_link(text: str) -> str | None:
+        for line in text.splitlines():
+            if "client deploy: link generated" in line and "link:" in line:
+                return line.split("link:", 1)[1].strip()
+        return None
+
     link = _wait_for_log_value(
         host,
         log_path,
-        extractor=_parse_json_link,
+        extractor=_extract_link,
         description="xp2p client deploy link",
         timeout=LOG_WAIT_TIMEOUT,
     )
