@@ -11,7 +11,7 @@
 
 ## Ping checks
 
-`xp2p ping` uses one HTTPS protocol in every mode: `POST /control/v1/ping`
+By default `xp2p ping` uses one HTTPS protocol in every mode: `POST /control/v1/ping`
 with a JSON nonce. A product client or server service authenticates this request
 from published Live runtime metadata and fails closed when that metadata is
 missing, invalid, or incomplete.
@@ -79,7 +79,9 @@ xp2p ping edge.example.com --tunnel --proto udp
 ```
 
 The peer answers on the same port over UDP, so it must run 0.3.4 or later, and
-direct probes need that UDP port open in its firewall.
+direct probes need that UDP port open in its firewall (add a `udp` rule next to
+the `tcp` rules shown below). Services, server deploy and `xp2p diag` all answer
+it.
 
 When multiple client endpoints share the same host, use a selector:
 

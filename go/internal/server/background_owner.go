@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -34,6 +35,7 @@ func startOwnedHTTPServer(
 	keyPath string,
 	name string,
 	resourceLogInterval time.Duration,
+	closers ...io.Closer,
 ) *BackgroundServer {
 	ownerCtx, cancel := context.WithCancel(ctx)
 	owner := &BackgroundServer{
@@ -45,7 +47,16 @@ func startOwnedHTTPServer(
 	go func() {
 		serveDone <- server.ServeTLS(listener, certPath, keyPath)
 	}()
-	go owner.run(ownerCtx, listener, serveDone, name, resourceLogInterval)
+	go func() {
+		// Auxiliary sockets are released before Stop and Wait return.
+		defer close(owner.done)
+		defer func() {
+			for _, closer := range closers {
+				_ = closer.Close()
+			}
+		}()
+		owner.run(ownerCtx, listener, serveDone, name, resourceLogInterval)
+	}()
 	return owner
 }
 
@@ -56,7 +67,6 @@ func (s *BackgroundServer) run(
 	name string,
 	resourceLogInterval time.Duration,
 ) {
-	defer close(s.done)
 	if resourceLogInterval <= 0 {
 		resourceLogInterval = defaultResourceLogInterval
 	}

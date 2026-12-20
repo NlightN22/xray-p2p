@@ -53,6 +53,14 @@ func bindServerMutationResults(root *cobra.Command) {
 		"user update":                  first,
 	}
 	bindServerMutationSpecs(root, specs)
+	tracked := []string{
+		"cert set", "identity provision", "import", "install", "mode",
+		"profile", "remove", "user add", "user rotate",
+	}
+	for path := range specs {
+		tracked = append(tracked, path)
+	}
+	clioutput.TrackChanges(root, "server", tracked)
 }
 
 func bindServerMutationSpecs(

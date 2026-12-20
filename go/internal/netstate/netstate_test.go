@@ -18,14 +18,3 @@ func TestParseProcTCPCountsEstablishedPeers(t *testing.T) {
 		t.Fatalf("unexpected peers %v", peers)
 	}
 }
-
-func TestParseNetstatCountsEstablishedPeers(t *testing.T) {
-	peers := map[string]int{}
-	table := "  TCP    10.0.0.2:5000    10.0.0.1:443    ESTABLISHED\n  TCP    10.0.0.2:5001    10.0.0.1:443    TIME_WAIT\n"
-	if err := parseNetstat(strings.NewReader(table), peers); err != nil {
-		t.Fatal(err)
-	}
-	if peers["10.0.0.1:443"] != 1 {
-		t.Fatalf("unexpected peers %v", peers)
-	}
-}

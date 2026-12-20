@@ -27,6 +27,11 @@ func bindClientMutationResults(root *cobra.Command) {
 		"update":               clientMutationFirstArg,
 	}
 	bindClientMutationSpecs(root, specs)
+	tracked := []string{"import", "install", "mode", "remove"}
+	for path := range specs {
+		tracked = append(tracked, path)
+	}
+	clioutput.TrackChanges(root, "client", tracked)
 }
 
 func bindClientMutationSpecs(

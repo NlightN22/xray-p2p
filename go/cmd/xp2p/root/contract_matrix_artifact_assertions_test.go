@@ -96,23 +96,28 @@ var stage4ResultSchemas = map[string]map[string]stage4SchemaField{
 	},
 	"xp2p client export": {"path": {kind: "string"}},
 	"xp2p client import": {
-		"status": {kind: "string"}, "path": {kind: "string"},
+		"changed": {kind: "bool"},
+		"status":  {kind: "string"}, "path": {kind: "string"},
 	},
 	"xp2p client install": {
-		"status": {kind: "string"}, "install_dir": {kind: "string"},
+		"changed": {kind: "bool"},
+		"status":  {kind: "string"}, "install_dir": {kind: "string"},
 		"config_dir": {kind: "string"}, "host": {kind: "string"},
 		"port": {kind: "string"}, "user": {kind: "string"},
 	},
 	"xp2p server debug bundle": {"path": {kind: "string"}},
 	"xp2p server export":       {"path": {kind: "string"}},
 	"xp2p server identity provision": {
+		"changed": {kind: "bool"},
 		"user_id": {kind: "string"}, "link": {kind: "string"},
 	},
 	"xp2p server import": {
-		"status": {kind: "string"}, "path": {kind: "string"},
+		"changed": {kind: "bool"},
+		"status":  {kind: "string"}, "path": {kind: "string"},
 	},
 	"xp2p server install": {
-		"status": {kind: "string"}, "install_dir": {kind: "string"},
+		"changed": {kind: "bool"},
+		"status":  {kind: "string"}, "install_dir": {kind: "string"},
 		"config_dir": {kind: "string"},
 		"credential": {
 			kind: "object",
@@ -124,10 +129,12 @@ var stage4ResultSchemas = map[string]map[string]stage4SchemaField{
 		"warnings": {kind: "array"},
 	},
 	"xp2p server user add": {
+		"changed": {kind: "bool"},
 		"user_id": {kind: "string"}, "password": {kind: "string"},
 		"link": {kind: "string"}, "warnings": {kind: "array"},
 	},
 	"xp2p server user rotate": {
+		"changed":    {kind: "bool"},
 		"credential": {kind: "string"}, "generation": {kind: "number"},
 		"previous_valid_until": {kind: "string"}, "user_id": {kind: "string"},
 	},

@@ -105,8 +105,7 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 		},
 	}))
 	srv := xnethttp.NewServer(handler, xnethttp.ServerOptions{})
-	owner := startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS control server", opts.ResourceLogInterval)
-	startUDPProbe(ctx, listenAddr)
+	owner := startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS control server", opts.ResourceLogInterval, startUDPProbe(listenAddr))
 	unregister := runtimeprobe.Register("control-server", func() map[string]int64 {
 		metrics := srv.Metrics()
 		return map[string]int64{
@@ -141,7 +140,7 @@ func StartStandaloneDiagnostics(ctx context.Context, opts Options) (*BackgroundS
 		return nil, fmt.Errorf("start HTTPS diagnostics listener %s: %w", listenAddr, err)
 	}
 	srv := xnethttp.NewServer(controlplane.NewDiagnosticsHandler(controlplane.DiagnosticsOptions{}), xnethttp.ServerOptions{})
-	return startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS diagnostics server", opts.ResourceLogInterval), nil
+	return startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS diagnostics server", opts.ResourceLogInterval, startUDPProbe(listenAddr)), nil
 }
 
 func resolveStandaloneTLS(opts Options) (string, string, error) {

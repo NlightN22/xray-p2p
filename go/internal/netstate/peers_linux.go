@@ -7,7 +7,6 @@ import (
 )
 
 // EstablishedTCPPeers counts established TCP sockets by remote ip:port.
-// Big-endian kernels print addresses differently, so their counts stay zero.
 func EstablishedTCPPeers(context.Context) (map[string]int, error) {
 	peers := make(map[string]int)
 	for _, path := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {

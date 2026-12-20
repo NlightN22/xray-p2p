@@ -3,6 +3,7 @@ package netstate
 
 import (
 	"bufio"
+	"encoding/binary"
 	"encoding/hex"
 	"io"
 	"net"
@@ -24,30 +25,11 @@ func parseProcTCP(r io.Reader, peers map[string]int) error {
 		if !ok || err != nil || portErr != nil || (len(raw) != net.IPv4len && len(raw) != net.IPv6len) {
 			continue
 		}
-		// The kernel prints every 32-bit word in host (little-endian) order.
+		// The kernel prints every 32-bit word of the address in host order.
 		for i := 0; i < len(raw); i += 4 {
-			raw[i], raw[i+1], raw[i+2], raw[i+3] = raw[i+3], raw[i+2], raw[i+1], raw[i]
+			binary.NativeEndian.PutUint32(raw[i:], binary.BigEndian.Uint32(raw[i:]))
 		}
 		peers[net.JoinHostPort(net.IP(raw).String(), strconv.Itoa(int(number)))]++
-	}
-	return scanner.Err()
-}
-
-// parseNetstat adds established peers from Windows "netstat -n -p tcp" output.
-func parseNetstat(r io.Reader, peers map[string]int) error {
-	scanner := bufio.NewScanner(r)
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < 4 || !strings.EqualFold(fields[3], "ESTABLISHED") {
-			continue
-		}
-		host, port, err := net.SplitHostPort(fields[2])
-		if err != nil {
-			continue
-		}
-		if ip := net.ParseIP(host); ip != nil {
-			peers[net.JoinHostPort(ip.String(), port)]++
-		}
 	}
 	return scanner.Err()
 }

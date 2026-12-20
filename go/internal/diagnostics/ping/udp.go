@@ -24,7 +24,6 @@ func pingUDP(ctx context.Context, addr string, timeout time.Duration, proxyAddr 
 	request := []byte(pingwire.RequestPrefix + (nonce + "00000000000000000000")[:pingwire.NonceSize])
 	want, _ := pingwire.Reply(request)
 
-	var dialer net.Dialer
 	var header []byte
 	relay := addr
 	if proxyAddr != "" {
@@ -38,7 +37,13 @@ func pingUDP(ctx context.Context, addr string, timeout time.Duration, proxyAddr 
 			return 0, err
 		}
 	}
-	conn, err := dialer.DialContext(ctx, "udp", relay)
+	remote, err := net.ResolveUDPAddr("udp", relay)
+	if err != nil {
+		return 0, err
+	}
+	// The socket stays unconnected: a multi-address peer or a relay may answer
+	// from another address, and the random nonce identifies the reply.
+	conn, err := net.ListenUDP("udp", nil)
 	if err != nil {
 		return 0, err
 	}
@@ -48,12 +53,12 @@ func pingUDP(ctx context.Context, addr string, timeout time.Duration, proxyAddr 
 		return 0, err
 	}
 	start := time.Now()
-	if _, err := conn.Write(append(header, request...)); err != nil {
+	if _, err := conn.WriteToUDP(append(header, request...), remote); err != nil {
 		return 0, err
 	}
 	buf := make([]byte, 2048)
 	for {
-		n, err := conn.Read(buf)
+		n, _, err := conn.ReadFromUDP(buf)
 		if err != nil {
 			return 0, err
 		}
