@@ -40,6 +40,8 @@ var defaultValues = map[string]any{
 	"client.tun_name":                        "xp2pc",
 	"client.tun_mtu":                         1500,
 	"client.tun_addr":                        "198.18.0.1/30",
+	"client.route_table":                     "main",
+	"client.policy_priority":                 0,
 	"client.tun_mode":                        "split",
 	"client.dns_servers":                     []string{},
 	"client.full_tunnel_verbose":             false,
@@ -133,6 +135,8 @@ type ClientConfig struct {
 	TunMTU            int      `koanf:"tun_mtu"`
 	TunAddr           string   `koanf:"tun_addr"`
 	TunMode           string   `koanf:"tun_mode"`
+	RouteTable        string   `koanf:"route_table"`
+	PolicyPriority    int      `koanf:"policy_priority"`
 	DNSServers        []string `koanf:"dns_servers"`
 	FullTunnelVerbose bool     `koanf:"full_tunnel_verbose"`
 	FullTunnelTag     string   `koanf:"full_tunnel_tag"`

@@ -475,6 +475,8 @@ func serviceLayerRuntimeMetaKeys() []string {
 		"tun_name",
 		"tun_mtu",
 		"tun_addr",
+		"route_table",
+		"policy_priority",
 		"tun_mode",
 		"dns_servers",
 		"full_tunnel_tag",

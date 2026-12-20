@@ -58,6 +58,8 @@ type RunOptions struct {
 	TunMTU            int
 	TunAddr           string
 	TunMode           string
+	RouteTable        string
+	PolicyPriority    int
 	DNSServers        []string
 	FullTunnelVerbose bool
 	FullTunnelTag     string
@@ -76,6 +78,8 @@ type ServiceOptions struct {
 	TunMTU            int
 	TunAddr           string
 	TunMode           string
+	RouteTable        string
+	PolicyPriority    int
 	DNSServers        []string
 	FullTunnelVerbose bool
 	FullTunnelTag     string

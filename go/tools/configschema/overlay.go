@@ -22,6 +22,7 @@ func applyOverlays(root schema) {
 	}
 	for _, name := range []string{"config_client_config", "config_server_config"} {
 		setRange(defs, name, "tun_mtu", 576, 65535)
+		setRange(defs, name, "policy_priority", 0, 32765)
 	}
 
 	if redirect, ok := defs["redirect_rule"].(schema); ok {

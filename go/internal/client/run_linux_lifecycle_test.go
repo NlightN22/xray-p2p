@@ -47,7 +47,7 @@ func TestTunRouteRefreshStopCancelsAndJoinsActiveRefresh(t *testing.T) {
 	t.Cleanup(func() { refreshClientLiveTunRoutesFunc = previous })
 	started := make(chan struct{})
 	exited := make(chan struct{})
-	refreshClientLiveTunRoutesFunc = func(ctx context.Context, _ string, _ string, _ string, _ int) {
+	refreshClientLiveTunRoutesFunc = func(ctx context.Context, _ string, _ RunOptions) {
 		close(started)
 		<-ctx.Done()
 		close(exited)

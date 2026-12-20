@@ -1,6 +1,9 @@
 package config
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 func normalize(cfg *Config) {
 	cfg.Logging.Level = strings.TrimSpace(strings.ToLower(cfg.Logging.Level))
@@ -128,6 +131,13 @@ func normalize(cfg *Config) {
 		cfg.Client.TunMTU = defaultValues["client.tun_mtu"].(int)
 	}
 
+	cfg.Client.RouteTable = strings.TrimSpace(cfg.Client.RouteTable)
+	if !validRouteTable(cfg.Client.RouteTable) {
+		cfg.Client.RouteTable = defaultValues["client.route_table"].(string)
+	}
+	if cfg.Client.PolicyPriority < 0 || cfg.Client.PolicyPriority > 32765 {
+		cfg.Client.PolicyPriority = 0
+	}
 	cfg.Client.TunAddr = strings.TrimSpace(cfg.Client.TunAddr)
 	if cfg.Client.TunAddr == "" {
 		cfg.Client.TunAddr = defaultValues["client.tun_addr"].(string)
@@ -206,3 +216,7 @@ func normalizeXrayAssets(cfg *XrayAssetsConfig) {
 	}
 	cfg.Files = files
 }
+
+var routeTablePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+func validRouteTable(name string) bool { return routeTablePattern.MatchString(name) }

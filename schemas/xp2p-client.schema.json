@@ -313,6 +313,9 @@
         "password": {
           "type": "string"
         },
+        "policy_priority": {
+          "type": "integer"
+        },
         "redirects": {
           "items": {
             "$ref": "#/definitions/redirect_rule"
@@ -324,6 +327,9 @@
             "$ref": "#/definitions/client_client_reverse_channel"
           },
           "type": "object"
+        },
+        "route_table": {
+          "type": "string"
         },
         "server_address": {
           "type": "string"

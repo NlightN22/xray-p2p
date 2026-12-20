@@ -69,6 +69,8 @@ func runClientServiceCommon(ctx context.Context, opts ServiceOptions) error {
 		TunMTU:            opts.TunMTU,
 		TunAddr:           opts.TunAddr,
 		TunMode:           opts.TunMode,
+		RouteTable:        opts.RouteTable,
+		PolicyPriority:    opts.PolicyPriority,
 		DNSServers:        opts.DNSServers,
 		FullTunnelVerbose: opts.FullTunnelVerbose,
 		FullTunnelTag:     opts.FullTunnelTag,

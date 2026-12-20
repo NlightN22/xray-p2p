@@ -190,6 +190,11 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 	defer stopHeartbeat()
 	stopSubscriptionSync := startSubscriptionSyncLoop(ctx, installDir, configDir, opts.Heartbeat)
 	defer stopSubscriptionSync()
+	// Deferred first so it runs after the refresh loop has stopped.
+	defer syncClientRouteRules(context.Background(), opts.TunName, nil, openwrt.RoutePolicy{})
+	if !opts.TunEnabled {
+		syncClientRouteRules(ctx, opts.TunName, nil, openwrt.RoutePolicy{})
+	}
 	stopTunRouteRefresh := startTunRouteRefreshLoop(ctx, configDir, opts)
 	defer stopTunRouteRefresh()
 
@@ -216,14 +221,14 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 				logging.Warn("client socks health check using defaults", "err", err)
 			}
 			if opts.TunEnabled {
-				refreshClientTunRoutes(readyCtx, opts.TunName, opts.TunAddr, opts.TunMTU, desired.Redirects)
+				refreshClientTunRoutes(readyCtx, opts, desired.Redirects)
 			}
 			if err := health.WaitForSocksProxy(readyCtx, addr, socksHealthTimeout, socksHealthInterval); err != nil {
 				return err
 			}
 			runSubscriptionSyncOnce(readyCtx, installDir, configDir, opts.Heartbeat)
 			if opts.TunEnabled {
-				refreshClientLiveTunRoutes(readyCtx, configDir, opts.TunName, opts.TunAddr, opts.TunMTU)
+				refreshClientLiveTunRoutes(readyCtx, configDir, opts)
 			}
 			return nil
 		},
@@ -255,13 +260,13 @@ func tunSetupErrorWithHint(action string, err error) error {
 	return fmt.Errorf("tun setup failed during %s: %w (set XP2P_CLIENT_TUN_ENABLED=false or run \"xp2p client mode proxy\")", action, err)
 }
 
-func refreshClientLiveTunRoutes(ctx context.Context, configDir, tunName, tunAddr string, tunMTU int) {
+func refreshClientLiveTunRoutes(ctx context.Context, configDir string, opts RunOptions) {
 	meta, err := loadLiveRuntimeMeta(configDir)
 	if err != nil {
 		logging.Warn("client live route metadata refresh failed", "err", err)
 		return
 	}
-	refreshClientTunRoutes(ctx, tunName, tunAddr, tunMTU, runtimeDesiredToClientInstallState(meta.Desired).Redirects)
+	refreshClientTunRoutes(ctx, opts, runtimeDesiredToClientInstallState(meta.Desired).Redirects)
 }
 
 var refreshClientLiveTunRoutesFunc = refreshClientLiveTunRoutes
@@ -277,7 +282,7 @@ func startTunRouteRefreshLoop(ctx context.Context, configDir string, opts RunOpt
 		ticker := time.NewTicker(2 * time.Second)
 		defer ticker.Stop()
 		for {
-			refreshClientLiveTunRoutesFunc(routeCtx, configDir, opts.TunName, opts.TunAddr, opts.TunMTU)
+			refreshClientLiveTunRoutesFunc(routeCtx, configDir, opts)
 			select {
 			case <-routeCtx.Done():
 				return
@@ -291,7 +296,8 @@ func startTunRouteRefreshLoop(ctx context.Context, configDir string, opts RunOpt
 	}
 }
 
-func refreshClientTunRoutes(ctx context.Context, tunName, tunAddr string, tunMTU int, redirects []redirect.Rule) {
+func refreshClientTunRoutes(ctx context.Context, opts RunOptions, redirects []redirect.Rule) {
+	tunName, tunAddr, tunMTU := opts.TunName, opts.TunAddr, opts.TunMTU
 	deadline := time.Now().Add(20 * time.Second)
 	for {
 		addrErr := linuxnet.EnsureTunAddressContext(ctx, tunName, tunAddr, tunMTU)
@@ -300,6 +306,7 @@ func refreshClientTunRoutes(ctx context.Context, tunName, tunAddr string, tunMTU
 			routeErr = applyRedirectRoutesContext(ctx, tunName, tunAddr, redirects)
 		}
 		if addrErr == nil && routeErr == nil {
+			syncClientRouteRules(ctx, tunName, redirects, openwrt.RoutePolicy{Table: opts.RouteTable, Priority: opts.PolicyPriority})
 			return
 		}
 		if time.Now().After(deadline) {
@@ -316,5 +323,17 @@ func refreshClientTunRoutes(ctx context.Context, tunName, tunAddr string, tunMTU
 			return
 		case <-time.After(500 * time.Millisecond):
 		}
+	}
+}
+
+func syncClientRouteRules(ctx context.Context, tunName string, redirects []redirect.Rule, policy openwrt.RoutePolicy) {
+	var cidrs []string
+	for _, rule := range redirects {
+		if rule.Kind() == redirect.KindCIDR && !rule.NoRoutes {
+			cidrs = append(cidrs, rule.Value())
+		}
+	}
+	if err := openwrt.SyncTunRules(ctx, tunName, cidrs, policy); err != nil {
+		logging.Warn("client policy rules sync failed", "err", err)
 	}
 }

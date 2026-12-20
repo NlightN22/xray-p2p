@@ -42,6 +42,20 @@ uci commit network
 ip a show dev xp2ps
 ```
 
+An unchanged interface is left alone: `xp2p` does not touch UCI or the network service. A changed interface is applied with `ifup`, and netifd reconfigures only sections that differ, so other interfaces are not restarted.
+
+### Policy rules next to sing-box or PBR
+
+Redirect CIDRs are routed through `xp2pc` in the `main` table. If another tool installs an earlier `ip rule` that sends the same destination elsewhere, ask the client for its own narrow rule in `xp2p-client.toml` and restart the client service:
+
+```toml
+[client]
+route_table = "main"
+policy_priority = 99
+```
+
+For every redirect CIDR with routes enabled, `xp2p` then owns `to <cidr> lookup <route_table> priority <policy_priority>`. With a table other than `main`, the route is also added to that table. The rules follow redirect changes, are removed when the client stops, and are restored on the next start. `policy_priority = 0` (default) adds no rule. These options apply to the OpenWrt client only. Choose a priority lower than the rule you need to precede, and keep redirect CIDRs away from the public XP2P endpoint so it stays on the underlay.
+
 ## Linux (routing)
 
 On Linux, `xp2p` configures TUN routing at runtime using `ip rule` and `ip route`. The default policy route table is `20090` for `xp2pc` and `20091` for `xp2ps`.

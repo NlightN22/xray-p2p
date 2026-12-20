@@ -48,9 +48,14 @@ func EnsureTunInterfaceContext(ctx context.Context, name, addr string) error {
 		return errors.New("uci command not found (OpenWrt required)")
 	}
 
-	managed, exists, err := isManagedInterfaceContext(ctx, name)
+	section, exists, err := interfaceSection(ctx, name)
 	if err != nil {
 		return err
+	}
+	managed := section.option("xp2p_managed") == "1"
+	if managed && section.kind == "interface" && section.option("device") == name &&
+		section.option("proto") == "static" && len(section.options["ipaddr"]) == 1 && section.option("ipaddr") == addr {
+		return nil
 	}
 	if exists && !managed {
 		logging.Warn("OpenWrt interface exists and is not managed; overwriting", "interface", name)
@@ -79,7 +84,7 @@ func EnsureTunInterfaceContext(ctx context.Context, name, addr string) error {
 	if err := runCommandContext(ctx, "uci", "commit", "network"); err != nil {
 		return err
 	}
-	if err := runCommandContext(ctx, "/etc/init.d/network", "reload"); err != nil {
+	if err := runCommandContext(ctx, "ifup", name); err != nil {
 		return err
 	}
 
@@ -178,13 +183,16 @@ func RemoveTunInterfaceIfManagedContext(ctx context.Context, name string) error 
 		return nil
 	}
 
+	if err := runCommandContext(ctx, "ifdown", name); err != nil {
+		return err
+	}
 	if err := runCommandContext(ctx, "uci", "-q", "delete", "network."+name); err != nil {
 		return err
 	}
 	if err := runCommandContext(ctx, "uci", "commit", "network"); err != nil {
 		return err
 	}
-	if err := runCommandContext(ctx, "/etc/init.d/network", "reload"); err != nil {
+	if err := runCommandContext(ctx, "ubus", "call", "network", "reload"); err != nil {
 		return err
 	}
 	logging.Info("OpenWrt TUN interface removed", "interface", name)
@@ -196,20 +204,21 @@ func isManagedInterface(name string) (bool, bool, error) {
 }
 
 func isManagedInterfaceContext(ctx context.Context, name string) (bool, bool, error) {
+	section, exists, err := interfaceSection(ctx, name)
+	return strings.TrimSpace(section.option("xp2p_managed")) == "1", exists, err
+}
+
+func interfaceSection(ctx context.Context, name string) (uciSection, bool, error) {
 	out, err := captureCommandContext(ctx, "uci", "-q", "show", "network."+name)
 	if strings.TrimSpace(out) == "" {
-		return false, false, nil
+		return uciSection{}, false, nil
 	}
 	if err != nil {
-		return false, false, fmt.Errorf("uci show network.%s: %w", name, err)
+		return uciSection{}, false, fmt.Errorf("uci show network.%s: %w", name, err)
 	}
 	sections := parseUCIShow(out)
 	section, ok := sections[name]
-	if !ok {
-		return false, false, nil
-	}
-	val := strings.TrimSpace(section.option("xp2p_managed"))
-	return val == "1", true, nil
+	return section, ok, nil
 }
 
 func parseUCIShow(output string) map[string]uciSection {

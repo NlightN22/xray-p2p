@@ -83,6 +83,8 @@ func runClientServiceRun(ctx context.Context, cfg config.Config, args []string) 
 		TunMTU:            cfg.Client.TunMTU,
 		TunAddr:           cfg.Client.TunAddr,
 		TunMode:           cfg.Client.TunMode,
+		RouteTable:        cfg.Client.RouteTable,
+		PolicyPriority:    cfg.Client.PolicyPriority,
 		DNSServers:        cfg.Client.DNSServers,
 		FullTunnelVerbose: cfg.Client.FullTunnelVerbose || *verbose,
 		FullTunnelTag:     cfg.Client.FullTunnelTag,

@@ -120,6 +120,8 @@ func runClientRun(ctx context.Context, cfg config.Config, args []string) int {
 		TunMTU:            cfg.Client.TunMTU,
 		TunAddr:           cfg.Client.TunAddr,
 		TunMode:           cfg.Client.TunMode,
+		RouteTable:        cfg.Client.RouteTable,
+		PolicyPriority:    cfg.Client.PolicyPriority,
 		DNSServers:        cfg.Client.DNSServers,
 		FullTunnelVerbose: cfg.Client.FullTunnelVerbose || *verbose,
 		FullTunnelTag:     cfg.Client.FullTunnelTag,
@@ -150,20 +152,20 @@ func testHeartbeatInterval(fallback time.Duration) (time.Duration, error) {
 
 func performClientInstall(ctx context.Context, cfg config.Config, installDir, configDirName string) error {
 	opts := client.InstallOptions{
-		InstallDir:    installDir,
-		ConfigDir:     configDirName,
-		ServerAddress: cfg.Client.ServerAddress,
-		ServerPort:    cfg.Client.ServerPort,
-		User:          cfg.Client.User,
-		Password:      cfg.Client.Password,
-		ServerName:    cfg.Client.ServerName,
-		AllowInsecure: cfg.Client.AllowInsecure,
-		TunEnabled:    cfg.Client.TunEnabled,
-		TunEnabledSet: true,
-		TunName:       cfg.Client.TunName,
-		TunMTU:        cfg.Client.TunMTU,
-		TunAddr:       cfg.Client.TunAddr,
-		TunMode:       cfg.Client.TunMode,
+		InstallDir:     installDir,
+		ConfigDir:      configDirName,
+		ServerAddress:  cfg.Client.ServerAddress,
+		ServerPort:     cfg.Client.ServerPort,
+		User:           cfg.Client.User,
+		Password:       cfg.Client.Password,
+		ServerName:     cfg.Client.ServerName,
+		AllowInsecure:  cfg.Client.AllowInsecure,
+		TunEnabled:     cfg.Client.TunEnabled,
+		TunEnabledSet:  true,
+		TunName:        cfg.Client.TunName,
+		TunMTU:         cfg.Client.TunMTU,
+		TunAddr:        cfg.Client.TunAddr,
+		TunMode:        cfg.Client.TunMode,
 	}
 	return clientInstallFunc(ctx, opts)
 }
