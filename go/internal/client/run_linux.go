@@ -99,6 +99,8 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 	opts.TunMTU = meta.TunMTU
 	opts.TunAddr = meta.TunAddr
 	opts.TunMode = meta.TunMode
+	opts.RouteTable = meta.RouteTable
+	opts.PolicyPriority = meta.PolicyPrio
 	opts.DNSServers = meta.DNSServers
 	if meta.FullTag != "" {
 		opts.FullTunnelTag = meta.FullTag

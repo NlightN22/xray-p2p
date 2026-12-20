@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // RoutePolicy describes the optional owned policy rule for tunnel CIDRs.
@@ -18,7 +19,11 @@ type RoutePolicy struct {
 	Priority int
 }
 
-var policyStateDir = "/var/run/xp2p"
+var (
+	policyStateDir = "/var/run/xp2p"
+	rtTablesPath   = "/etc/iproute2/rt_tables"
+	policyMu       sync.Mutex
+)
 
 // SyncTunRules makes the owned rules match cidrs. A zero priority or an empty
 // list removes every owned rule. Ownership is recorded per TUN in tmpfs, so it
@@ -28,10 +33,9 @@ func SyncTunRules(ctx context.Context, tun string, cidrs []string, policy RouteP
 	if tun == "" || !isOpenWrtSystem() {
 		return nil
 	}
-	table := strings.TrimSpace(policy.Table)
-	if table == "" {
-		table = "main"
-	}
+	policyMu.Lock()
+	defer policyMu.Unlock()
+	table := tableName(policy.Table)
 	var desired []string
 	if policy.Priority > 0 {
 		for _, cidr := range cidrs {
@@ -66,7 +70,10 @@ func SyncTunRules(ctx context.Context, tun string, cidrs []string, policy RouteP
 	if err := os.MkdirAll(policyStateDir, 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(statePath, []byte(strings.Join(desired, "\n")+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(statePath+".tmp", []byte(strings.Join(desired, "\n")+"\n"), 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(statePath+".tmp", statePath); err != nil {
 		return err
 	}
 	for _, entry := range desired {
@@ -76,6 +83,29 @@ func SyncTunRules(ctx context.Context, tun string, cidrs []string, policy RouteP
 		}
 	}
 	return nil
+}
+
+// tableName converts a configured table to the form `ip rule show` prints.
+func tableName(table string) string {
+	table = strings.TrimSpace(table)
+	switch table {
+	case "", "254":
+		return "main"
+	case "253":
+		return "default"
+	case "255":
+		return "local"
+	}
+	data, err := os.ReadFile(rtTablesPath)
+	if err != nil {
+		return table
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if fields := strings.Fields(line); len(fields) >= 2 && fields[0] == table {
+			return fields[1]
+		}
+	}
+	return table
 }
 
 func ipFamily(cidr string) string {

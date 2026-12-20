@@ -29,6 +29,8 @@ type runtimeMeta struct {
 	TunMTU     int                     `json:"tun_mtu"`
 	TunAddr    string                  `json:"tun_addr"`
 	TunMode    string                  `json:"tun_mode"`
+	RouteTable string                  `json:"route_table,omitempty"`
+	PolicyPrio int                     `json:"policy_priority,omitempty"`
 	DNSServers []string                `json:"dns_servers,omitempty"`
 	FullTag    string                  `json:"full_tunnel_tag,omitempty"`
 	XrayAssets config.XrayAssetsConfig `json:"xray_assets,omitempty"`
@@ -139,6 +141,8 @@ func compileDesiredWithSelector(configPath string, extensionsDir string, selecto
 		TunMTU:     cfg.Client.TunMTU,
 		TunAddr:    strings.TrimSpace(cfg.Client.TunAddr),
 		TunMode:    strings.TrimSpace(cfg.Client.TunMode),
+		RouteTable: cfg.Client.RouteTable,
+		PolicyPrio: cfg.Client.PolicyPriority,
 		DNSServers: cfg.Client.DNSServers,
 		FullTag:    strings.TrimSpace(cfg.Client.FullTunnelTag),
 		XrayAssets: cfg.XrayAssets,

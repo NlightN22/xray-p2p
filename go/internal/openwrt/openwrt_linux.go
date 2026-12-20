@@ -55,7 +55,8 @@ func EnsureTunInterfaceContext(ctx context.Context, name, addr string) error {
 	managed := section.option("xp2p_managed") == "1"
 	if managed && section.kind == "interface" && section.option("device") == name &&
 		section.option("proto") == "static" && len(section.options["ipaddr"]) == 1 && section.option("ipaddr") == addr {
-		return nil
+		// A previous apply may have failed after the section was staged.
+		return resumeInterface(ctx, name)
 	}
 	if exists && !managed {
 		logging.Warn("OpenWrt interface exists and is not managed; overwriting", "interface", name)
@@ -90,6 +91,26 @@ func EnsureTunInterfaceContext(ctx context.Context, name, addr string) error {
 
 	logging.Info("OpenWrt TUN interface configured", "interface", name, "addr", addr)
 	return nil
+}
+
+// resumeInterface finishes an apply that left changes uncommitted or netifd
+// without a running interface. A healthy interface is not touched.
+func resumeInterface(ctx context.Context, name string) error {
+	pending, err := captureCommandContext(ctx, "uci", "-q", "changes", "network."+name)
+	if err != nil {
+		return fmt.Errorf("uci changes network.%s: %w", name, err)
+	}
+	if pending != "" {
+		if err := runCommandContext(ctx, "uci", "commit", "network"); err != nil {
+			return err
+		}
+	} else {
+		status, err := captureCommandContext(ctx, "ubus", "call", "network.interface."+name, "status")
+		if err == nil && !strings.Contains(strings.ReplaceAll(status, " ", ""), `"autostart":false`) {
+			return nil
+		}
+	}
+	return runCommandContext(ctx, "ifup", name)
 }
 
 func EnsureTunRoute(name, cidr string) error {
@@ -183,8 +204,9 @@ func RemoveTunInterfaceIfManagedContext(ctx context.Context, name string) error 
 		return nil
 	}
 
+	// Best effort: netifd may never have loaded the section.
 	if err := runCommandContext(ctx, "ifdown", name); err != nil {
-		return err
+		logging.Warn("OpenWrt interface down failed", "interface", name, "err", err)
 	}
 	if err := runCommandContext(ctx, "uci", "-q", "delete", "network."+name); err != nil {
 		return err
