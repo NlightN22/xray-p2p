@@ -77,6 +77,7 @@ func decorateOutputContracts(root *cobra.Command, opts *rootOptions) {
 				return nil
 			}
 		}
+		clioutput.ApplyChangeTracking(cmd)
 		clioutput.WrapJSON(cmd, enabled)
 		clioutput.RejectJSON(cmd, enabled)
 	}

@@ -14,31 +14,52 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/NlightN22/xray-p2p/go/internal/config"
+	"github.com/NlightN22/xray-p2p/go/internal/layout"
 )
 
-// TrackChanges adds "changed" to the JSON result of the listed commands of a
-// role: whether the command altered the persistent XP2P configuration.
+const annotationTrackedRole = "xp2p.output.tracked_role"
+
+// TrackChanges marks the commands of a role whose JSON result reports
+// "changed": whether they altered the persistent XP2P configuration.
 func TrackChanges(root *cobra.Command, role string, paths []string) {
 	for _, path := range paths {
 		cmd, rest, err := root.Find(strings.Fields(path))
-		if err != nil || len(rest) != 0 || cmd == root || cmd.RunE == nil {
+		if err != nil || len(rest) != 0 || cmd == root {
 			panic("change-tracked command " + role + " " + path + " is not registered")
 		}
-		track(cmd, role)
+		if cmd.Annotations == nil {
+			cmd.Annotations = make(map[string]string)
+		}
+		cmd.Annotations[annotationTrackedRole] = role
 	}
 }
 
-func track(cmd *cobra.Command, role string) {
+// Tracked reports whether TrackChanges marked the command.
+func Tracked(cmd *cobra.Command) bool {
+	return cmd != nil && cmd.Annotations[annotationTrackedRole] != ""
+}
+
+// ApplyChangeTracking wraps a marked command. It must run after every other
+// decorator that publishes a result.
+func ApplyChangeTracking(cmd *cobra.Command) {
+	if !Tracked(cmd) || cmd.RunE == nil {
+		return
+	}
+	role := cmd.Annotations[annotationTrackedRole]
 	runE := cmd.RunE
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if !Enabled(cmd) {
 			return runE(cmd, args)
 		}
-		before, beforeErr := configState(role)
+		root := config.ConfigRoot()
+		if flag := cmd.Flags().Lookup("config-root"); flag != nil && strings.TrimSpace(flag.Value.String()) != "" {
+			root = strings.TrimSpace(flag.Value.String())
+		}
+		before, beforeErr := configState(role, root)
 		if err := runE(cmd, args); err != nil {
 			return err
 		}
-		after, afterErr := configState(role)
+		after, afterErr := configState(role, root)
 		collector, ok := cmd.Context().Value(collectorContextKey{}).(*resultCollector)
 		if beforeErr != nil || afterErr != nil || !ok || collector.value == nil {
 			return nil
@@ -76,25 +97,37 @@ func (w withChanged) MarshalJSON() ([]byte, error) {
 
 // configState reads what a command of the role may persist. Runtime files are
 // left out because a running service rewrites them on its own.
-func configState(role string) (map[string]any, error) {
-	desired, err := config.DesiredConfigPathForRole(role)
+func configState(role, root string) (map[string]any, error) {
+	name, err := config.RoleConfigFileName(role)
 	if err != nil {
 		return nil, err
 	}
-	paths := []string{desired}
-	patterns := []string{filepath.Join(config.StateRoot(), "subscriptions", "*.json")}
+	paths := []string{filepath.Join(root, name)}
+	stateRoot := filepath.Join(root, layout.StateDirName)
+	// The role directory holds extension snippets and other restored files.
+	directories := []string{filepath.Join(root, "config-"+role)}
 	if role == "server" {
-		patterns = []string{
-			filepath.Join(config.StateRoot(), "identity", "*.json"),
-			filepath.Join(config.ConfigRoot(), "tls", "server", "*"),
-		}
+		directories = append(directories,
+			filepath.Join(stateRoot, "identity"), filepath.Join(root, "tls", "server"))
+	} else {
+		directories = append(directories, filepath.Join(stateRoot, "subscriptions"))
 	}
-	for _, pattern := range patterns {
-		matches, err := filepath.Glob(pattern)
+	for _, directory := range directories {
+		err := filepath.WalkDir(directory, func(path string, entry fs.DirEntry, err error) error {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if !entry.IsDir() && !strings.HasSuffix(path, ".lock") {
+				paths = append(paths, path)
+			}
+			return nil
+		})
 		if err != nil {
 			return nil, err
 		}
-		paths = append(paths, matches...)
 	}
 	state := make(map[string]any, len(paths))
 	for _, path := range paths {
@@ -120,6 +153,9 @@ func canonicalContent(path string, data []byte) any {
 	case ".json":
 		err = json.Unmarshal(data, &parsed)
 		dropTimestamps(parsed)
+		if filepath.Base(filepath.Dir(path)) == "identity" {
+			dropSyncBookkeeping(parsed)
+		}
 	default:
 		return string(bytes.TrimSpace(data))
 	}
@@ -142,6 +178,18 @@ func dropTimestamps(value any) {
 	case []any:
 		for _, child := range item {
 			dropTimestamps(child)
+		}
+	}
+}
+
+// dropSyncBookkeeping removes what every identity sync rewrites even when the
+// directory did not change.
+func dropSyncBookkeeping(state map[string]any) {
+	delete(state, "status")
+	delete(state, "transaction")
+	for _, key := range []string{"current", "pending"} {
+		if generation, ok := state[key].(map[string]any); ok {
+			delete(generation, "id")
 		}
 	}
 }

@@ -34,6 +34,7 @@ persistent XP2P configuration (Desired TOML, server TLS files, identity and
 subscription state) differs afterwards, `false` for a no-op. Formatting,
 comments and refresh timestamps are ignored. `service`, `deploy`,
 `dns-forward` and `nat-redirect` act on OS or service state and do not report it.
+Reading `mode` or `profile` without an argument reports `false`.
 
 `xp2p server user list` reports `fingerprint` for each user: `sha256:` followed
 by the first 16 hex digits of the SHA-256 of the password. Compare it with the
