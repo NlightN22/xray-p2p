@@ -57,6 +57,8 @@ def test_openwrt_unchanged_tun_and_owned_policy_rule(openwrt_host, xp2p_openwrt_
         )
         run("client", "redirect", "add", *common, "--cidr", CIDR, "--host", "10.55.80.10")
         _sh(openwrt_host, f"sed -i '/^\\[client\\]/a policy_priority = 99' {CONFIG}")
+        # Let the service create the interface itself.
+        _sh(openwrt_host, "uci delete network.xp2pc && uci commit network && ubus call network reload")
         run("client", "service", "start")
         _wait_for_rule(openwrt_host, True)
 
