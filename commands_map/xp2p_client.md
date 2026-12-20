@@ -4,7 +4,12 @@
 
 xp2p client
   Summary: Manage xp2p client installation
-  Subcommands: debug, deploy, disable, dns-forward, enable, export, forward, group, import, install, list, mode, obs, redirect, remove, render, reverse, run, service, state, subscription, update
+  Subcommands: connections, debug, deploy, disable, dns-forward, enable, export, forward, group, import, install, list, mode, obs, redirect, remove, render, reverse, run, service, state, subscription, update
+Options:
+Includes: inherited options
+
+xp2p client connections
+  Summary: Show XMUX pool limits and established TCP connections per endpoint
 Options:
 Includes: inherited options
 

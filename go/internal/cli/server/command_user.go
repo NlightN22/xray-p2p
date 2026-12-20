@@ -120,7 +120,7 @@ func newServerUserAddCmd(cfg commandConfig) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add",
 		Short: "Add a user and reverse portal",
-		Long:  "Add a user, update inbounds.json, and create a sanitized <user><host>.rev reverse portal/routing entry so clients can mirror the bridge automatically (disable with --no-reverse).",
+		Long:  "Add a user, update inbounds.json, and create a sanitized <user><host>.rev reverse portal/routing entry so clients can mirror the bridge automatically (disable with --no-reverse). The .rev name selects the portal and is not a reachable address; use \"server redirect add\" to reach hosts behind the client.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			code := runServerUserAdd(commandContext(cmd), cfg(), opts)
 			return errorForCode(code)

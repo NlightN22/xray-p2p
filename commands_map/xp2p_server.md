@@ -400,6 +400,7 @@ Includes: inherited options
 - --force, -f overwrite existing installation
 - --host, -H <host> public host name or IP for generated configuration
 - --key, -k <password> TLS private key file to deploy
+- --no-user, -x do not create the bootstrap user and its reverse portal
 - --path, -p <path> server installation directory
 - --port, -P <port> server listener port
 - --profile, -r <string> server tunnel profile

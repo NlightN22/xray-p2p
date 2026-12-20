@@ -36,6 +36,26 @@ xp2p server cert set --cert /path/to/fullchain.pem --key /path/to/privkey.pem
 xp2p server cert state
 ```
 
+### Reaching a host behind a client
+
+A `<user><host>.rev` name selects a reverse portal. It is also a diagnostic
+marker for `xp2p ping`; it is not an address that applications can open. To reach
+a service behind the client, such as SSH on `10.11.11.1:22`, add a server redirect
+for that network through the portal:
+
+```bash
+xp2p server redirect add --cidr 10.11.11.1/32 --user branch@example.com
+```
+
+### Advanced: install without a bootstrap user
+
+`xp2p server install` creates a random user and its reverse portal. When users
+are managed declaratively, skip it to avoid an unused entry:
+
+```bash
+xp2p server install --host edge.example.com --no-user
+```
+
 For certificate lifecycle details, including replacement, removal scope, copy behavior, and renewal hooks, see [Server Certificates](../operations/server-certificates.md).
 
 `dns-forward remove` removes the managed dnsmasq domain entry. It removes an xray forward only when that forward was created and is still owned by dns-forward, and no other dns-forward domain uses the same listen port.

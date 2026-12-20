@@ -54,6 +54,7 @@ func NewCommand(cfg commandConfig) *cobra.Command {
 		newClientUpdateCmd(cfg),
 		newClientRemoveCmd(cfg),
 		newClientListCmd(cfg),
+		newClientConnectionsCmd(),
 		newClientRunCmd(cfg),
 		newClientServiceCmd(cfg),
 		newClientStateCmd(cfg),
@@ -107,7 +108,7 @@ func newClientInstallCmd(cfg commandConfig) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install",
 		Short: "Install xp2p client assets and reverse bridges",
-		Long:  "Install xp2p client assets, register forward tunnels, and provision reverse bridges (<user><host>.rev) that reuse the server's sanitized user/host identifiers.",
+		Long:  "Install xp2p client assets, register forward tunnels, and provision reverse bridges (<user><host>.rev) that reuse the server's sanitized user/host identifiers. A .rev name selects a portal and is not a reachable address; use a server redirect to reach hosts behind the client.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			forwarded := forwardFlags(cmd, args)
 			code := runClientInstall(commandContext(cmd), cfg(), forwarded)

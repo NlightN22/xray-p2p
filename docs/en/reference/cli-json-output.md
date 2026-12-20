@@ -27,7 +27,14 @@ persisted state. Numbers and booleans remain JSON numbers and booleans. Commands
 publish command-specific typed objects or arrays as `result`. Human-readable output
 is never captured into a `text` field. Payload-free mutations use a common typed
 result with `status`, `operation`, and `entity`; `entity` identifies the affected
-selector or resource. List results use an empty array rather than `null`.
+selector or resource. `changed` is `true` when the
+command changed the Desired configuration and `false` for a no-op; it is omitted
+when Desired cannot be read. It does not describe OS or service state.
+
+`xp2p server user list` reports `fingerprint` for each user:
+`sha256:` followed by the first 16 hex digits of the SHA-256 of the password.
+Compare it with the value computed from your inventory to detect drift. A weak
+password can be guessed from its fingerprint, so treat the output as sensitive. List results use an empty array rather than `null`.
 
 Times are UTC RFC 3339 strings. Durations and byte counts are JSON numbers in the
 unit named by the field (for example, `latency_ms` and `upload_bytes`). CIDRs, hosts,

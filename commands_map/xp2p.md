@@ -16,7 +16,7 @@ xp2p
 
 xp2p client
   Summary: Manage xp2p client installation
-  Subcommands: debug, deploy, disable, dns-forward, enable, export, forward, group, import, install, list, mode, obs, redirect, remove, render, reverse, run, service, state, subscription, update
+  Subcommands: connections, debug, deploy, disable, dns-forward, enable, export, forward, group, import, install, list, mode, obs, redirect, remove, render, reverse, run, service, state, subscription, update
 Options:
 Includes: inherited options
 
@@ -46,7 +46,7 @@ Includes: inherited options
 - --endpoint, -e <id> endpoint tag to use when multiple endpoints share the same host
 - --index, -i <n> endpoint index (1-based) to use when multiple endpoints share the same host
 - --port, -P <port> target port (default 62022)
-- --proto, -o <proto> transport protocol for compatibility (tcp or https)
+- --proto, -o <proto> probe protocol: https (default, alias tcp) or udp
 - --timeout, -t <duration> per-request timeout in seconds (optional)
 - --tunnel, -T <string> route ping through xp2p tunnel (SOCKS5 host:port); omit value to auto-detect from xp2p config
 

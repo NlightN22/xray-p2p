@@ -70,6 +70,17 @@ Where to find host/tag values:
 - Server users: `xp2p server user list` lists user ids that back reverse portals (created during `xp2p server user add` unless disabled).
 - Server heartbeat table: `xp2p server state` prints the `CLIENT_USER` column for live tunnels.
 
+### Advanced: UDP probe
+
+The default probe uses HTTPS. To check that UDP passes through the tunnel, run:
+
+```console
+xp2p ping edge.example.com --tunnel --proto udp
+```
+
+The peer answers on the same port over UDP, so it must run 0.3.4 or later, and
+direct probes need that UDP port open in its firewall.
+
 When multiple client endpoints share the same host, use a selector:
 
 ```console

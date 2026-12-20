@@ -106,6 +106,7 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 	}))
 	srv := xnethttp.NewServer(handler, xnethttp.ServerOptions{})
 	owner := startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS control server", opts.ResourceLogInterval)
+	startUDPProbe(ctx, listenAddr)
 	unregister := runtimeprobe.Register("control-server", func() map[string]int64 {
 		metrics := srv.Metrics()
 		return map[string]int64{

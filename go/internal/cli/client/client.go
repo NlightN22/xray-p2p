@@ -35,6 +35,14 @@ func SetInstallForTesting(fn func(context.Context, client.InstallOptions) error)
 	return func() { clientInstallFunc = previous }
 }
 
+// SetConnectionsForTesting replaces the socket-state boundary until the
+// returned restore function is called.
+func SetConnectionsForTesting(fn func(context.Context) ([]client.EndpointConnections, error)) func() {
+	previous := clientConnectionsFunc
+	clientConnectionsFunc = fn
+	return func() { clientConnectionsFunc = previous }
+}
+
 // SetRemoveForTesting replaces the full removal boundary until the returned
 // restore function is called.
 func SetRemoveForTesting(fn func(context.Context, client.RemoveOptions) error) func() {

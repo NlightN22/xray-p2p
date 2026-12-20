@@ -116,6 +116,9 @@ Advanced:
 - `client.endpoints.xhttp.max_connections` sets the XMUX pool size and defaults
   to one. The pool stops assigning new work to a connection after 900 requests or 1800 seconds of reuse.
   HTTP/2 limits and renewal can affect the number of actual TCP sockets.
+  It limits the Xray XMUX pool and does not promise exactly one TCP socket:
+  Xray opens a new connection when a limit expires, and control requests use
+  their own connections. Run `xp2p client connections` to see the live count.
 - `[client.xray].mux_enabled` controls Mux.Cool on compatible RAW profiles.
   XHTTP always uses its own XMUX pool.
 - For third-party URI subscriptions, supported XHTTP URI parameters include

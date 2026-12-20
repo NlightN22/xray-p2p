@@ -77,6 +77,7 @@ var outputContractInventory = map[string]outputContract{
 	"xp2p client import":                       jsonContract("xp2p client import"),
 	"xp2p client install":                      jsonContract("xp2p client install"),
 	"xp2p client list":                         payloadContract("xp2p client list"),
+	"xp2p client connections":                  payloadContract("xp2p client connections"),
 	"xp2p client mode":                         payloadContract("xp2p client mode"),
 	"xp2p client obs":                          payloadContract("xp2p client obs"),
 	"xp2p client redirect add":                 handlerContract(),

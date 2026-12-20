@@ -30,6 +30,7 @@ type Options struct {
 	Continuous           bool
 	Reporter             Reporter
 	Silent               bool
+	UDP                  bool
 	HTTPClient           ownedhttp.Doer
 }
 
@@ -67,7 +68,11 @@ func Run(ctx context.Context, target string, opts Options) (runErr error) {
 	if timeout <= 0 {
 		timeout = defaultTimeout
 	}
-	if opts.HTTPClient == nil {
+	protocol := protocolHTTPS
+	if opts.UDP {
+		protocol = "udp"
+	}
+	if opts.HTTPClient == nil && !opts.UDP {
 		tlsConfig := &tls.Config{
 			ServerName:         opts.ServerName,
 			InsecureSkipVerify: opts.AllowInsecure || opts.PinnedPeerCertSHA256 != "",
@@ -100,7 +105,7 @@ func Run(ctx context.Context, target string, opts Options) (runErr error) {
 	targetAddr := fmt.Sprintf("%s:%d", target, port)
 
 	var sent, received int
-	fields := []any{"target", targetAddr, "protocol", protocolHTTPS}
+	fields := []any{"target", targetAddr, "protocol", protocol}
 	if opts.SocksProxy != "" {
 		fields = append(fields, "socks_proxy", opts.SocksProxy)
 	}
@@ -121,8 +126,14 @@ func Run(ctx context.Context, target string, opts Options) (runErr error) {
 		default:
 		}
 
-		logger.Debug("sending HTTPS control ping", "seq", seq)
-		rtt, err := pingHTTPS(ctx, targetAddr, timeout, seq, opts)
+		logger.Debug("sending control ping", "seq", seq)
+		var rtt time.Duration
+		var err error
+		if opts.UDP {
+			rtt, err = pingUDP(ctx, targetAddr, timeout, opts.SocksProxy)
+		} else {
+			rtt, err = pingHTTPS(ctx, targetAddr, timeout, seq, opts)
+		}
 
 		sent++
 		if err != nil {
@@ -139,7 +150,7 @@ func Run(ctx context.Context, target string, opts Options) (runErr error) {
 			formatted := rtt.Round(time.Millisecond)
 			if !opts.Silent {
 				fmt.Printf("Reply from %s: seq=%d time=%s proto=%s\n",
-					targetAddr, seq, formatted, protocolHTTPS)
+					targetAddr, seq, formatted, protocol)
 			}
 			logger.Debug("ping reply received", "seq", seq, "rtt", rtt)
 		}

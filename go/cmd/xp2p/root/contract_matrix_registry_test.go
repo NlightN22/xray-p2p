@@ -41,6 +41,7 @@ var contractCaseRegistry = buildContractCaseRegistry()
 func buildContractCaseRegistry() map[string]contractCase {
 	registry := make(map[string]contractCase, len(outputContractInventory))
 	registry["xp2p client list"] = clientListContractCase()
+	registry["xp2p client connections"] = clientConnectionsContractCase()
 	registry["xp2p client dns-forward list"] = dnsForwardListContractCase("client")
 	registry["xp2p client mode"] = modeReadContractCase("client")
 	registry["xp2p client forward list"] = forwardListContractCase("client")

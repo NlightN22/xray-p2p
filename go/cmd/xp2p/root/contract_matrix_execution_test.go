@@ -22,6 +22,7 @@ var humanBaselineDigests = map[string]string{
 	"xp2p client dns-forward add":     "84392780c8ca53ef43321696a6c977e38a248537cc8287c5eb259b9efb07c60d",
 	"xp2p client dns-forward remove":  "186ed69068bea130ad182dc8199200de5ad479329a55d635b90a437023f56de8",
 	"xp2p client group list":          "eabc9bebf80322ebba0e1bb8383e5471dff1698895eee4a2d599972ff15b2877",
+	"xp2p client connections":         "d20c99320b0ce5d3f9fbcc47a0eb145b23a61c65f7a345435d01c98a9c5138dd",
 	"xp2p client list":                "02bb7145fd5565af07dc43930778fbe758e87e15a71e7c8524bffd6394a643fa",
 	"xp2p client mode":                "c7edde9d57926b0b21dc28b2da128bdf6e42ce9544745daf2c045a5a65f83fe9",
 	"xp2p client remove":              "50e48937673abd7e0adc9c55b103c47029d9ae4b858164e68e2ee1f5047f8671",

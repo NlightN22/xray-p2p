@@ -54,7 +54,7 @@ func newPingCommand(cfg func() config.Config) *cobra.Command {
 	flags.IntVarP(&opts.Count, "count", "N", opts.Count, "number of echo requests to send")
 	flags.IntVarP(&opts.TimeoutSec, "timeout", "t", opts.TimeoutSec, "per-request timeout in seconds (optional)")
 	flags.IntVarP(&opts.Port, "port", "P", opts.Port, "target port (default 62022)")
-	flags.StringVarP(&opts.Protocol, "proto", "o", "", "transport protocol for compatibility (tcp or https)")
+	flags.StringVarP(&opts.Protocol, "proto", "o", "", "probe protocol: https (default, alias tcp) or udp")
 	flags.BoolVarP(&opts.Continuous, "continuous", "C", false, "send ping requests until interrupted")
 	flags.StringVarP(&opts.TunnelEndpoint, "tunnel", "T", "", "route ping through xp2p tunnel (SOCKS5 host:port); omit value to auto-detect from xp2p config")
 	flags.StringVarP(&opts.EndpointTag, "endpoint", "e", "", "endpoint tag to use when multiple endpoints share the same host")
@@ -70,9 +70,9 @@ func runPingCommand(ctx context.Context, cfg config.Config, opts pingCommandOpti
 		return 2
 	}
 	switch strings.ToLower(strings.TrimSpace(opts.Protocol)) {
-	case "", "tcp", "https":
+	case "", "tcp", "https", "udp":
 	default:
-		fmt.Fprintf(os.Stderr, "xp2p ping: invalid --proto value %q (expected tcp or https)\n", opts.Protocol)
+		fmt.Fprintf(os.Stderr, "xp2p ping: invalid --proto value %q (expected tcp, https or udp)\n", opts.Protocol)
 		return 2
 	}
 
@@ -89,6 +89,7 @@ func runPingCommand(ctx context.Context, cfg config.Config, opts pingCommandOpti
 		ServerName:    cfg.Client.ServerName,
 		AllowInsecure: cfg.Client.AllowInsecure,
 		Continuous:    opts.Continuous,
+		UDP:           strings.EqualFold(strings.TrimSpace(opts.Protocol), "udp"),
 	}
 
 	var socksAddr string

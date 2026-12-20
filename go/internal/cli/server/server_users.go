@@ -2,6 +2,8 @@ package servercmd
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -69,6 +71,16 @@ type serverUserListResult struct {
 type serverUserResult struct {
 	UserID   string `json:"user_id"`
 	Disabled bool   `json:"disabled"`
+	// CredentialFingerprint lets automation detect drift without reading secrets.
+	Fingerprint string `json:"fingerprint,omitempty"`
+}
+
+func credentialFingerprint(secret string) string {
+	if secret == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(secret))
+	return "sha256:" + hex.EncodeToString(sum[:8])
 }
 
 func runServerUserAdd(ctx context.Context, cfg config.Config, opts serverUserAddOptions) int {
@@ -279,6 +291,8 @@ func runServerUserList(ctx context.Context, cfg config.Config, opts serverUserLi
 			result.Users = append(result.Users, serverUserResult{
 				UserID:   strings.TrimSpace(user.UserID),
 				Disabled: user.Disabled,
+
+				Fingerprint: credentialFingerprint(user.Password),
 			})
 		}
 		if err := clioutput.SetResultContext(ctx, result); err != nil {

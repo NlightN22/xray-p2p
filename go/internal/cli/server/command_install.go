@@ -23,5 +23,6 @@ func newServerInstallCmd(cfg commandConfig) *cobra.Command {
 	flags.StringVarP(&opts.Host, "host", "H", "", "public host name or IP for generated configuration")
 	flags.StringVarP(&opts.Profile, "profile", "r", "", "server tunnel profile")
 	flags.BoolVarP(&opts.Force, "force", "f", false, "overwrite existing installation")
+	flags.BoolVarP(&opts.NoUser, "no-user", "x", false, "do not create the bootstrap user and its reverse portal")
 	return cmd
 }

@@ -97,6 +97,7 @@ type serverInstallCommandOptions struct {
 	Host      string
 	Profile   string
 	Force     bool
+	NoUser    bool
 }
 
 type serverRemoveCommandOptions struct {
@@ -141,7 +142,7 @@ func runServerInstall(ctx context.Context, cfg config.Config, opts serverInstall
 
 	var generated *credentialResult
 	warnings := make([]string, 0)
-	if strings.TrimSpace(cfg.Client.User) == "" && strings.TrimSpace(cfg.Client.Password) == "" {
+	if !opts.NoUser && strings.TrimSpace(cfg.Client.User) == "" && strings.TrimSpace(cfg.Client.Password) == "" {
 		result, err := generateDefaultServerCredential(ctx, installOpts, installOpts.Host)
 		if err != nil {
 			logging.Warn("xp2p server install: failed to generate server credential", "err", err)
