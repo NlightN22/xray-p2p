@@ -515,6 +515,7 @@ def xp2p_client_runner(
         pending_targets = {
             ("client", "list"),
             ("client", "forward", "list"),
+            ("client", "redirect", "list"),
             ("client", "reverse"),
             ("client", "reverse", "list"),
             ("server", "forward", "list"),
@@ -589,6 +590,7 @@ def xp2p_server_runner(
         pending_targets = {
             ("client", "list"),
             ("client", "forward", "list"),
+            ("client", "redirect", "list"),
             ("client", "reverse"),
             ("client", "reverse", "list"),
             ("server", "forward", "list"),

@@ -388,6 +388,7 @@ def test_client_redirect_proxy_win(
                 redirect_list = xp2p_client_runner(
                     "client",
                     "redirect",
+                    "list",
                     "--json",
                     check=True,
                 ).stdout or ""
@@ -416,6 +417,7 @@ def test_client_redirect_proxy_win(
                 redirect_list = xp2p_client_runner(
                     "client",
                     "redirect",
+                    "list",
                     "--json",
                     check=True,
                 ).stdout or ""
@@ -438,6 +440,7 @@ def test_client_redirect_proxy_win(
                 redirect_list = xp2p_client_runner(
                     "client",
                     "redirect",
+                    "list",
                     "--json",
                     check=True,
                 ).stdout or ""
@@ -472,6 +475,7 @@ def test_client_redirect_proxy_win(
                 redirect_list = xp2p_client_runner(
                     "client",
                     "redirect",
+                    "list",
                     "--json",
                     check=True,
                 ).stdout or ""
@@ -503,6 +507,7 @@ def test_client_redirect_proxy_win(
                 final_list = xp2p_client_runner(
                     "client",
                     "redirect",
+                    "list",
                     "--json",
                     check=True,
                 ).stdout or ""
