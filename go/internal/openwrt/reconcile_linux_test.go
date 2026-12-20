@@ -36,6 +36,8 @@ func TestResumeInterface(t *testing.T) {
 	}{
 		{"healthy", "", `echo '{"autostart": true}'`, false},
 		{"staged", "echo network.xp2pc.proto=static", "exit 0", true},
+		{"foreign staged only", "echo network.wan.proto=dhcp", `echo '{"autostart": true}'`, false},
+		{"own and foreign staged", "echo network.xp2pc.proto=static; echo network.wan.proto=dhcp", `echo '{"autostart": true}'`, false},
 		{"unknown to netifd", "", "exit 4", true},
 		{"stopped", "", `echo '{"autostart": false}'`, true},
 	} {
@@ -44,8 +46,11 @@ func TestResumeInterface(t *testing.T) {
 			if err := resumeInterface(context.Background(), "xp2pc"); err != nil {
 				t.Fatal(err)
 			}
-			if got := calls(); strings.Contains(got, "ifup xp2pc") != tc.ifup {
+			got := calls()
+			if strings.Contains(got, "ifup xp2pc") != tc.ifup {
 				t.Fatalf("calls:\n%s", got)
+			} else if strings.Contains(got, "uci commit") != (tc.name == "staged") {
+				t.Fatalf("unexpected commit:\n%s", got)
 			}
 		})
 	}

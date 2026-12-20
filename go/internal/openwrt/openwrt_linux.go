@@ -96,11 +96,16 @@ func EnsureTunInterfaceContext(ctx context.Context, name, addr string) error {
 // resumeInterface finishes an apply that left changes uncommitted or netifd
 // without a running interface. A healthy interface is not touched.
 func resumeInterface(ctx context.Context, name string) error {
-	pending, err := captureCommandContext(ctx, "uci", "-q", "changes", "network."+name)
+	// `uci changes` lists the whole package, not only the requested section.
+	pending, err := captureCommandContext(ctx, "uci", "-q", "changes", "network")
 	if err != nil {
-		return fmt.Errorf("uci changes network.%s: %w", name, err)
+		return fmt.Errorf("uci changes network: %w", err)
 	}
-	if pending != "" {
+	own, foreign := splitPendingChanges(pending, name)
+	if own && foreign {
+		logging.Warn("OpenWrt has other uncommitted network changes; interface setup not committed", "interface", name)
+	}
+	if own && !foreign {
 		if err := runCommandContext(ctx, "uci", "commit", "network"); err != nil {
 			return err
 		}
@@ -111,6 +116,23 @@ func resumeInterface(ctx context.Context, name string) error {
 		}
 	}
 	return runCommandContext(ctx, "ifup", name)
+}
+
+func splitPendingChanges(changes, name string) (own, foreign bool) {
+	section := "network." + name
+	for _, line := range strings.Split(changes, "\n") {
+		line = strings.TrimLeft(strings.TrimSpace(line), "-+^|~@")
+		if line == "" {
+			continue
+		}
+		rest, ok := strings.CutPrefix(line, section)
+		if ok && (rest == "" || strings.ContainsRune(".=+-", rune(rest[0]))) {
+			own = true
+		} else {
+			foreign = true
+		}
+	}
+	return own, foreign
 }
 
 func EnsureTunRoute(name, cidr string) error {
