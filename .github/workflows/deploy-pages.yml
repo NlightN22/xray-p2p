@@ -135,7 +135,11 @@ jobs:
           echo "Downloading .ipk assets from releases: ${tags[*]}" >&2
           for t in "${tags[@]}"; do
             gh release download "$t" -p "*.ipk" -D .tmp/release-ipks || true
-            gh release download "$t" -p "*.apk" -D .tmp/release-apks || true
+            # A release with apk assets must download them; older ones have none.
+            assets="$(gh release view "$t" --json assets -q '.assets[].name')"
+            if printf '%s\n' "$assets" | grep -q '\.apk$'; then
+              gh release download "$t" -p "*.apk" -D .tmp/release-apks
+            fi
           done
           shopt -s nullglob
           files=(.tmp/release-ipks/*.ipk)
@@ -202,6 +206,17 @@ jobs:
           if [ "$found" -eq 0 ]; then
             echo "No .ipk files found under .pages/pool; refusing to sign empty feed." >&2
             exit 1
+          fi
+
+      - name: Build apk tools
+        if: ${{ inputs.mode == 'feed-only' || inputs.mode == 'both' }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(.tmp/release-apks/*.apk)
+          if [ ${#apks[@]} -gt 0 ]; then
+            apk_bin="$(bash scripts/publish/build_apk_tools.sh)"
+            echo "APK_BIN=$apk_bin" >>"$GITHUB_ENV"
           fi
 
       - name: Build and sign apk repositories

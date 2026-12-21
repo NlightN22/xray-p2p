@@ -6,7 +6,6 @@ set -euo pipefail
 
 INPUT_DIR=$1
 PAGES_DIR=$2
-APK_TOOLS_VERSION=${APK_TOOLS_VERSION:-3.0.5}
 PUBLIC_KEY="openwrt/repo/xp2p-apk.pem"
 
 shopt -s nullglob
@@ -20,32 +19,31 @@ if [ -z "${XP2P_APK_KEY:-}" ] || [ ! -f "$PUBLIC_KEY" ]; then
   exit 1
 fi
 
+apk_bin=${APK_BIN:?set APK_BIN to the apk tool (scripts/publish/build_apk_tools.sh)}
 work=$(mktemp -d)
-apk_bin=${APK_BIN:-}
-if [ -z "$apk_bin" ]; then
-  sudo apt-get update
-  sudo apt-get install -y meson ninja-build pkg-config libssl-dev zlib1g-dev libzstd-dev
-  git clone --depth 1 --branch "v$APK_TOOLS_VERSION" \
-    https://gitlab.alpinelinux.org/alpine/apk-tools.git "$work/apk-tools"
-  meson setup "$work/apk-tools/build" "$work/apk-tools" \
-    -Ddocs=disabled -Dhelp=disabled -Dlua=disabled -Dpython=disabled -Ddefault_library=static
-  ninja -C "$work/apk-tools/build"
-  apk_bin="$work/apk-tools/build/src/apk"
-fi
-
 (umask 077 && printf '%s\n' "$XP2P_APK_KEY" >"$work/key.pem")
 
+# Index only the newest version of every architecture.
 name_re='^xp2p_([0-9]+\.[0-9]+\.[0-9]+-r[0-9]+)_(.+)\.apk$'
+declare -A newest
 for package in "${packages[@]}"; do
   [[ $(basename "$package") =~ $name_re ]] || {
     echo "ERROR: unexpected apk asset name $(basename "$package")" >&2
     exit 1
   }
   version=${BASH_REMATCH[1]}
-  repo="$PAGES_DIR/apk/${BASH_REMATCH[2]}"
+  arch=${BASH_REMATCH[2]}
+  newest[$arch]=$(printf '%s\n' "${newest[$arch]:-}" "$version" | sort -V | tail -n1)
+done
+
+for arch in "${!newest[@]}"; do
+  version=${newest[$arch]}
+  repo="$PAGES_DIR/apk/$arch"
   mkdir -p "$repo"
+  # Keep only the indexed package: earlier deployments leave older ones behind.
+  find "$repo" -maxdepth 1 -type f -name 'xp2p-*.apk' ! -name "xp2p-$version.apk" -delete
   # apk fetches <name>-<version>.apk next to the index.
-  cp "$package" "$repo/xp2p-$version.apk"
+  cp "$INPUT_DIR/xp2p_${version}_${arch}.apk" "$repo/xp2p-$version.apk"
   (cd "$repo" && "$apk_bin" mkndx --allow-untrusted --sign-key "$work/key.pem" \
     --output packages.adb "xp2p-$version.apk")
 done

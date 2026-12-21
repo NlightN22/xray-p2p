@@ -23,7 +23,8 @@ xp2p --version
 [ -d /etc/xp2p/.state/live ] || die "state directories are missing"
 
 step "start the server service"
-xp2p server install --host 10.0.2.15
+# Removal keeps the configuration, so a repeated run finds it.
+xp2p server install --host 10.0.2.15 --force
 /etc/init.d/xp2p-server enable
 /etc/init.d/xp2p-server start
 sleep 10
@@ -31,6 +32,8 @@ running || die "server service did not start"
 old_pid=$(pidof xray)
 
 step "upgrade while the service runs"
+archives() { ls /etc/xp2p/upgrade-archives/state-*.tar.gz 2>/dev/null | wc -l; }
+old_archives=$(archives)
 echo "$base/r2/apk/x86_64/packages.adb" >/etc/apk/repositories.d/customfeeds.list
 wget -q -O /etc/apk/keys/xp2p-apk.pem "$base/r2/xp2p-apk.pem"
 apk update
@@ -40,7 +43,7 @@ sleep 10
 running || die "server service was not started again"
 /etc/init.d/xp2p-server enabled || die "server service lost its enabled state"
 [ "$(pidof xray)" != "$old_pid" ] || die "xray was not restarted"
-ls /etc/xp2p/upgrade-archives/state-*.tar.gz >/dev/null || die "no state archive"
+[ "$(archives)" -gt "$old_archives" ] || die "no new state archive"
 
 step "remove"
 apk del xp2p

@@ -124,6 +124,12 @@ halt-owrt:
 	cd $(VAGRANT_IPK_BUILD_DIR) && vagrant halt
 	cd $(VAGRANT_OWRT_DIR) && vagrant halt
 
+up-owrt-apk:
+	cd $(VAGRANT_OWRT_DIR) && vagrant up openwrt-apk
+
+halt-owrt-apk:
+	cd $(VAGRANT_OWRT_DIR) && vagrant halt openwrt-apk
+
 build-ipk:
 	$(MAKE) test
 	$(MAKE) test-wsl

@@ -129,7 +129,7 @@ tar -czf "$$archive_path" -C "$$archive_stage" . || { rm -rf "$$archive_stage"; 
 rm -rf "$$archive_stage"
 echo "xp2p upgrade state archive: $$archive_path"
 # apk runs no prerm on upgrade; opkg stops the services there.
-if [ "$${PKG_UPGRADE:-0}" = "1" ] && command -v apk >/dev/null 2>&1; then
+if [ "$${PKG_UPGRADE:-0}" = "1" ] && ! command -v opkg >/dev/null 2>&1; then
 	for service_name in xp2p-client xp2p-server; do
 		if /etc/init.d/$$service_name running >/dev/null 2>&1; then
 			/etc/init.d/$$service_name stop >/dev/null 2>&1 || exit 1
@@ -180,7 +180,7 @@ fi
 
 action="$$1"
 # apk passes a version instead of an action and runs this on removal only.
-command -v apk >/dev/null 2>&1 && action=remove
+command -v opkg >/dev/null 2>&1 || action=remove
 
 case "$$action" in
 	remove|deconfigure)
@@ -216,7 +216,7 @@ fi
 
 action="$$1"
 # apk passes a version instead of an action and runs this on removal only.
-command -v apk >/dev/null 2>&1 && action=remove
+command -v opkg >/dev/null 2>&1 || action=remove
 
 case "$$action" in
 	remove)

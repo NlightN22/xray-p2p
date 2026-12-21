@@ -76,7 +76,7 @@ Each domain pipeline must have tests for canonical input, legacy input, mixed in
   1. Complete the schema compatibility audit and full opt-in Linux host gate.
   2. Run `python scripts/new_release.py prepare --version X.Y.Z`, review the generated release diff, then run `python scripts/new_release.py publish --version X.Y.Z` to create the local release commit and annotated tag.
   3. Push the release branch and tag, then require the automatic `ci` run to pass on the release commit.
-  4. Publish the complete versioned OpenWrt `.ipk` set to the `artifacts` branch.
+  4. Publish the complete versioned OpenWrt `.ipk` and `.apk` set to the `artifacts` branch.
   5. Run `build.yml`, `build-deb.yml`, and `build-msi.yml` for the exact release tag.
   6. Run `aggregate-release.yml` with the release notes after all artifacts succeed.
   7. Run `deploy-pages.yml` after aggregation to update the OpenWrt feed and, when needed, documentation.

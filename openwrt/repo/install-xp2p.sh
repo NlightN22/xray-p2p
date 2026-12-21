@@ -44,8 +44,14 @@ install_with_apk() {
     log "Installing repository signing key"
     mkdir -p /etc/apk/keys /etc/apk/repositories.d
     tmp_key="$(mktemp "/tmp/xp2p-key.XXXXXX")"
-    wget -q -O "$tmp_key" "${BASE_URL}/xp2p-apk.pem" ||
+    if ! wget -q -O "$tmp_key" "${BASE_URL}/xp2p-apk.pem"; then
+        rm -f "$tmp_key"
         fail "failed to download signing key from ${BASE_URL}/xp2p-apk.pem"
+    fi
+    if ! wget -q -O /dev/null "$repo_url"; then
+        rm -f "$tmp_key"
+        fail "no apk repository for this architecture: $repo_url"
+    fi
     mv "$tmp_key" /etc/apk/keys/xp2p-apk.pem
     chmod 0644 /etc/apk/keys/xp2p-apk.pem
 
@@ -60,7 +66,7 @@ install_with_apk() {
     log "xp2p installation completed successfully"
 }
 
-if command -v apk >/dev/null 2>&1; then
+if ! command -v opkg >/dev/null 2>&1 && command -v apk >/dev/null 2>&1; then
     install_with_apk
     exit 0
 fi

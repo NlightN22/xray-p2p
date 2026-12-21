@@ -323,7 +323,8 @@ run_for_target() {
   local target=$1
   local sdk_dir_override=$2
 
-  if [ $FORCE_BUILD -eq 0 ] && [ -n "$SOURCE_SIGNATURE" ]; then
+  # The ipk cache is keyed by target only, so apk releases never reuse it.
+  if [ $FORCE_BUILD -eq 0 ] && [ -n "$SOURCE_SIGNATURE" ] && [[ $RELEASE_VERSION =~ ^(19|2[0-4])\. ]]; then
     local cached_ipk_path=""
     cached_ipk_path=$(load_cached_ipk "$target" || true)
     if [ -n "$cached_ipk_path" ]; then
