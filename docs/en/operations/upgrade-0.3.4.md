@@ -38,6 +38,10 @@ For routers that run another policy router next to xp2p, the optional
 `client.policy_priority` installs owned `to <cidr> lookup <table>` rules that
 are removed when the service stops. See [TUN setup](tun-setup.md).
 
+## Windows TUN
+
+Windows sends bursts of multicast DNS into a new TUN interface. Xray used to saturate the CPU on them and stop answering its API, which made runtime apply fail with `context deadline exceeded`. The service now blocks outbound mDNS (UDP `224.0.0.251:5353`) on its own TUN interface only, and the filters disappear when the service stops. See [TUN setup](tun-setup.md#multicast-dns-on-the-tun-interface). IPv6 mDNS is not filtered; xp2p disables IPv6 on the TUN interface.
+
 ## Known issue
 
 Xray-core 26.11.9 can occasionally hang during start-up; see the
@@ -52,6 +56,6 @@ if xp2p reports `xray-core health check failed`.
   their cause is not established; the tests now attach service state when the
   Xray API does not become ready.
 - OpenWrt host suite: the TUN reconciliation, policy-rule and procd tests pass.
-- Windows host suite: 48 passed. `test_windows_server_redirect_routes_os` fails
-  intermittently on this host on a runtime apply deadline; it fails the same
-  way on 0.3.3.
+- Windows host suite: 48 passed. `test_windows_server_redirect_routes_os` failed
+  intermittently on a runtime apply deadline, also on 0.3.3, because of the mDNS
+  burst described above.

@@ -203,6 +203,9 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 		return nil
 	}
 
+	if opts.TunEnabled {
+		defer winnet.StartTunMDNSGuard(ctx, opts.TunName)()
+	}
 	runErr := runXrayWithConfig(
 		ctx,
 		xrayPath,

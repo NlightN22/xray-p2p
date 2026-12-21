@@ -10,6 +10,7 @@ import pytest
 from tests.host import cli_json
 
 from tests.host.win import env as _env
+from tests.host.win._wfp import wfp_filter_names
 from tests.host.win.flows import apply as apply_flow
 
 INSTALL_DIR = Path(r"C:\Program Files\xp2p")
@@ -621,6 +622,7 @@ def test_windows_server_redirect_routes_os(
             tun_index = _wait_for_interface_index(server_host, server_tun)
             _wait_for_tun_ipv4(server_host, server_tun, expected_cidr=DEFAULT_SERVER_TUN_ADDR)
         _wait_for_route_present(server_host, SERVER_REDIRECT_CIDR, tun_index)
+        assert len(wfp_filter_names(server_host, "xp2p mDNS guard")) == 2
 
         remove_result = xp2p_server_runner(
             "server",
