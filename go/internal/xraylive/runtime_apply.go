@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"time"
 
 	"github.com/NlightN22/xray-p2p/go/internal/apply"
 	"github.com/NlightN22/xray-p2p/go/internal/layout"
@@ -312,7 +313,7 @@ func runtimeVerificationFailed(ctx context.Context, opts Options, req apply.Requ
 }
 
 func DefaultRoutingApplierFactory(ctx context.Context, address string) (runtimeapply.RoutingApplier, func() error, error) {
-	client, err := xrayapi.Dial(ctx, address, xrayapi.DefaultTimeout)
+	client, err := dialAPI(ctx, address)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -320,11 +321,20 @@ func DefaultRoutingApplierFactory(ctx context.Context, address string) (runtimea
 }
 
 func DefaultInboundApplierFactory(ctx context.Context, address string) (runtimeapply.InboundApplier, func() error, error) {
-	client, err := xrayapi.Dial(ctx, address, xrayapi.DefaultTimeout)
+	client, err := dialAPI(ctx, address)
 	if err != nil {
 		return nil, nil, err
 	}
 	return xrayInboundApplier{client: client}, client.Close, nil
+}
+
+func dialAPI(ctx context.Context, address string) (*xrayapi.Client, error) {
+	started := time.Now()
+	client, err := xrayapi.Dial(ctx, address, xrayapi.DefaultTimeout)
+	if err != nil {
+		return nil, fmt.Errorf("connect xray API %s after %s: %w", address, time.Since(started).Round(time.Millisecond), err)
+	}
+	return client, nil
 }
 
 type xrayInboundApplier struct {
