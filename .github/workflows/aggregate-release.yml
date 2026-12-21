@@ -296,7 +296,7 @@ jobs:
           done
 
           # Keep OpenWrt .ipk assets in "latest" without renaming
-          for ipk in release/*.ipk; do
+          for ipk in $(printf '%s\n' release/*.ipk | sort -V); do
             base="$(basename "$ipk")"
             arch="$(printf '%s' "$base" | sed -nE 's/^.+_[0-9]+\.[0-9]+\.[0-9]+-[0-9]+_(.+)\.ipk$/\1/p')"
             if [ -z "$arch" ]; then
@@ -305,7 +305,7 @@ jobs:
             fi
             cp "$ipk" "latest/xp2p-latest-openwrt-${arch}.ipk"
           done
-          for apk in release/*.apk; do
+          for apk in $(printf '%s\n' release/*.apk | sort -V); do
             base="$(basename "$apk")"
             arch="$(printf '%s' "$base" | sed -nE 's/^xp2p_[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+_(.+)\.apk$/\1/p')"
             if [ -z "$arch" ]; then
