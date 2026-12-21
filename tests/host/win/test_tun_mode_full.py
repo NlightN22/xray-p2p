@@ -13,6 +13,7 @@ from tests.host.win import tun_full_deploy as tun_deploy
 from tests.host.win import tun_full_helpers as tun
 from tests.host.win import tun_full_internet as net
 from tests.host.win import tun_full_service as svc
+from tests.host.win._wfp import wfp_filter_names
 
 pytestmark = [pytest.mark.host, pytest.mark.win]
 
@@ -246,6 +247,7 @@ def test_windows_client_tun_mode_full_routes(
 
         tun_name = tun.client_tun_name(client_host)
         tun_name, tun_index = tun.wait_for_tun_adapter(client_host, tun_name)
+        assert len(wfp_filter_names(client_host, "xp2p mDNS guard")) == 2
         ok, debug = tun.poll_for_full_tunnel(
             client_host,
             tun_name,
