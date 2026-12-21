@@ -1,23 +1,27 @@
-# XP2P server XHTTP implementation handoff
+# XP2P release handoff
 
-Updated 2026-12-19. Chat Russian; repository artifacts English/LF. User authorized
-implementation, push, release and feed publication. Production inventory/router
-adaptation is handled downstream and was explicitly excluded from this work.
+Updated 2026-12-21. Chat Russian; repository artifacts English/LF. User authorized
+implementation, push, release and feed publication of 0.3.4. No real node was
+touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.3
-Release commit: 1c3c6b4150784d191c9698c5b8dd16c42b3b0671 (main and `latest`).
-It adds the managed `vless-xhttp-tls` server profile; see
-`docs/en/operations/upgrade-0.3.3.md`. 0.3.2 and earlier tags were not touched.
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.4
+Release commit: 39671d7a (main, tag v0.3.4 and `latest`). See
+`docs/en/operations/upgrade-0.3.4.md`. OpenWrt packages are on `artifacts`
+(f79907a2); the feed and docs are deployed. 0.3.3 and earlier tags were not
+touched.
 
-The full Linux gate ran once: 165 passed, 1 failed with a start-up timeout that
-passed when rerun; the user accepted this instead of a second full run. Later
-changes were covered by Go tests, the XHTTP host module (7 passed) and a
-simulated 0.3.2 to 0.3.3 canary on Debian VMs. No real node was touched.
+The full Debian suite ran once on the branch (165 passed, 4 intermittent
+failures that passed in isolation, cause not established). The user accepted
+targeted checks for later changes and dropped the real-node canary.
 
-Open: Xray 26.11.9 can hang during start-up (issue #1). A reproduced dump is in
-`.logs/tests/xray-startup-hang-goroutines.log`.
+Windows floods a new TUN adapter with mDNS; xp2p now blocks it with WFP filters
+on the TUN interface.
+
+Open: propose to Xray-core dropping multicast destinations in
+`proxy/tun/stack.go` (the user wants to review the issue text first). Xray
+26.11.9 can hang during start-up (issue #1).
 
 ## Implemented behavior
 
