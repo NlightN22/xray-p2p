@@ -10,7 +10,9 @@ the device architecture. See [Install](../getting-started/install.md).
 
 ## OpenWrt with opkg
 
-Releases up to 24.10 keep using the existing feed and `opkg upgrade xp2p`.
+Releases up to 24.10 keep using the existing feed and `opkg upgrade xp2p`. The
+upgrade from 0.3.5 to 0.3.6 with a running server and the removal were checked
+on OpenWrt 24.10.2 x86_64.
 
 ## Verification notes
 

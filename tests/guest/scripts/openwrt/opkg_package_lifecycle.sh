@@ -13,6 +13,11 @@ archives() { ls /etc/xp2p/upgrade-archives/state-*.tar.gz 2>/dev/null | wc -l; }
 step "install the previous release"
 opkg remove xp2p >/dev/null 2>&1 || true
 opkg install --force-downgrade "$previous"
+previous_version=$(basename "$previous" | cut -d_ -f2)
+opkg list-installed xp2p | grep -q "$previous_version" || die "previous release is not installed"
+xp2p --version
+[ -x /etc/xp2p/bin/xray ] || die "bundled xray is missing"
+[ -d /etc/xp2p/.state/live ] || die "state directories are missing"
 
 step "start the server service"
 # The package starts its services on install; configure them while stopped.
