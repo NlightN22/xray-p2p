@@ -56,6 +56,7 @@ if xp2p reports `xray-core health check failed`.
   their cause is not established; the tests now attach service state when the
   Xray API does not become ready.
 - OpenWrt host suite: the TUN reconciliation, policy-rule and procd tests pass.
-- Windows host suite: 48 passed. `test_windows_server_redirect_routes_os` failed
-  intermittently on a runtime apply deadline, also on 0.3.3, because of the mDNS
-  burst described above.
+- Windows host suite: 48 passed, run before the mDNS fix. After the fix the
+  previously intermittent server redirect test passed ten times, and the client
+  full-tunnel test passed.
+- The IPv4 mDNS filter was not exercised on 32-bit Windows.
