@@ -1,0 +1,21 @@
+# Upgrade to 0.3.6
+
+Version 0.3.6 adds APK packages for OpenWrt 25.12 and apk-based snapshots. No
+configuration changes are needed.
+
+## OpenWrt with apk
+
+Run the usual installer. It adds the signing key and the signed repository for
+the device architecture. See [Install](../getting-started/install.md).
+
+## OpenWrt with opkg
+
+Releases up to 24.10 keep using the existing feed and `opkg upgrade xp2p`.
+
+## Verification notes
+
+- The x86_64 APK package is tested on OpenWrt 25.12.7: installation, upgrade
+  with a running server and removal. Other APK architectures are built but not
+  run on a device.
+- On apk systems, upgrade and removal with the client service or the full tunnel
+  were not tested.
