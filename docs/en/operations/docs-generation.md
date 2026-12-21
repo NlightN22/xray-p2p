@@ -15,6 +15,7 @@ available from versioned GitHub Releases and local rollback backups.
 
 Packages are stored once in `pool/<arch>/`; the signed index of every release
 refers to them by a relative path, so adding a release does not copy binaries.
+Package files no longer have a URL under the release directory itself.
 
 Duplicating five package versions across all release URLs exceeds GitHub
 Pages' 1 GB site limit. The deployment checks the generated content size

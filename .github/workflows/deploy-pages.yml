@@ -194,6 +194,7 @@ jobs:
               --prefix "../../pool/$arch/" --output "$PWD/$index/Packages"
             usign -S -m "$index/Packages" -s keys/xp2p.sec -x "$index/Packages.sig"
             for dir in .pages/[0-9]*/"$arch"; do
+              [ -d "$dir" ] || continue
               cp "$index/Packages" "$index/Packages.gz" "$index/Packages.sig" "$dir/"
             done
           done
