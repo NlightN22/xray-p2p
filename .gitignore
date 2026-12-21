@@ -17,3 +17,4 @@ xray-p2p.sln
 /dotnet/xp2p-ui.tests/TestResults/
 /venv/
 /site/
+infra/vagrant/boxes/

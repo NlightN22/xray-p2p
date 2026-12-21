@@ -19,6 +19,13 @@ MACHINES = [
   { id: 'openwrt-c', hostname: 'openwrt-c', vb_name: 'openwrt-c', forwarded_port: 2223, private_ip: '10.62.20.13', tunnel_ip: '10.63.30.13', lan_suffix: 3 },
 ].freeze
 
+# apk-based release. Build its box with ../openwrt25/build-box.sh; it starts
+# only when named: vagrant up openwrt-apk
+APK_MACHINE = { id: 'openwrt-apk', hostname: 'openwrt-apk', vb_name: 'openwrt-apk', forwarded_port: 2224,
+                private_ip: '10.62.20.14', tunnel_ip: '10.63.30.14', lan_suffix: 4,
+                box: 'openwrt-25.12.7', autostart: false,
+                packages: File.join(PROJECT_ROOT, 'build', 'apk') }.freeze
+
 def define_clients(config, machines)
   machines.each do |machine|
     suffix = machine[:lan_suffix]
@@ -169,11 +176,13 @@ EOF
 end
 
 Vagrant.configure('2') do |config|
-  MACHINES.each do |machine|
-    config.vm.define machine[:id] do |vm|
-      vm.vm.box = BOX_NAME
-      vm.vm.box_url = BOX_PATH
-      vm.vm.hostname = machine[:hostname]
+  (MACHINES + [APK_MACHINE]).each do |machine|
+    config.vm.define machine[:id], autostart: machine.fetch(:autostart, true) do |vm|
+      vm.vm.box = machine.fetch(:box, BOX_NAME)
+      vm.vm.box_url = File.expand_path("../boxes/#{vm.vm.box}.box", __dir__)
+      vm.vm.guest = :linux if machine[:box]
+      vm.ssh.username = 'root' if machine[:box]
+      vm.vm.hostname = machine[:hostname] unless machine[:box]
 
       vm.ssh.insert_key = false
       vm.vm.boot_timeout = 200
@@ -195,9 +204,11 @@ Vagrant.configure('2') do |config|
         vb.gui = false
         vb.memory = 1024
         vb.cpus = 2
+        # OpenWrt 25.12 panics on the KVM hypercalls VirtualBox offers.
+        vb.customize ['modifyvm', :id, '--paravirtprovider', 'none'] if machine[:box]
       end
 
-      vm.vm.provision 'file', source: BUILD_OUTPUT, destination: '/tmp/build-openwrt'
+      vm.vm.provision 'file', source: machine.fetch(:packages, BUILD_OUTPUT), destination: '/tmp/build-openwrt'
       vm.vm.provision 'shell', path: ROUTER_PROVISION, args: [machine[:tunnel_ip], machine[:lan_suffix]], privileged: false
     end
   end

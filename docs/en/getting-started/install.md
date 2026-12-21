@@ -27,6 +27,15 @@ From a local IPK:
 opkg install /tmp/xp2p_<version>_<arch>.ipk
 ```
 
+### OpenWrt 25.12 and apk-based snapshots
+
+The same installer detects `apk`, adds the signing key and the repository for the
+device architecture, and installs the package. APK packages are published
+starting with 0.3.6.
+
+- Upgrade: `apk update && apk add --upgrade xp2p`.
+- Remove: `apk del xp2p` (stops and disables services; configuration stays).
+
 ## Linux (Debian/Ubuntu packages)
 
 - Grab the `.deb` for your arch from the Release (`xp2p_<version>_amd64.deb`, `xp2p_<version>_arm64.deb`, `xp2p_<version>_armhf.deb`, `xp2p_<version>_386.deb`).

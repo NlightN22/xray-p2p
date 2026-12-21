@@ -11,7 +11,7 @@ if [ -f "$MARKER" ]; then
   rm -f "$MARKER"
 fi
 
-opkg remove coreutils-nohup coreutils-timeout >/dev/null 2>&1 || true
+command -v opkg >/dev/null 2>&1 && opkg remove coreutils-nohup coreutils-timeout >/dev/null 2>&1 || true
 
 TUNNEL_IP=$1
 LAN_COUNT=$2
