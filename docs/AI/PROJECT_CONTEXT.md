@@ -18,6 +18,8 @@ targeted checks for later changes and dropped the real-node canary.
 
 Windows floods a new TUN adapter with mDNS; xp2p now blocks it with WFP filters
 on the TUN interface.
+Uncommitted after 0.3.4: the cause is a multicast loop through Xray itself, and
+the filters now block all UDP multicast (IPv4 and IPv6) for 0.3.5.
 
 Open: propose to Xray-core dropping multicast destinations in
 `proxy/tun/stack.go` (the user wants to review the issue text first). Xray

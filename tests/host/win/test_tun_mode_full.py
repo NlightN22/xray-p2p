@@ -247,7 +247,7 @@ def test_windows_client_tun_mode_full_routes(
 
         tun_name = tun.client_tun_name(client_host)
         tun_name, tun_index = tun.wait_for_tun_adapter(client_host, tun_name)
-        assert len(wfp_filter_names(client_host, "xp2p mDNS guard")) == 2
+        assert len(wfp_filter_names(client_host, "xp2p multicast guard")) == 4
         ok, debug = tun.poll_for_full_tunnel(
             client_host,
             tun_name,

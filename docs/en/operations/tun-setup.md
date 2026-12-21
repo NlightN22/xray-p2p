@@ -64,6 +64,6 @@ On Linux, `xp2p` configures TUN routing at runtime using `ip rule` and `ip route
 
 Place `wintun.dll` next to `xp2p.exe` and `xray.exe` (for MSI installs this is the `bin` directory). The TUN interface is created automatically when Xray starts.
 
-### Multicast DNS on the TUN interface
+### Multicast on the TUN interface
 
-Windows announces itself over multicast DNS (UDP `224.0.0.251:5353`) on every new interface, in bursts that can reach tens of thousands of packets per second on the TUN interface. Xray treats each packet as a new UDP flow, saturates the CPU, and stops answering its API. While the service runs, xp2p blocks outbound mDNS on the TUN interface only, with Windows Filtering Platform filters that work whether or not Windows Firewall is on. The filters need no configuration and are removed when the service stops. mDNS on other interfaces is unchanged.
+Windows sends multicast datagrams (mDNS, LLMNR, SSDP) on every new interface. Xray forwards each one through its own socket, Windows can route that datagram back into the TUN interface, and Xray forwards it again. The loop saturates the CPU until the Xray API stops answering. While the service runs, xp2p blocks outbound UDP multicast (`224.0.0.0/4` and `ff00::/8`) on the TUN interface only, with Windows Filtering Platform filters that work whether or not Windows Firewall is on. Multicast therefore is not carried through the tunnel, including by redirect rules for multicast CIDRs, and an application that sends multicast through the TUN interface gets a send error. The filters need no configuration and are removed when the service stops. Multicast on other interfaces is unchanged.

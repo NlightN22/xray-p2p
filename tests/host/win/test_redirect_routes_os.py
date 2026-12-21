@@ -622,7 +622,7 @@ def test_windows_server_redirect_routes_os(
             tun_index = _wait_for_interface_index(server_host, server_tun)
             _wait_for_tun_ipv4(server_host, server_tun, expected_cidr=DEFAULT_SERVER_TUN_ADDR)
         _wait_for_route_present(server_host, SERVER_REDIRECT_CIDR, tun_index)
-        assert len(wfp_filter_names(server_host, "xp2p mDNS guard")) == 2
+        assert len(wfp_filter_names(server_host, "xp2p multicast guard")) == 4
 
         remove_result = xp2p_server_runner(
             "server",

@@ -40,7 +40,7 @@ are removed when the service stops. See [TUN setup](tun-setup.md).
 
 ## Windows TUN
 
-Windows sends bursts of multicast DNS into a new TUN interface. Xray used to saturate the CPU on them and stop answering its API, which made runtime apply fail with `context deadline exceeded`. The service now blocks outbound mDNS (UDP `224.0.0.251:5353`) on its own TUN interface only, and the filters disappear when the service stops. See [TUN setup](tun-setup.md#multicast-dns-on-the-tun-interface). IPv6 mDNS is not filtered; xp2p disables IPv6 on the TUN interface.
+Xray could forward multicast DNS from the TUN interface back into it in a loop, saturate the CPU and stop answering its API, which made runtime apply fail with `context deadline exceeded`. The service now blocks outbound mDNS (UDP `224.0.0.251:5353`) on its own TUN interface only, and the filters disappear when the service stops. IPv6 mDNS and other multicast groups are not filtered in this release; 0.3.5 blocks all UDP multicast on the interface. See [TUN setup](tun-setup.md#multicast-on-the-tun-interface).
 
 ## Known issue
 
