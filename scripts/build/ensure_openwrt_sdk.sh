@@ -46,47 +46,51 @@ resolve_identifier() {
   identifier=$1
   ZST_SUFFIX=""
   XZ_SUFFIX=""
+  case "$OPENWRT_VERSION" in
+    25.*) ZST_GCC="14.3.0" ;;
+    *) ZST_GCC="13.3.0" ;;
+  esac
   case "$identifier" in
     linux-amd64)
       TARGET="x86"
       SUBTARGET="64"
       FEED_SEGMENT="x86/64"
-      ZST_SUFFIX="x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+      ZST_SUFFIX="x86-64_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
       XZ_SUFFIX="x86-64_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
       ;;
     linux-386)
       TARGET="x86"
       SUBTARGET="generic"
       FEED_SEGMENT="x86/generic"
-      ZST_SUFFIX="x86-generic_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+      ZST_SUFFIX="x86-generic_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
       XZ_SUFFIX="x86-generic_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
       ;;
     linux-arm64)
       TARGET="armsr"
       SUBTARGET="armv8"
       FEED_SEGMENT="armsr/armv8"
-      ZST_SUFFIX="armsr-armv8_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+      ZST_SUFFIX="armsr-armv8_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
       XZ_SUFFIX="armsr-armv8_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
       ;;
     linux-armhf)
       TARGET="armsr"
       SUBTARGET="armv7"
       FEED_SEGMENT="armsr/armv7"
-      ZST_SUFFIX="armsr-armv7_gcc-13.3.0_musl_eabi.Linux-x86_64.tar.zst"
+      ZST_SUFFIX="armsr-armv7_gcc-${ZST_GCC}_musl_eabi.Linux-x86_64.tar.zst"
       XZ_SUFFIX="armsr-armv7_gcc-12.3.0_musl_eabi.Linux-x86_64.tar.xz"
       ;;
     linux-mipsle-softfloat)
       TARGET="ramips"
       SUBTARGET="mt7621"
       FEED_SEGMENT="ramips/mt7621"
-      ZST_SUFFIX="ramips-mt7621_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+      ZST_SUFFIX="ramips-mt7621_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
       XZ_SUFFIX="ramips-mt7621_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
       ;;
     linux-mips64le)
       TARGET="malta"
       SUBTARGET="be"
       FEED_SEGMENT="malta/be"
-      ZST_SUFFIX="malta-be_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+      ZST_SUFFIX="malta-be_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
       XZ_SUFFIX="malta-be_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
       ;;
     *)

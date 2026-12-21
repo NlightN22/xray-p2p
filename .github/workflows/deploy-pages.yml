@@ -135,6 +135,7 @@ jobs:
           echo "Downloading .ipk assets from releases: ${tags[*]}" >&2
           for t in "${tags[@]}"; do
             gh release download "$t" -p "*.ipk" -D .tmp/release-ipks || true
+            gh release download "$t" -p "*.apk" -D .tmp/release-apks || true
           done
           shopt -s nullglob
           files=(.tmp/release-ipks/*.ipk)
@@ -202,6 +203,12 @@ jobs:
             echo "No .ipk files found under .pages/pool; refusing to sign empty feed." >&2
             exit 1
           fi
+
+      - name: Build and sign apk repositories
+        if: ${{ inputs.mode == 'feed-only' || inputs.mode == 'both' }}
+        env:
+          XP2P_APK_KEY: ${{ secrets.XP2P_APK_KEY }}
+        run: bash scripts/publish/apk_repository.sh .tmp/release-apks .pages
 
       - name: Generate feed index pages
         if: ${{ inputs.mode == 'feed-only' || inputs.mode == 'both' }}

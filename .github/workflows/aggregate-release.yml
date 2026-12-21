@@ -168,6 +168,10 @@ jobs:
           mkdir -p release
           find artifacts -type f -print0 | xargs -0 -I {} cp {} release/
           shopt -s nullglob
+          apks=(openwrt-artifacts/openwrt/staging/stable/*.apk)
+          if [ -e "${apks[0]}" ]; then
+            cp "${apks[@]}" release/
+          fi
           ipks=(openwrt-artifacts/openwrt/staging/stable/*.ipk)
           if [ ${#ipks[@]} -gt 0 ]; then
             cp "${ipks[@]}" release/

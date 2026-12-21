@@ -128,6 +128,14 @@ done
 tar -czf "$$archive_path" -C "$$archive_stage" . || { rm -rf "$$archive_stage"; exit 1; }
 rm -rf "$$archive_stage"
 echo "xp2p upgrade state archive: $$archive_path"
+# apk runs no prerm on upgrade; opkg stops the services there.
+if [ "$${PKG_UPGRADE:-0}" = "1" ] && command -v apk >/dev/null 2>&1; then
+	for service_name in xp2p-client xp2p-server; do
+		if /etc/init.d/$$service_name running >/dev/null 2>&1; then
+			/etc/init.d/$$service_name stop >/dev/null 2>&1 || exit 1
+		fi
+	done
+fi
 exit 0
 endef
 
@@ -170,7 +178,11 @@ if [ -n "$$IPKG_INSTROOT" ]; then
 	exit 0
 fi
 
-case "$$1" in
+action="$$1"
+# apk passes a version instead of an action and runs this on removal only.
+command -v apk >/dev/null 2>&1 && action=remove
+
+case "$$action" in
 	remove|deconfigure)
 		if command -v xp2p >/dev/null 2>&1; then
 			mode_output="$$(xp2p client mode 2>/dev/null || true)"
@@ -202,7 +214,11 @@ if [ -n "$$IPKG_INSTROOT" ]; then
 	exit 0
 fi
 
-case "$$1" in
+action="$$1"
+# apk passes a version instead of an action and runs this on removal only.
+command -v apk >/dev/null 2>&1 && action=remove
+
+case "$$action" in
 	remove)
 		/etc/init.d/xp2p-client disable >/dev/null 2>&1 || true
 		/etc/init.d/xp2p-server disable >/dev/null 2>&1 || true

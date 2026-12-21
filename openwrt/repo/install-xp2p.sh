@@ -24,11 +24,47 @@ ensure_command() {
 }
 
 ensure_command wget
-ensure_command opkg
 
 if [ "$(id -u)" != "0" ]; then
     fail "this script must be run as root"
 fi
+
+# OpenWrt 25.12 and apk-based snapshots: one repository per architecture.
+install_with_apk() {
+    arch=""
+    if [ -f /etc/openwrt_release ]; then
+        # shellcheck disable=SC1091
+        . /etc/openwrt_release
+        arch="${DISTRIB_ARCH:-}"
+    fi
+    [ -n "$arch" ] || fail "unable to determine device architecture"
+    repo_url="${BASE_URL}/apk/${arch}/packages.adb"
+    repo_file="/etc/apk/repositories.d/customfeeds.list"
+
+    log "Installing repository signing key"
+    mkdir -p /etc/apk/keys /etc/apk/repositories.d
+    tmp_key="$(mktemp "/tmp/xp2p-key.XXXXXX")"
+    wget -q -O "$tmp_key" "${BASE_URL}/xp2p-apk.pem" ||
+        fail "failed to download signing key from ${BASE_URL}/xp2p-apk.pem"
+    mv "$tmp_key" /etc/apk/keys/xp2p-apk.pem
+    chmod 0644 /etc/apk/keys/xp2p-apk.pem
+
+    log "Configuring repository at ${repo_url}"
+    touch "$repo_file"
+    grep -qxF "$repo_url" "$repo_file" || echo "$repo_url" >>"$repo_file"
+
+    log "Running apk update"
+    apk update || fail "apk update failed; verify network connectivity and repository $repo_url"
+    log "Installing xp2p package"
+    apk add --upgrade xp2p || fail "apk add xp2p failed"
+    log "xp2p installation completed successfully"
+}
+
+if command -v apk >/dev/null 2>&1; then
+    install_with_apk
+    exit 0
+fi
+ensure_command opkg
 
 # Detect OpenWrt release
 release=""

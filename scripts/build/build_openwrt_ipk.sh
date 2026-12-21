@@ -306,6 +306,19 @@ fi
 if [ $FORCE_BUILD -eq 0 ]; then
   SOURCE_SIGNATURE=$(compute_source_signature || true)
 fi
+# apk file names carry no architecture, so it is added for flat output folders.
+store_apk() {
+  local apk_path=$1
+  local arch name dest
+  arch=$(basename "$(dirname "$(dirname "$apk_path")")")
+  name=$(basename "$apk_path" .apk)
+  dest="${OUTPUT_DIR:-$REPO_ROOT/$RELEASE_VERSION}"
+  dest="${dest%/}"
+  mkdir -p "$dest"
+  cp "$apk_path" "$dest/xp2p_${name#xp2p-}_${arch}.apk"
+  echo "$(date -u '+%Y-%m-%dT%H:%M:%SZ') Stored under: $dest/xp2p_${name#xp2p-}_${arch}.apk"
+}
+
 run_for_target() {
   local target=$1
   local sdk_dir_override=$2
@@ -457,6 +470,13 @@ run_for_target() {
     make package/xp2p/compile V=sc
 
   echo "$(date -u '+%Y-%m-%dT%H:%M:%SZ') ==> [$target] Collecting artefact"
+  # OpenWrt 25.12 and later produce apk packages instead of ipk.
+  APK_PATH=$(find "$sdk_dir/bin/packages" -type f -name "xp2p-*.apk" -print | sort | tail -n1 || true)
+  if [ -n "$APK_PATH" ]; then
+    store_apk "$APK_PATH"
+    popd >/dev/null
+    return
+  fi
   IPK_PATH=$(find "$sdk_dir/bin/packages" -type f -name "xp2p_*.ipk" -print | sort | tail -n1 || true)
   if [ -z "$IPK_PATH" ]; then
     echo "ERROR: xp2p ipk not found in $sdk_dir/bin/packages" >&2
