@@ -181,16 +181,26 @@ jobs:
         if: ${{ inputs.mode == 'feed-only' || inputs.mode == 'both' }}
         run: |
           set -euo pipefail
-          dirs="$(find .pages -type f -name "*.ipk" -print0 | xargs -0 -n1 dirname | sort -u || true)"
-          if [ -z "$dirs" ]; then
-            echo "No .ipk files found under .pages; refusing to sign empty feed." >&2
+          found=0
+          for pool in .pages/pool/*/; do
+            pool="${pool%/}"
+            arch="${pool##*/}"
+            ls "$pool"/*.ipk >/dev/null 2>&1 || continue
+            found=1
+            # One index per architecture: it is the same for every release.
+            index=".tmp/openwrt-feed/index/$arch"
+            mkdir -p "$index"
+            bash scripts/build/make_openwrt_packages.sh --path "$pool" \
+              --prefix "../../pool/$arch/" --output "$PWD/$index/Packages"
+            usign -S -m "$index/Packages" -s keys/xp2p.sec -x "$index/Packages.sig"
+            for dir in .pages/[0-9]*/"$arch"; do
+              cp "$index/Packages" "$index/Packages.gz" "$index/Packages.sig" "$dir/"
+            done
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "No .ipk files found under .pages/pool; refusing to sign empty feed." >&2
             exit 1
           fi
-          while IFS= read -r dir; do
-            [ -n "$dir" ] || continue
-            bash scripts/build/make_openwrt_packages.sh --path "$dir"
-            usign -S -m "$dir/Packages" -s keys/xp2p.sec -x "$dir/Packages.sig"
-          done <<< "$dirs"
 
       - name: Generate feed index pages
         if: ${{ inputs.mode == 'feed-only' || inputs.mode == 'both' }}

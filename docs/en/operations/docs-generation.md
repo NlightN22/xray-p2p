@@ -13,6 +13,9 @@ feeds. It preserves the declared OpenWrt release URLs and retains only the
 current package for each supported architecture. Historical packages remain
 available from versioned GitHub Releases and local rollback backups.
 
+Packages are stored once in `pool/<arch>/`; the signed index of every release
+refers to them by a relative path, so adding a release does not copy binaries.
+
 Duplicating five package versions across all release URLs exceeds GitHub
 Pages' 1 GB site limit. The deployment checks the generated content size
 before upload, prunes unsupported architecture directories and waits for

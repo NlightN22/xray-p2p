@@ -118,6 +118,10 @@ def _read_manifest(path: Path) -> Manifest:
     )
 
 
+# Release indexes refer to it as ../../pool/<arch>/<file>.
+POOL_DIR = "pool"
+
+
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -240,10 +244,8 @@ def assemble_to_pages(*, manifest_path: Path, inputs_root: Path, pages_root: Pat
             parsed_by_basename[parsed.basename] = parsed
             input_paths.append(p)
 
-            for rel in in_set.releases:
-                dst_dir = pages_root / rel / parsed.arch
-                dst = dst_dir / parsed.basename
-                _copy_file_checked(p, dst)
+            # Every release serves the same binaries, so each one is stored once.
+            _copy_file_checked(p, pages_root / POOL_DIR / parsed.arch / parsed.basename)
 
     unique_inputs = sorted({str(p.resolve()) for p in input_paths})
     _write_lines(state_dir / "source-ipks.txt", unique_inputs)
@@ -251,7 +253,13 @@ def assemble_to_pages(*, manifest_path: Path, inputs_root: Path, pages_root: Pat
     removed_total = 0
     for rel in m.releases:
         for arch in m.arches:
-            removed_total += _apply_retention(pages_root / rel / arch, name_re, m.keep_last)
+            for copy in (pages_root / rel / arch).glob("*.ipk"):
+                copy.unlink()
+                removed_total += 1
+    for arch in m.arches:
+        pool = pages_root / POOL_DIR / arch
+        if pool.is_dir():
+            removed_total += _apply_retention(pool, name_re, m.keep_last)
 
     _write_lines(state_dir / "retention-removed.txt", [str(removed_total)])
 

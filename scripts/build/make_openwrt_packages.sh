@@ -5,6 +5,7 @@ set -euo pipefail
 
 PKG_DIR="."
 OUT_FILE="Packages"
+PREFIX=""
 
 # Parse arguments
 while [ "$#" -gt 0 ]; do
@@ -17,8 +18,12 @@ while [ "$#" -gt 0 ]; do
       OUT_FILE="$2"
       shift 2
       ;;
+    --prefix)
+      PREFIX="$2"
+      shift 2
+      ;;
     --help|-h)
-      echo "Usage: $0 [--path DIR] [--output FILE]"
+      echo "Usage: $0 [--path DIR] [--output FILE] [--prefix PATH]"
       exit 0
       ;;
     *)
@@ -45,7 +50,7 @@ for pkg in *.ipk; do
   sha256=$(sha256sum "$pkg" | awk '{print $1}')
 
   # Extract control file from .ipk (gzip'ed tar with control.tar.gz inside)
-  tar -xzOf "$pkg" ./control.tar.gz | tar -xzOf - ./control | awk -v f="$pkg" -v s="$size" -v h="$sha256" '
+  tar -xzOf "$pkg" ./control.tar.gz | tar -xzOf - ./control | awk -v f="$PREFIX$pkg" -v s="$size" -v h="$sha256" '
     BEGIN { injected = 0 }
     /^Description:/ && !injected {
       print "Filename: " f
