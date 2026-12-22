@@ -31,10 +31,7 @@ func SetCertificate(ctx context.Context, opts CertificateOptions) error {
 	if err := ensureConfigExists(state.configDir); err != nil {
 		return err
 	}
-	if err := provisionCertificateFiles(state); err != nil {
-		return err
-	}
-	if err := writeServerApplyRequest(); err != nil {
+	if err := applyCertificate(ctx, state); err != nil {
 		return err
 	}
 	logFields := []any{

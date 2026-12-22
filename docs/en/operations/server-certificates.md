@@ -81,13 +81,17 @@ The source files are not watched after the copy. Updating `/path/to/fullchain.pe
 
 ## Apply Timing
 
-`xp2p server cert set` writes the TLS files and creates a server apply request. The service/run apply flow compiles Desired inputs into Live artifacts and starts or restarts xray-core from Live artifacts as needed.
+On a running server `xp2p server cert set` replaces the tunnel's TLS inbound through the Xray API (`HandlerService` `RemoveInbound` and `AddInbound`) without restarting xray-core. Users and reverse channels are kept; current tunnel connections drop and reconnect. The command then performs a TLS handshake with the tunnel port and succeeds only if the new certificate is served. If the change cannot be applied or verified, the command fails, the previous certificate and inbound are restored, and `apply.error` is written when the running server had already been changed.
+
+On a stopped server the command only stages the files; the next service start or `xp2p run` uses them.
+
+Clients that pin the previous self-signed certificate cannot connect until they receive the new pin.
 
 The certificate is updated when one of these happens:
 
 - `xp2p server install` creates or copies TLS material during installation.
 - `xp2p server cert set` is run again.
-- The service/run apply flow processes the resulting apply request.
+- The next service start or `xp2p run` picks up files staged on a stopped server.
 
 There is no periodic certificate refresh loop in the current implementation. For CA-managed certificates such as Let's Encrypt, schedule a renewal hook that runs `xp2p server cert set` after the CA client writes the new files.
 

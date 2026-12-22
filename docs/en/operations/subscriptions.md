@@ -43,9 +43,9 @@ only its built-in roots unless the application enables the system certificate
 store. Links carry the certificate pin (`pcs`, `vcn`) only for a self-signed
 certificate, so use a publicly trusted certificate for third-party applications.
 
-The subscription port serves a certificate replaced by `xp2p server cert set`
-at once. The tunnel reloads certificate files on Xray-core's own schedule, within
-an hour; restart the server service to apply it immediately.
+A certificate replaced by `xp2p server cert set` is served at once by both the
+subscription port and the tunnel. Current tunnel connections drop and reconnect;
+see [Server Certificates](server-certificates.md#apply-timing).
 
 ## Ports
 
