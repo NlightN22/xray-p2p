@@ -29,6 +29,8 @@ type deployServer struct {
 	Communication server.CommunicationRequest
 	// SubscriptionPort holds the value requested on the command line.
 	SubscriptionPort string
+	// PinDiagPort keeps the control endpoint on the port given on the command line.
+	PinDiagPort bool
 }
 
 type runSignal struct {
@@ -167,11 +169,7 @@ func (s *deployServer) Run(ctx context.Context) error {
 				if err := s.applyMode(sig.installDir, sig.configDir, false); err != nil {
 					logging.Warn("xp2p server deploy: proxy mode setup failed", "err", err)
 				}
-				owner, err := server.StartBackground(ctx, server.Options{
-					Port:       s.Cfg.Server.Port,
-					InstallDir: s.Cfg.Server.InstallDir,
-					LiveDir:    sig.runConfigDir,
-				})
+				owner, err := server.StartBackground(ctx, s.diagnosticsOptions(sig.runConfigDir))
 				if err != nil {
 					logging.Warn("xp2p server deploy: diagnostics start failed", "err", err)
 				} else {
@@ -246,6 +244,17 @@ func (s *deployServer) Run(ctx context.Context) error {
 			defer connections.Delete(conn)
 			s.handleConn(handlerCtx, conn, results)
 		}()
+	}
+}
+
+// diagnosticsOptions serves the control endpoint where the runtime publishes it:
+// the port of a new installation is only known after the client's request.
+func (s *deployServer) diagnosticsOptions(liveDir string) server.Options {
+	return server.Options{
+		Port:          s.Cfg.Server.Port,
+		InstallDir:    s.Cfg.Server.InstallDir,
+		LiveDir:       liveDir,
+		FollowRuntime: !s.PinDiagPort,
 	}
 }
 

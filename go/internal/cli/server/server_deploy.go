@@ -63,6 +63,7 @@ func runServerDeploy(ctx context.Context, cfg config.Config, opts serverDeployOp
 		Timeout:          opts.Timeout,
 		Cfg:              cfg,
 		SubscriptionPort: opts.SubscriptionPort,
+		PinDiagPort:      strings.TrimSpace(opts.DiagPort) != "",
 		Communication: server.CommunicationRequest{
 			Port: clishared.FirstNonEmpty(opts.CommunicationPort, opts.DiagPort),
 			Path: opts.CommunicationPath,

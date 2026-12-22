@@ -118,8 +118,9 @@ func rollbackAdded(ctx context.Context, applier RoutingApplier, added []map[stri
 
 func rollbackRemoved(ctx context.Context, applier RoutingApplier, removed []map[string]any) error {
 	var result error
-	for i := len(removed) - 1; i >= 0; i-- {
-		if err := applier.AddRule(ctx, removed[i]); err != nil {
+	// Rules are appended, so the original order restores the original routing.
+	for _, rule := range removed {
+		if err := applier.AddRule(ctx, rule); err != nil {
 			result = errors.Join(result, err)
 		}
 	}

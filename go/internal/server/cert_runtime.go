@@ -37,6 +37,10 @@ func applyCertificate(ctx context.Context, state certificateState) error {
 		if err != nil {
 			return err
 		}
+		lkgDir, err := config.LkgRoleDir(apply.RoleServer)
+		if err != nil {
+			return err
+		}
 		if !running || state.certSource == CertificateSourceWinStore {
 			if err := provisionCertificateFiles(state); err != nil {
 				return err
@@ -67,6 +71,7 @@ func applyCertificate(ctx context.Context, state certificateState) error {
 			ErrorPath:   config.ApplyErrorPath(),
 			AuditPath:   config.AuditLogPath(),
 			LiveDir:     liveDir,
+			LkgDir:      lkgDir,
 		}, xraylive.CertificateReload{
 			CertificateFile: state.certDest,
 			Artifacts:       artifacts,

@@ -206,6 +206,7 @@ func classifyRoutingRules(currentRules, candidateRules []map[string]any) (Diff, 
 	currentTags := ruleTags(currentRules)
 	candidateTags := ruleTags(candidateRules)
 	diff := Diff{Kind: DiffRoutingOnly, CandidateRuleTags: candidateTags}
+	changed := false
 	for _, tag := range currentTags {
 		current := currentByTag[tag]
 		candidate, exists := candidateByTag[tag]
@@ -217,9 +218,22 @@ func classifyRoutingRules(currentRules, candidateRules []map[string]any) (Diff, 
 			})
 			continue
 		}
-		if !reflect.DeepEqual(current, candidate) {
+		if reflect.DeepEqual(current, candidate) {
+			continue
+		}
+		if !markerReassigned(current, candidate) {
 			return unsupported("tagged routing rule changed in place"), nil
 		}
+		changed = true
+	}
+	if changed {
+		// RoutingService cannot replace a rule in position, so everything from
+		// the first difference is removed and appended again.
+		rewrite, ok := routingSuffixRewriteDiff(currentTags, candidateTags, currentByTag, candidateByTag)
+		if !ok {
+			return unsupported("diagnostics marker reassignment requires service-layer apply"), nil
+		}
+		return rewrite, nil
 	}
 	for _, tag := range candidateTags {
 		candidate := candidateByTag[tag]
@@ -238,6 +252,9 @@ func classifyRoutingRules(currentRules, candidateRules []map[string]any) (Diff, 
 		diff.Kind = DiffNoop
 	}
 	if diff.Kind == DiffRoutingOnly && !canAppendRoutingDiffReachOrder(currentTags, diff.RemovedRuleTag, diff.AddedRules, candidateTags) {
+		if tagSetsEqual(currentTags, candidateTags) {
+			return unsupported("routing rule order change requires service-layer apply"), nil
+		}
 		rewrite, ok := routingSuffixRewriteDiff(currentTags, candidateTags, currentByTag, candidateByTag)
 		if !ok {
 			return unsupported("routing rule order change requires service-layer apply"), nil
@@ -472,11 +489,9 @@ func canAppendRoutingDiffReachOrder(currentTags []string, removedTags []string, 
 }
 
 func routingSuffixRewriteDiff(currentTags, candidateTags []string, currentByTag, candidateByTag map[string]map[string]any) (Diff, bool) {
-	if tagSetsEqual(currentTags, candidateTags) {
-		return Diff{}, false
-	}
 	prefix := 0
-	for prefix < len(currentTags) && prefix < len(candidateTags) && currentTags[prefix] == candidateTags[prefix] {
+	for prefix < len(currentTags) && prefix < len(candidateTags) && currentTags[prefix] == candidateTags[prefix] &&
+		reflect.DeepEqual(currentByTag[currentTags[prefix]], candidateByTag[candidateTags[prefix]]) {
 		prefix++
 	}
 	diff := Diff{Kind: DiffRoutingOnly, CandidateRuleTags: candidateTags}
