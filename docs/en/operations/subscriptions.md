@@ -23,7 +23,11 @@ xp2p server subscription revoke <user>
 ```
 
 `rotate` replaces the previous address. A revoked address, a disabled or removed
-user and an unknown address all answer `404`. Treat the address as a password:
+user and an unknown address all answer `404`. Revocation, disabling and removal
+take effect when the running server applies the change, which takes a few
+seconds; until then the previous address still answers. Enabling a disabled user
+again restores the same address: use `rotate` or `revoke` to end it for good.
+Treat the address as a password:
 whoever has it can connect as that user.
 
 ## Certificate
@@ -34,7 +38,8 @@ refuse to load the subscription.
 
 ## Ports
 
-New installations draw a free random port in 20000-49999. Installations upgraded
+New installations draw a free random port in 20000-49999 and listen on it: this
+is a second public port besides the tunnel. Installations upgraded
 from earlier releases open no new port until you enable it:
 
 ```console

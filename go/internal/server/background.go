@@ -86,8 +86,9 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 	if err != nil {
 		return nil, err
 	}
+	runtimePath := filepath.Join(liveDir, layout.RuntimeMetaFileName)
 	loadRuntime := func() (controlplane.Runtime, error) {
-		return controlplane.LoadRuntimeFile(filepath.Join(liveDir, layout.RuntimeMetaFileName))
+		return controlplane.LoadRuntimeFile(runtimePath)
 	}
 	var ln net.Listener
 	var closers []io.Closer
@@ -119,7 +120,7 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 	}), acceptedPrefixes(loadRuntime)))
 	srv := xnethttp.NewServer(handler, xnethttp.ServerOptions{})
 	if opts.ServeSubscription {
-		closers = append(closers, ownedCloser{startSubscriptionServer(ctx, loadRuntime, certPath, keyPath, opts.ResourceLogInterval)})
+		closers = append(closers, ownedCloser{startSubscriptionServer(ctx, cachedRuntime(runtimePath, loadRuntime), certPath, keyPath, opts.ResourceLogInterval)})
 	}
 	owner := startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS control server", opts.ResourceLogInterval, closers...)
 	unregister := runtimeprobe.Register("control-server", func() map[string]int64 {

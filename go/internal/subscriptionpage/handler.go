@@ -20,6 +20,9 @@ import (
 // PathPrefix precedes the secret token in a subscription URL.
 const PathPrefix = "/s/"
 
+// tokenLength is the size of the tokens identity.NewSubscriptionToken returns.
+const tokenLength = 32
+
 // Loader returns the Live subscription view; nil means disabled.
 type Loader func() (*controlplane.SubscriptionAccess, error)
 
@@ -37,7 +40,8 @@ func NewHandler(load Loader) http.Handler {
 			return
 		}
 		token, ok := strings.CutPrefix(r.URL.Path, PathPrefix)
-		if !ok || token == "" || strings.Contains(token, "/") {
+		// Malformed requests are refused before the runtime is read.
+		if !ok || !validToken(token) {
 			http.NotFound(w, r)
 			return
 		}
@@ -77,6 +81,20 @@ func NewHandler(load Loader) http.Handler {
 		header.Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(page.Bytes())
 	})
+}
+
+func validToken(token string) bool {
+	if len(token) != tokenLength {
+		return false
+	}
+	for _, char := range []byte(token) {
+		switch {
+		case char >= 'a' && char <= 'z', char >= 'A' && char <= 'Z', char >= '0' && char <= '9', char == '-', char == '_':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func findUser(users []controlplane.SubscriptionUser, token string) (controlplane.SubscriptionUser, bool) {

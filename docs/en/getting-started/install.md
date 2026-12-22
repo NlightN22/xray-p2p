@@ -101,6 +101,13 @@ xp2p server service start
 xp2p client reverse list
 ```
 
+A new server installation also opens a second public TCP port for [user
+subscriptions](../operations/subscriptions.md), a random one recorded as
+`server.subscription_port` in `xp2p-server.toml`. Allow it in the firewall if you
+hand out subscription addresses, together with the [communication
+port](../operations/communication-port.md). Otherwise keep it closed, or stop
+listening with `xp2p server subscription disable`.
+
 Advanced options:
 
 - Custom service port: add `--port <port>` to `xp2p server install` and use the generated link on the client.

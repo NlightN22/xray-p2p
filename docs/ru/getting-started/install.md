@@ -101,6 +101,13 @@ xp2p server service start
 xp2p client reverse list
 ```
 
+Новая установка сервера открывает и второй публичный TCP-порт для [подписок
+пользователей](../operations/subscriptions.md): случайный, записанный в
+`server.subscription_port` файла `xp2p-server.toml`. Если вы выдаёте адреса
+подписок, разрешите его в брандмауэре вместе с [коммуникационным
+портом](../operations/communication-port.md). Иначе оставьте его закрытым или
+отключите прослушивание командой `xp2p server subscription disable`.
+
 Advanced options:
 
 - Custom service port: добавьте `--port <port>` в `xp2p server install` и используйте сгенерированную ссылку на клиенте.

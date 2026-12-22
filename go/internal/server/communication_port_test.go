@@ -25,14 +25,33 @@ func occupyPort(t *testing.T) (net.Listener, int) {
 	return ln, ln.Addr().(*net.TCPAddr).Port
 }
 
+// unusedPort returns a port free over both TCP and UDP; a port the system
+// hands out for TCP can still be bound over UDP on Windows.
+func unusedPort(t *testing.T) int {
+	t.Helper()
+	for range 100 {
+		ln, port := occupyPort(t)
+		udp, err := net.ListenPacket("udp", ":"+strconv.Itoa(port))
+		_ = ln.Close()
+		if err == nil {
+			_ = udp.Close()
+			return port
+		}
+	}
+	t.Fatal("no port is free over both TCP and UDP")
+	return 0
+}
+
 func TestCommunicationPortSkipsBoundAndReservedPorts(t *testing.T) {
 	busy, busyPort := occupyPort(t)
 	defer busy.Close()
-	spare, freePort := occupyPort(t)
-	_ = spare.Close()
+	freePort := unusedPort(t)
 
 	proposals := []int{busyPort, freePort}
 	got, err := pickCommunicationPort(func(...int) (int, error) {
+		if len(proposals) == 0 {
+			return 0, errors.New("the free port was not accepted")
+		}
 		next := proposals[0]
 		proposals = proposals[1:]
 		return next, nil

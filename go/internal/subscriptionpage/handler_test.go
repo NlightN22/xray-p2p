@@ -10,10 +10,13 @@ import (
 	"testing"
 
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
+	"github.com/NlightN22/xray-p2p/go/internal/identity"
 )
 
+const goodToken = "good-token-0123456789-abcdefghij"
+
 func testAccess() *controlplane.SubscriptionAccess {
-	sum := sha256.Sum256([]byte("good-token"))
+	sum := sha256.Sum256([]byte(goodToken))
 	return &controlplane.SubscriptionAccess{Host: "vpn.example.com", Port: 31944, Users: []controlplane.SubscriptionUser{{
 		TokenSHA256: hex.EncodeToString(sum[:]), UserLabel: "anna",
 		Link: "vless://full", PlainLink: "vless://plain",
@@ -37,7 +40,7 @@ func TestHandlerServesLinksToClients(t *testing.T) {
 		"Go-http-client/2.0": "vless://plain\n",
 		"":                   "vless://full\n",
 	} {
-		got := request(testAccess(), http.MethodGet, "/s/good-token", map[string]string{"User-Agent": agent})
+		got := request(testAccess(), http.MethodGet, "/s/"+goodToken, map[string]string{"User-Agent": agent})
 		data, err := base64.StdEncoding.DecodeString(got.Body.String())
 		if got.Code != http.StatusOK || err != nil || string(data) != want {
 			t.Errorf("%q: status %d, body %q, err %v", agent, got.Code, data, err)
@@ -47,9 +50,9 @@ func TestHandlerServesLinksToClients(t *testing.T) {
 
 func TestHandlerServesPageToBrowsers(t *testing.T) {
 	browser := map[string]string{"User-Agent": "Mozilla/5.0", "Accept": "text/html", "Accept-Language": "ru-RU,ru;q=0.9"}
-	got := request(testAccess(), http.MethodGet, "/s/good-token", browser)
+	got := request(testAccess(), http.MethodGet, "/s/"+goodToken, browser)
 	body := got.Body.String()
-	for _, want := range []string{"anna", "Подключение", "Подписка", "vless://full", "https://vpn.example.com:31944/s/good-token", "<svg"} {
+	for _, want := range []string{"anna", "Подключение", "Подписка", "vless://full", "https://vpn.example.com:31944/s/" + goodToken, "<svg"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page misses %q", want)
 		}
@@ -58,7 +61,7 @@ func TestHandlerServesPageToBrowsers(t *testing.T) {
 		t.Error("connection must precede the subscription")
 	}
 	browser["Accept-Language"] = "de"
-	if body := request(testAccess(), http.MethodGet, "/s/good-token", browser).Body.String(); !strings.Contains(body, "Subscription") {
+	if body := request(testAccess(), http.MethodGet, "/s/"+goodToken, browser).Body.String(); !strings.Contains(body, "Subscription") {
 		t.Error("English is the fallback language")
 	}
 }
@@ -67,16 +70,40 @@ func TestHandlerHidesEverythingElse(t *testing.T) {
 	disabled := testAccess()
 	disabled.Users = nil
 	for name, got := range map[string]*httptest.ResponseRecorder{
-		"unknown token":    request(testAccess(), http.MethodGet, "/s/other", nil),
+		"unknown token":    request(testAccess(), http.MethodGet, "/s/"+strings.Repeat("a", 32), nil),
 		"no token":         request(testAccess(), http.MethodGet, "/s/", nil),
 		"root":             request(testAccess(), http.MethodGet, "/", nil),
-		"extra segment":    request(testAccess(), http.MethodGet, "/s/good-token/x", nil),
-		"post":             request(testAccess(), http.MethodPost, "/s/good-token", nil),
-		"inactive user":    request(disabled, http.MethodGet, "/s/good-token", nil),
-		"feature disabled": request(nil, http.MethodGet, "/s/good-token", nil),
+		"extra segment":    request(testAccess(), http.MethodGet, "/s/"+goodToken+"/x", nil),
+		"post":             request(testAccess(), http.MethodPost, "/s/"+goodToken, nil),
+		"inactive user":    request(disabled, http.MethodGet, "/s/"+goodToken, nil),
+		"feature disabled": request(nil, http.MethodGet, "/s/"+goodToken, nil),
 	} {
 		if got.Code != http.StatusNotFound || got.Body.String() != "404 page not found\n" {
 			t.Errorf("%s: %d %q", name, got.Code, got.Body.String())
 		}
+	}
+}
+
+func TestHandlerRefusesMalformedTokensWithoutReadingTheRuntime(t *testing.T) {
+	loads := 0
+	handler := NewHandler(func() (*controlplane.SubscriptionAccess, error) {
+		loads++
+		return testAccess(), nil
+	})
+	for _, token := range []string{
+		"short", goodToken + "a", goodToken[:31], goodToken[:31] + ".", goodToken[:31] + "%20", goodToken[:30] + "%C3%A9",
+	} {
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, PathPrefix+token, nil))
+		if recorder.Code != http.StatusNotFound {
+			t.Errorf("%q: status %d", token, recorder.Code)
+		}
+	}
+	if loads != 0 {
+		t.Fatalf("runtime read %d times", loads)
+	}
+	issued, err := identity.NewSubscriptionToken()
+	if err != nil || !validToken(issued) {
+		t.Fatalf("issued tokens must be accepted: %v", err)
 	}
 }
