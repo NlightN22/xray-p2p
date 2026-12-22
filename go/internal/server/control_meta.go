@@ -71,6 +71,10 @@ func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPat
 		}
 		runtime.Previous = &controlplane.Endpoint{Scheme: "https", Host: host, Port: parsePortOrDefault(raw, communication.Port), Path: path}
 	}
+	runtime.Subscriptions, err = buildSubscriptionAccess(cfg, activeServerUsers(desired.Users), desired.Subscriptions, certPath, keyPath)
+	if err != nil {
+		return controlplane.Runtime{}, err
+	}
 	generation, err := LoadHAGeneration(statePath)
 	if err != nil {
 		return controlplane.Runtime{}, err

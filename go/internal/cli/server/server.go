@@ -101,6 +101,7 @@ type serverInstallCommandOptions struct {
 
 	CommunicationPort string
 	CommunicationPath string
+	SubscriptionPort  string
 }
 
 type serverRemoveCommandOptions struct {
@@ -136,6 +137,13 @@ func runServerInstall(ctx context.Context, cfg config.Config, opts serverInstall
 		logging.Error("xp2p server install: communication settings rejected", "err", err)
 		return 1
 	}
+	planCfg := cfg.Server
+	planCfg.TrojanPort = installOpts.Port
+	subscriptionPort, err := server.PlanSubscriptionPort(planCfg, opts.SubscriptionPort, communication, installed)
+	if err != nil {
+		logging.Error("xp2p server install: subscription settings rejected", "err", err)
+		return 1
+	}
 	if err := serverInstallFunc(ctx, installOpts); err != nil {
 		logging.Error("xp2p server install failed", "err", err)
 		return 1
@@ -155,6 +163,11 @@ func runServerInstall(ctx context.Context, cfg config.Config, opts serverInstall
 
 	if err := saveInstallCommunication(cfg.Server, installOpts.Port, communication, installed); err != nil {
 		logging.Error("xp2p server install: communication settings failed", "err", err)
+		return 1
+	}
+
+	if err := saveInstallSubscription(cfg.Server, subscriptionPort); err != nil {
+		logging.Error("xp2p server install: subscription settings failed", "err", err)
 		return 1
 	}
 

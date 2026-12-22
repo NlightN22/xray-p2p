@@ -66,24 +66,26 @@ type LoggingConfig struct {
 type ServerConfig struct {
 	Port string `koanf:"port"`
 	// CommunicationPath prefixes control URLs; the previous values are served until retired.
-	CommunicationPath         string                 `koanf:"communication_path"`
-	PreviousCommunicationPort string                 `koanf:"previous_communication_port"`
-	PreviousCommunicationPath string                 `koanf:"previous_communication_path"`
-	TrojanPort                string                 `koanf:"trojan_port"`
-	Profile                   string                 `koanf:"profile"`
-	XHTTP                     ServerXHTTPConfig      `koanf:"xhttp"`
-	InstallDir                string                 `koanf:"install_dir"`
-	ConfigDir                 string                 `koanf:"config_dir"`
-	Mode                      string                 `koanf:"mode"`
-	CertificateStore          string                 `koanf:"cert_store"`
-	CertificateFile           string                 `koanf:"certificate"`
-	KeyFile                   string                 `koanf:"key"`
-	Host                      string                 `koanf:"host"`
-	TunEnabled                bool                   `koanf:"tun_enabled"`
-	TunName                   string                 `koanf:"tun_name"`
-	TunMTU                    int                    `koanf:"tun_mtu"`
-	TunAddr                   string                 `koanf:"tun_addr"`
-	IdentityProvider          IdentityProviderConfig `koanf:"identity_provider"`
+	CommunicationPath         string `koanf:"communication_path"`
+	PreviousCommunicationPort string `koanf:"previous_communication_port"`
+	PreviousCommunicationPath string `koanf:"previous_communication_path"`
+	// SubscriptionPort serves per-user subscription URLs; empty disables them.
+	SubscriptionPort string                 `koanf:"subscription_port"`
+	TrojanPort       string                 `koanf:"trojan_port"`
+	Profile          string                 `koanf:"profile"`
+	XHTTP            ServerXHTTPConfig      `koanf:"xhttp"`
+	InstallDir       string                 `koanf:"install_dir"`
+	ConfigDir        string                 `koanf:"config_dir"`
+	Mode             string                 `koanf:"mode"`
+	CertificateStore string                 `koanf:"cert_store"`
+	CertificateFile  string                 `koanf:"certificate"`
+	KeyFile          string                 `koanf:"key"`
+	Host             string                 `koanf:"host"`
+	TunEnabled       bool                   `koanf:"tun_enabled"`
+	TunName          string                 `koanf:"tun_name"`
+	TunMTU           int                    `koanf:"tun_mtu"`
+	TunAddr          string                 `koanf:"tun_addr"`
+	IdentityProvider IdentityProviderConfig `koanf:"identity_provider"`
 }
 
 // IdentityProviderConfig holds optional server directory provider settings.

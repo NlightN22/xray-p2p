@@ -98,11 +98,12 @@ func parseVLESS(u *url.URL) (Link, error) {
 	query := u.Query()
 	endpoint, _ := DefaultProfile(ProfileVLESSTLSVision)
 	if query.Get("type") == "xhttp" {
-		if query.Get("extra") != "" || query.Get("extraData") != "" {
-			return Link{}, fmt.Errorf("XHTTP link extra settings are unsupported")
+		maxConnections, err := maxConnectionsFromExtra(query)
+		if err != nil {
+			return Link{}, err
 		}
 		endpoint = Endpoint{Profile: ProfileVLESSXHTTPTLS, Protocol: "vless", Transport: "xhttp", Security: "tls",
-			XHTTP: &XHTTPConfig{Host: query.Get("host"), Path: first(query.Get("path"), "/"), Mode: first(query.Get("mode"), "auto")}, Metadata: map[string]string{}}
+			XHTTP: &XHTTPConfig{Host: query.Get("host"), Path: first(query.Get("path"), "/"), Mode: first(query.Get("mode"), "auto"), MaxConnections: maxConnections}, Metadata: map[string]string{}}
 	}
 	endpoint.Host, endpoint.Port = host, port
 	endpoint.Transport = first(query.Get("type"), endpoint.Transport)
@@ -124,6 +125,8 @@ func parseVLESS(u *url.URL) (Link, error) {
 		delete(unknownParams, "host")
 		delete(unknownParams, "path")
 		delete(unknownParams, "mode")
+		delete(unknownParams, "extra")
+		delete(unknownParams, "extraData")
 	}
 	return Link{Endpoint: endpoint, User: User{UserLabel: labelFromURL(u), Credential: credential}, Unknown: unknownParams}, nil
 }

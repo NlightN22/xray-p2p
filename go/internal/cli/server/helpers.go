@@ -16,7 +16,7 @@ func startDiagnostics(ctx context.Context, port, installDir string, pinned bool)
 		logging.Warn("xp2p diagnostics: failed to resolve live config", "port", port, "err", err)
 		return nil
 	}
-	owner, err := server.StartBackground(ctx, server.Options{Port: port, InstallDir: installDir, LiveDir: liveDir, FollowRuntime: !pinned})
+	owner, err := server.StartBackground(ctx, server.Options{Port: port, InstallDir: installDir, LiveDir: liveDir, FollowRuntime: !pinned, ServeSubscription: true})
 	if err != nil {
 		logging.Warn("xp2p diagnostics: failed to start ping responders", "port", port, "err", err)
 		return nil

@@ -19,6 +19,7 @@ func reservedCommunicationPorts(cfg config.ServerConfig) []int {
 	client := xrayconfig.DefaultClientConfig().Inbounds
 	server := xrayconfig.DefaultServerConfig().Inbounds
 	return []int{
+		parsePortOrDefault(cfg.SubscriptionPort, 0),
 		DefaultTrojanPort,
 		parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort),
 		tunnel.DefaultCommunicationPort,

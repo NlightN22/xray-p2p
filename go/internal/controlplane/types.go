@@ -30,6 +30,25 @@ type Runtime struct {
 	AuthUsers     []AuthUser     `json:"auth_users,omitempty"`
 	RotationUsers []RotationUser `json:"rotation_users,omitempty"`
 	TLS           TLSMetadata    `json:"tls,omitempty"`
+	// Subscriptions is served on its own port to third-party clients.
+	Subscriptions *SubscriptionAccess `json:"subscriptions,omitempty"`
+}
+
+// SubscriptionAccess lists the users who have a subscription URL.
+type SubscriptionAccess struct {
+	Host  string             `json:"host"`
+	Port  int                `json:"port"`
+	Users []SubscriptionUser `json:"users,omitempty"`
+}
+
+// SubscriptionUser holds the token digest and the links of one active user.
+type SubscriptionUser struct {
+	TokenSHA256 string `json:"token_sha256"`
+	UserLabel   string `json:"user_label"`
+	// Link is for third-party clients; PlainLink omits settings that
+	// earlier xp2p releases cannot parse.
+	Link      string `json:"link"`
+	PlainLink string `json:"plain_link"`
 }
 
 // RotationUser is control-plane-only state. It never contributes a tunnel credential.

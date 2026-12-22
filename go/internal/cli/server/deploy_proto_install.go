@@ -135,6 +135,7 @@ func (s *deployServer) proceedInstall(ctx context.Context, conn net.Conn, rw *bu
 	serverCfg := s.Cfg.Server
 	serverCfg.TrojanPort = port
 	var planned server.CommunicationRequest
+	var subscriptionPort int
 	if !installed {
 		planned, err = server.PlanCommunication(serverCfg, server.CommunicationRequest{
 			Port: clishared.FirstNonEmpty(man.CommunicationPort, s.Communication.Port),
@@ -142,6 +143,13 @@ func (s *deployServer) proceedInstall(ctx context.Context, conn net.Conn, rw *bu
 		}, false)
 		if err != nil {
 			logging.Error("xp2p server deploy: communication settings rejected", "err", err)
+			_ = writeLine(rw, "ERR "+err.Error())
+			notifyFailure(results)
+			return
+		}
+		subscriptionPort, err = server.PlanSubscriptionPort(serverCfg, s.SubscriptionPort, planned, false)
+		if err != nil {
+			logging.Error("xp2p server deploy: subscription settings rejected", "err", err)
 			_ = writeLine(rw, "ERR "+err.Error())
 			notifyFailure(results)
 			return
@@ -214,6 +222,11 @@ installDone:
 			_ = apply.WriteRequest(config.ApplyRequestPath(), req, config.AuditLogPath())
 		}
 		if communication, err = server.InitCommunication(serverCfg, planned); err != nil {
+			_ = writeLine(rw, "ERR "+err.Error())
+			notifyFailure(results)
+			return
+		}
+		if err := saveInstallSubscription(serverCfg, subscriptionPort); err != nil {
 			_ = writeLine(rw, "ERR "+err.Error())
 			notifyFailure(results)
 			return

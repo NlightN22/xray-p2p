@@ -66,6 +66,11 @@ var humanBaselineDigests = map[string]string{
 	"xp2p server service stop":         "10474aee22e2f48dd3e3d48930a026e6bc6815e1b1db3643ba532b2e92746ad6",
 	"xp2p server remove":               "ce07c3626f45c83d5dd2d13bc8114e44e53f867a3f59497225a70ef8622cbd6c",
 	"xp2p server state":                "b2e7c87279be9e14bc51bc92c9e0c1da88a52a94f521f2c4c20785a123b7e5fb",
+	"xp2p server subscription disable": "be57f8f98d6b54bf0a2d0de49be71f2a2064ed4e3bfc006e9f4c393601d830e4",
+	"xp2p server subscription enable":  "8597222b58de25fa1319c9cb16a3b691f80d9db5a27b3e034f5da0ee14df1415",
+	"xp2p server subscription revoke":  "7d3d2ec68daa665a0629bc10b4b0cf3031eb2eef0fd1262a5da7f046610765eb",
+	"xp2p server subscription rotate":  "ab117d5cd39670fa5c1663d4b3b53663eb1c37b2b5a71bf8104fc7bcbd014134",
+	"xp2p server subscription show":    "9dbca99d432622a9d1fe158b182e8251c83972d8b4a3724b973a45575974cc45",
 	"xp2p server user list":            "51f3634070f71ed6db5ea5fe040b96606089055a89778f4fb12a031548e3a156",
 }
 
@@ -105,6 +110,8 @@ func assertHumanBaseline(t *testing.T, path, stdout, stderr string) {
 	}
 }
 
+var subscriptionTokenPattern = regexp.MustCompile(`/s/[A-Za-z0-9_-]{32}`)
+
 func normalizeHumanOutput(value string) string {
 	for _, root := range []string{os.Getenv("XP2P_LOG_ROOT"), os.Getenv("XP2P_CONFIG_ROOT")} {
 		if root != "" {
@@ -113,6 +120,7 @@ func normalizeHumanOutput(value string) string {
 		}
 	}
 	value = logTimestampPattern.ReplaceAllString(value, "<TIME>")
+	value = subscriptionTokenPattern.ReplaceAllString(value, "/s/<TOKEN>")
 	return expiryDaysPattern.ReplaceAllString(value, "expires in <DAYS> days")
 }
 

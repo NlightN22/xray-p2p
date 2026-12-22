@@ -42,6 +42,8 @@ type Options struct {
 	// FollowRuntime listens on the ports of the Live runtime instead of Port,
 	// which then only serves while no runtime is available.
 	FollowRuntime bool
+	// ServeSubscription also serves the server's per-user subscription URLs.
+	ServeSubscription bool
 }
 
 // StartBackground launches the HTTPS control endpoint. It is shut down
@@ -116,6 +118,9 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 		},
 	}), acceptedPrefixes(loadRuntime)))
 	srv := xnethttp.NewServer(handler, xnethttp.ServerOptions{})
+	if opts.ServeSubscription {
+		closers = append(closers, ownedCloser{startSubscriptionServer(ctx, loadRuntime, certPath, keyPath, opts.ResourceLogInterval)})
+	}
 	owner := startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS control server", opts.ResourceLogInterval, closers...)
 	unregister := runtimeprobe.Register("control-server", func() map[string]int64 {
 		metrics := srv.Metrics()

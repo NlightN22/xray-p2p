@@ -27,6 +27,8 @@ type deployServer struct {
 	Cfg        config.Config
 	// Communication holds the values requested on the command line.
 	Communication server.CommunicationRequest
+	// SubscriptionPort holds the value requested on the command line.
+	SubscriptionPort string
 }
 
 type runSignal struct {

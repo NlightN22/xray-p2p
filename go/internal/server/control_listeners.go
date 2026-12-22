@@ -23,6 +23,8 @@ type portListener struct {
 	once     sync.Once
 	mu       sync.Mutex
 	open     map[string]portSocket
+	name     string
+	probe    bool
 }
 
 type portSocket struct {
@@ -56,10 +58,15 @@ func runtimePorts(fallback string, load controlplane.RuntimeLoader) []string {
 }
 
 func listenRuntimePorts(ctx context.Context, fallback string, load controlplane.RuntimeLoader) net.Listener {
-	l := &portListener{accepted: make(chan net.Conn), done: make(chan struct{}), open: map[string]portSocket{}}
+	return followPorts(ctx, "control", true, func() []string { return runtimePorts(fallback, load) })
+}
+
+// followPorts keeps a listener on the wanted ports; probe adds the UDP responder.
+func followPorts(ctx context.Context, name string, probe bool, wanted func() []string) *portListener {
+	l := &portListener{accepted: make(chan net.Conn), done: make(chan struct{}), open: map[string]portSocket{}, name: name, probe: probe}
 	// A busy port must not end the loop: it is retried until it can be opened.
-	if err := l.reconcile(runtimePorts(fallback, load)); err != nil {
-		logging.Warn("control listener start failed; retrying", "err", err)
+	if err := l.reconcile(wanted()); err != nil {
+		logging.Warn(name+" listener start failed; retrying", "err", err)
 	}
 	go func() {
 		ticker := time.NewTicker(communicationPortsRefresh)
@@ -71,8 +78,8 @@ func listenRuntimePorts(ctx context.Context, fallback string, load controlplane.
 			case <-l.done:
 				return
 			case <-ticker.C:
-				if err := l.reconcile(runtimePorts(fallback, load)); err != nil {
-					logging.Warn("control listener update failed", "err", err)
+				if err := l.reconcile(wanted()); err != nil {
+					logging.Warn(name+" listener update failed", "err", err)
 				}
 			}
 		}
@@ -99,8 +106,12 @@ func (l *portListener) reconcile(ports []string) error {
 			failures = append(failures, err)
 			continue
 		}
-		l.open[port] = portSocket{tcp: tcp, udp: startUDPProbe(":" + port)}
-		logging.Info("control listener opened", "port", port)
+		socket := portSocket{tcp: tcp}
+		if l.probe {
+			socket.udp = startUDPProbe(":" + port)
+		}
+		l.open[port] = socket
+		logging.Info(l.name+" listener opened", "port", port)
 		go l.accept(tcp)
 	}
 	if len(failures) > 0 {
@@ -110,7 +121,7 @@ func (l *portListener) reconcile(ports []string) error {
 		if !slices.Contains(ports, port) {
 			socket.close()
 			delete(l.open, port)
-			logging.Info("control listener closed", "port", port)
+			logging.Info(l.name+" listener closed", "port", port)
 		}
 	}
 	return nil
@@ -118,7 +129,9 @@ func (l *portListener) reconcile(ports []string) error {
 
 func (s portSocket) close() {
 	_ = s.tcp.Close()
-	_ = s.udp.Close()
+	if s.udp != nil {
+		_ = s.udp.Close()
+	}
 }
 
 func (l *portListener) accept(tcp net.Listener) {

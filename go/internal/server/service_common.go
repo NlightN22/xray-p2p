@@ -54,7 +54,7 @@ func runServerServiceCommon(ctx context.Context, opts ServiceOptions) error {
 
 	var diagnostics *BackgroundServer
 	if port := strings.TrimSpace(opts.DiagPort); port != "" {
-		diagnostics, err = StartBackground(ctx, Options{Port: port, InstallDir: installDir, LiveDir: liveConfigDir, FollowRuntime: !opts.PinDiagPort})
+		diagnostics, err = StartBackground(ctx, Options{Port: port, InstallDir: installDir, LiveDir: liveConfigDir, FollowRuntime: !opts.PinDiagPort, ServeSubscription: true})
 		if err != nil {
 			logging.Warn("xp2p server diagnostics: failed to start responders", "port", port, "err", err)
 		}

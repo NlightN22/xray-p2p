@@ -10,6 +10,8 @@ type desiredServerConfig struct {
 	Redirects []redirect.Rule
 	Forwards  []forward.Rule
 	Users     []trojanClient
+	// Subscriptions holds the per-user subscription URL tokens.
+	Subscriptions []subscriptionToken
 }
 
 func loadServerDesiredConfig(installDir string) (desiredServerConfig, error) {
@@ -37,6 +39,10 @@ func loadServerDesiredConfigFromPath(path string) (desiredServerConfig, error) {
 	if err != nil {
 		return desiredServerConfig{}, err
 	}
+	subscriptions, err := decodeSubscriptionTokens(doc)
+	if err != nil {
+		return desiredServerConfig{}, err
+	}
 	reverse = normalizeReverse(reverse)
 	if redirects == nil {
 		redirects = []redirect.Rule{}
@@ -52,5 +58,7 @@ func loadServerDesiredConfigFromPath(path string) (desiredServerConfig, error) {
 		Redirects: redirects,
 		Forwards:  forwards,
 		Users:     users,
+
+		Subscriptions: subscriptions,
 	}, nil
 }

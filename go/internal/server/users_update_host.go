@@ -63,6 +63,9 @@ func UpdateUser(ctx context.Context, opts UpdateUserOptions) error {
 
 	if opts.NewUserSet {
 		desired.Users[found].Email = newUserID
+		if err := moveSubscriptionToken(doc, userID, newUserID); err != nil {
+			return err
+		}
 	}
 	if opts.PasswordSet {
 		desired.Users[found].Password = password

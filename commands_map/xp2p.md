@@ -22,7 +22,7 @@ Includes: inherited options
 
 xp2p server
   Summary: Manage xp2p server components
-  Subcommands: cert, communication, debug, deploy, dns-forward, export, forward, ha, identity, import, install, mode, profile, redirect, remove, render, reverse, run, service, state, user
+  Subcommands: cert, communication, debug, deploy, dns-forward, export, forward, ha, identity, import, install, mode, profile, redirect, remove, render, reverse, run, service, state, subscription, user
 Options:
 Includes: inherited options
 

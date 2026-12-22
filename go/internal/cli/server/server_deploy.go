@@ -21,6 +21,7 @@ type serverDeployOptions struct {
 
 	CommunicationPort string
 	CommunicationPath string
+	SubscriptionPort  string
 }
 
 func runServerDeploy(ctx context.Context, cfg config.Config, opts serverDeployOptions) int {
@@ -56,11 +57,12 @@ func runServerDeploy(ctx context.Context, cfg config.Config, opts serverDeployOp
 	logging.Info("xp2p server deploy: starting listener", "listen", listenAddr, "once", opts.Once)
 
 	srv := deployServer{
-		ListenAddr: listenAddr,
-		Expected:   expected,
-		Once:       opts.Once,
-		Timeout:    opts.Timeout,
-		Cfg:        cfg,
+		ListenAddr:       listenAddr,
+		Expected:         expected,
+		Once:             opts.Once,
+		Timeout:          opts.Timeout,
+		Cfg:              cfg,
+		SubscriptionPort: opts.SubscriptionPort,
 		Communication: server.CommunicationRequest{
 			Port: clishared.FirstNonEmpty(opts.CommunicationPort, opts.DiagPort),
 			Path: opts.CommunicationPath,

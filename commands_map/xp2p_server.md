@@ -4,7 +4,7 @@
 
 xp2p server
   Summary: Manage xp2p server components
-  Subcommands: cert, communication, debug, deploy, dns-forward, export, forward, ha, identity, import, install, mode, profile, redirect, remove, render, reverse, run, service, state, user
+  Subcommands: cert, communication, debug, deploy, dns-forward, export, forward, ha, identity, import, install, mode, profile, redirect, remove, render, reverse, run, service, state, subscription, user
 Options:
 Includes: inherited options
 
@@ -81,6 +81,7 @@ Includes: inherited options
 - --diag-service-port, -P <port> diagnostics service port
 - --link, -L <link> (required) deploy link (trojan://...)
 - --listen, -n <host:port> deploy listen address
+- --subscription-port, -z <string> port of user subscription URLs (random for new installations)
 - --timeout, -t <duration> idle shutdown timeout
 
 xp2p server dns-forward
@@ -428,6 +429,7 @@ Includes: inherited options
 - --path, -p <path> server installation directory
 - --port, -P <port> server listener port
 - --profile, -r <string> server tunnel profile
+- --subscription-port, -z <string> port of user subscription URLs (random for new installations)
 
 xp2p server mode [tun|proxy]
   Summary: Switch server mode between TUN and proxy
@@ -722,6 +724,43 @@ Includes: inherited options
 - --xray-bin, -B <path> deprecated; stats use direct Xray gRPC
 - --xray-stats, -X show Xray user traffic counters
 - --xray-stats-format, -F <mode> Xray stats format (human|bytes)
+
+xp2p server subscription
+  Summary: Manage user subscription URLs
+  Subcommands: disable, enable, revoke, rotate, show
+Options:
+Includes: inherited options
+
+xp2p server subscription disable
+  Summary: Stop serving subscription URLs
+  Machine output: json
+Options:
+Includes: inherited options
+
+xp2p server subscription enable
+  Summary: Serve subscription URLs (random free port when omitted)
+  Machine output: json
+Options:
+Includes: inherited options
+- --subscription-port, -z <string> port of user subscription URLs (random for new installations)
+
+xp2p server subscription revoke <user>
+  Summary: Remove a user's subscription URL
+  Machine output: json
+Options:
+Includes: inherited options
+
+xp2p server subscription rotate <user>
+  Summary: Issue a new subscription URL and revoke the previous one
+  Machine output: json
+Options:
+Includes: inherited options
+
+xp2p server subscription show <user>
+  Summary: Print a user's subscription URL
+  Machine output: json
+Options:
+Includes: inherited options
 
 xp2p server user
   Summary: Manage users on the server

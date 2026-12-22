@@ -288,18 +288,6 @@ func resolveTrojanLinkParams(configPath string, configDir string, hostOverride s
 	if err != nil {
 		return trojanLinkParams{}, err
 	}
-	port := parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort)
-	endpoint, err := serverTunnelEndpoint(cfg.Server)
-	profile := endpoint.Profile
-	if err != nil {
-		return trojanLinkParams{}, err
-	}
-
-	communication, err := CurrentCommunication(cfg.Server)
-	if err != nil {
-		return trojanLinkParams{}, err
-	}
-
 	certPath := strings.TrimSpace(cfg.Server.CertificateFile)
 	if certPath == "" && defaultTLSConfigured() {
 		certPath = defaultCertPath()
@@ -308,10 +296,25 @@ func resolveTrojanLinkParams(configPath string, configDir string, hostOverride s
 	if keyPath == "" && defaultTLSConfigured() {
 		keyPath = defaultKeyPath()
 	}
+	return linkParamsFor(cfg.Server, strings.TrimSpace(hostOverride), certPath, keyPath)
+}
+
+// linkParamsFor resolves link settings; an empty host comes from the certificate.
+func linkParamsFor(cfg config.ServerConfig, host, certPath, keyPath string) (trojanLinkParams, error) {
+	port := parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort)
+	endpoint, err := serverTunnelEndpoint(cfg)
+	profile := endpoint.Profile
+	if err != nil {
+		return trojanLinkParams{}, err
+	}
+
+	communication, err := CurrentCommunication(cfg)
+	if err != nil {
+		return trojanLinkParams{}, err
+	}
 
 	tlsEnabled := certPath != "" && keyPath != ""
 
-	host := strings.TrimSpace(hostOverride)
 	if host == "" && tlsEnabled {
 		candidates, err := resolveLinkHostFromCertificate(certPath)
 		if err != nil {

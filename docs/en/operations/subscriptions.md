@@ -1,0 +1,57 @@
+# User subscriptions
+
+Each user can have a secret HTTPS address on the server:
+
+- a client application (v2rayN and others) reads it as a subscription that
+  follows the current server profile;
+- a browser opens it as a page with the connection string and the subscription
+  URL, each with a QR code, in Russian or English.
+
+Issue a user's address:
+
+```console
+xp2p server subscription rotate <user>
+```
+
+Allow the subscription TCP port in the server firewall. The port is
+`server.subscription_port` in `xp2p-server.toml`; it is independent of the
+tunnel and communication ports.
+
+```console
+xp2p server subscription show <user>
+xp2p server subscription revoke <user>
+```
+
+`rotate` replaces the previous address. A revoked address, a disabled or removed
+user and an unknown address all answer `404`. Treat the address as a password:
+whoever has it can connect as that user.
+
+## Certificate
+
+Use a real certificate for a domain name. With a self-signed certificate the
+address is still served, but browsers warn and client applications usually
+refuse to load the subscription.
+
+## Ports
+
+New installations draw a free random port in 20000-49999. Installations upgraded
+from earlier releases open no new port until you enable it:
+
+```console
+xp2p server subscription enable
+```
+
+`xp2p server subscription disable` closes the port and keeps the issued
+addresses.
+
+## Advanced
+
+`--subscription-port` chooses the port for `server install`, `server deploy` and
+`server subscription enable`, for example when the firewall allows only certain
+ports.
+
+With the `vless-xhttp-tls` profile, links carry the XMUX settings, including
+`maxConnections`, in the `extra` parameter. Releases before this feature reject
+that parameter, so `xp2p server user list` and the other xp2p commands keep
+printing links without it. Use those links for xp2p clients. xp2p clients that
+read the subscription address receive the links without `extra`.
