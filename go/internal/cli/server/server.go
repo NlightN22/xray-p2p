@@ -20,6 +20,7 @@ import (
 var (
 	serverInstallFunc        = server.Install
 	serverRemoveFunc         = server.Remove
+	serverCertHostFunc       = server.CurrentCertificateHost
 	serverRunFunc            = server.Run
 	serverServiceRunFunc     = server.RunService
 	serverUserAddFunc        = server.AddUser

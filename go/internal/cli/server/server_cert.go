@@ -32,7 +32,8 @@ func runServerCertSet(ctx context.Context, cfg config.Config, opts serverCertSet
 		if hasStore {
 			hostValue = ""
 		} else {
-			value, detected, err := determineInstallHost(ctx, "", cfg.Server.Host)
+			// Install does not record the host, but its certificate names it.
+			value, detected, err := determineInstallHost(ctx, "", firstNonEmpty(cfg.Server.Host, serverCertHostFunc()))
 			if err != nil {
 				logging.Error("xp2p server cert set: failed to resolve public host", "err", err)
 				return 1

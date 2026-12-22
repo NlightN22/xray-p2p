@@ -56,3 +56,6 @@ func GetUserLink(_ context.Context, _ UserLinkOptions) (UserLink, error) {
 func ResolveConfigDir(_, _ string) (string, error) {
 	return "", fmt.Errorf("server install is not supported on this platform")
 }
+
+// CurrentCertificateHost is not supported on this platform.
+func CurrentCertificateHost() string { return "" }

@@ -115,3 +115,17 @@ func execCertSet(cfg config.Config, opts serverCertSetOptions, host string, host
 	code := runServerCertSet(context.Background(), cfg, opts)
 	return code, calls
 }
+
+func TestRunServerCertSetKeepsInstalledCertificateHost(t *testing.T) {
+	previous := serverCertHostFunc
+	serverCertHostFunc = func() string { return "installed.example.test" }
+	defer func() { serverCertHostFunc = previous }()
+
+	for configured, want := range map[string]string{"": "installed.example.test", "configured.example.test": "configured.example.test"} {
+		cfg := serverCfg(`C:\xp2p`, server.DefaultServerConfigDir, configured)
+		code, calls := execCertSet(cfg, serverCertSetOptions{Path: `C:\xp2p`}, "198.51.100.20", nil, nil, nil, nil)
+		if code != 0 || len(calls) != 1 || calls[0].Host != want {
+			t.Fatalf("configured %q: code %d, calls %+v", configured, code, calls)
+		}
+	}
+}

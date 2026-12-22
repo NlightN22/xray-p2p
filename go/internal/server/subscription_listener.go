@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/tls"
 	"strconv"
 	"time"
 
@@ -28,7 +29,8 @@ func startSubscriptionServer(ctx context.Context, load controlplane.RuntimeLoade
 		return rt.Subscriptions, nil
 	})
 	srv := xnethttp.NewServer(handler, xnethttp.ServerOptions{})
-	return startOwnedHTTPServer(ctx, listener, srv, certPath, keyPath, "subscription server", interval)
+	srv.TLSConfig = &tls.Config{GetCertificate: reloadingCertificate(certPath, keyPath), MinVersion: tls.VersionTLS12}
+	return startOwnedHTTPServer(ctx, listener, srv, "", "", "subscription server", interval)
 }
 
 // ownedCloser stops an auxiliary server together with its owner.
