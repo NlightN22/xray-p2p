@@ -21,6 +21,7 @@ PACKAGE_ARCHITECTURES = {
     "linux-arm64": "aarch64_generic",
     "linux-armhf": "arm_cortex-a15_neon-vfpv4",
     "linux-mipsle-softfloat": "mipsel_24kc",
+    "linux-mips-softfloat": "mips_24kc",
 }
 
 

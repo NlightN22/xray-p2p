@@ -3,6 +3,12 @@
 Version 0.3.6 adds APK packages for OpenWrt 25.12 and apk-based snapshots. No
 configuration changes are needed.
 
+## MIPS routers
+
+This version adds a `mips_24kc` package (ath79 and other big-endian routers).
+The `mipsel_24kc` package now ships the soft float Xray core: earlier packages
+carried a hard float build, which needs an FPU that these routers do not have.
+
 ## OpenWrt with apk
 
 Run the usual installer. It adds the signing key and the signed repository for

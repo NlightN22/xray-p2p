@@ -18,7 +18,7 @@ under ~/openwrt-sdk-<identifier>. Supported identifiers:
   - linux-arm64
   - linux-armhf
   - linux-mipsle-softfloat
-  - linux-mips64le
+  - linux-mips-softfloat
 
 Set OPENWRT_VERSION/OPENWRT_MIRROR/OPENWRT_SDK_BASE when customization is needed.
 Options:
@@ -86,12 +86,12 @@ resolve_identifier() {
       ZST_SUFFIX="ramips-mt7621_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
       XZ_SUFFIX="ramips-mt7621_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
       ;;
-    linux-mips64le)
-      TARGET="malta"
-      SUBTARGET="be"
-      FEED_SEGMENT="malta/be"
-      ZST_SUFFIX="malta-be_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
-      XZ_SUFFIX="malta-be_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
+    linux-mips-softfloat)
+      TARGET="ath79"
+      SUBTARGET="generic"
+      FEED_SEGMENT="ath79/generic"
+      ZST_SUFFIX="ath79-generic_gcc-${ZST_GCC}_musl.Linux-x86_64.tar.zst"
+      XZ_SUFFIX="ath79-generic_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
       ;;
     *)
       echo "ERROR: unsupported identifier '$identifier'" >&2
@@ -201,7 +201,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ "$#" -eq 0 ]; then
-  set -- linux-amd64 linux-386 linux-arm64 linux-armhf linux-mipsle-softfloat linux-mips64le
+  set -- linux-amd64 linux-386 linux-arm64 linux-armhf linux-mipsle-softfloat linux-mips-softfloat
 fi
 
 for identifier in "$@"; do

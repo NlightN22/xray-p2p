@@ -27,6 +27,7 @@ arches:
   - aarch64_generic
   - arm_cortex-a15_neon-vfpv4
   - i386_pentium4
+  - mips_24kc
   - mipsel_24kc
   - x86_64
 

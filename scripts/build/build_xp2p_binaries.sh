@@ -20,6 +20,7 @@ bundle_dir_for_target() {
     linux-arm64) echo "$PROJECT_ROOT/distro/linux/bundle/arm64" ;;
     linux-armhf) echo "$PROJECT_ROOT/distro/linux/bundle/arm32" ;;
     linux-mipsle-softfloat) echo "$PROJECT_ROOT/distro/linux/bundle/mips32le" ;;
+    linux-mips-softfloat) echo "$PROJECT_ROOT/distro/linux/bundle/mips32" ;;
     linux-mips64le) echo "$PROJECT_ROOT/distro/linux/bundle/mips64le" ;;
     linux-riscv64) echo "$PROJECT_ROOT/distro/linux/bundle/riscv64" ;;
     *) return 1 ;;
@@ -89,6 +90,7 @@ resolve_canonical_target() {
   case "$1" in
     linux-armhf) echo "linux-arm" ;;
     linux-mipsle-softfloat) echo "linux-mipsle" ;;
+    linux-mips-softfloat) echo "linux-mips" ;;
     linux-mips64le) echo "linux-mips64le" ;;
     linux-386) echo "linux-386" ;;
     *) echo "$1" ;;

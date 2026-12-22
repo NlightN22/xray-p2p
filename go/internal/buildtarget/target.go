@@ -177,6 +177,18 @@ var targets = []Target{
 	},
 	{
 		GOOS:    "linux",
+		GOARCH:  "mips",
+		Archive: ArchiveTarGz,
+		GoEnv: map[string]string{
+			"GOMIPS": "softfloat",
+		},
+		OutDir: "linux-mips-softfloat",
+		Dependencies: []Dependency{
+			bundleDependency("linux", "mips32", true),
+		},
+	},
+	{
+		GOOS:    "linux",
 		GOARCH:  "mips64le",
 		Archive: ArchiveTarGz,
 		OutDir:  "linux-mips64le",

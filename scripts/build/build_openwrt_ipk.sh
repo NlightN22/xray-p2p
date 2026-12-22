@@ -142,7 +142,7 @@ if [ ${#EXTRA_RELEASES[@]} -eq 0 ]; then
   fi
 fi
 
-SUPPORTED_TARGETS=(linux-386 linux-amd64 linux-armhf linux-arm64 linux-mipsle-softfloat linux-mips64le)
+SUPPORTED_TARGETS=(linux-386 linux-amd64 linux-armhf linux-arm64 linux-mipsle-softfloat linux-mips-softfloat)
 
 hash_data() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -250,6 +250,36 @@ load_cached_ipk() {
   fi
   printf "%s" "$cached_ipk"
   return 0
+}
+
+# A package label must match its binaries: ELF class, byte order and machine,
+# and soft float on MIPS routers, which have no FPU.
+verify_arch() {
+  local target=$1 expected binary actual
+  case "$target" in
+    linux-386) expected="01 01 03 00" ;;
+    linux-amd64) expected="02 01 3e 00" ;;
+    linux-armhf) expected="01 01 28 00" ;;
+    linux-arm64) expected="02 01 b7 00" ;;
+    linux-mipsle-softfloat) expected="01 01 08 00" ;;
+    linux-mips-softfloat) expected="01 02 00 08" ;;
+    *) echo "ERROR: no expected architecture for $target" >&2; return 1 ;;
+  esac
+  for binary in "$2" "$3"; do
+    actual="$(od -An -tx1 -j4 -N2 "$binary" | xargs) $(od -An -tx1 -j18 -N2 "$binary" | xargs)"
+    if [ "$actual" != "$expected" ]; then
+      echo "ERROR: $binary does not match $target (ELF $actual, expected $expected)" >&2
+      return 1
+    fi
+    case "$target" in
+      linux-mips*)
+        if ! GOTOOLCHAIN=$GOTOOLCHAIN_VERSION go version -m "$binary" | grep -q 'GOMIPS=softfloat'; then
+          echo "ERROR: $binary is not a soft float build" >&2
+          return 1
+        fi
+        ;;
+    esac
+  done
 }
 
 ensure_binaries() {
@@ -412,6 +442,7 @@ run_for_target() {
     echo "ERROR: bundled xray not found at $xray_bin" >&2
     exit 1
   fi
+  verify_arch "$target" "$xp2p_bin" "$xray_bin" || exit 1
   if [ ! -d "$completions_dir" ]; then
     echo "ERROR: completion directory not found at $completions_dir" >&2
     exit 1
