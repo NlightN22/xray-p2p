@@ -13,6 +13,12 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
+var errPreviousStillServed = errors.New("previous communication values are still served; run server communication retire first")
+
+func errCommunicationPortBusy(port int) error {
+	return fmt.Errorf("communication port %d is already in use (TCP or UDP); free it or choose another one", port)
+}
+
 // Communication describes where clients reach the control endpoint.
 type Communication struct {
 	Port int
@@ -56,7 +62,7 @@ func parseCommunicationRequest(base Communication, req CommunicationRequest) (Co
 
 // RandomCommunication proposes values outside the tunnel port.
 func RandomCommunication(cfg config.ServerConfig) (CommunicationRequest, error) {
-	port, err := identity.NewCommunicationPort(parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort))
+	port, err := newCommunicationPort(cfg)
 	if err != nil {
 		return CommunicationRequest{}, err
 	}
@@ -67,6 +73,46 @@ func RandomCommunication(cfg config.ServerConfig) (CommunicationRequest, error) 
 	return CommunicationRequest{Port: strconv.Itoa(port), Path: path}, nil
 }
 
+// PlanCommunication resolves the values an install or deploy will persist and
+// fails before anything is changed when they cannot be served.
+func PlanCommunication(cfg config.ServerConfig, req CommunicationRequest, installed bool) (CommunicationRequest, error) {
+	current, err := CurrentCommunication(cfg)
+	if err != nil {
+		return CommunicationRequest{}, err
+	}
+	value, err := parseCommunicationRequest(current, req)
+	if err != nil {
+		return CommunicationRequest{}, err
+	}
+	randomPort := false
+	if !installed {
+		if strings.TrimSpace(req.Port) == "" && value.Port == tunnel.DefaultCommunicationPort {
+			if value.Port, err = newCommunicationPort(cfg); err != nil {
+				return CommunicationRequest{}, err
+			}
+			randomPort = true
+		}
+		if strings.TrimSpace(req.Path) == "" && value.Path == "" {
+			if value.Path, err = identity.NewCommunicationPath(); err != nil {
+				return CommunicationRequest{}, err
+			}
+		}
+	}
+	if value.Port == parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort) {
+		return CommunicationRequest{}, fmt.Errorf("communication port %d is used by the tunnel", value.Port)
+	}
+	if installed && value != current && strings.TrimSpace(cfg.PreviousCommunicationPort) != "" {
+		return CommunicationRequest{}, errPreviousStillServed
+	}
+	if !randomPort && !communicationPortFree(value.Port) && !(installed && heldByOwnServer(cfg, current, value.Port)) {
+		return CommunicationRequest{}, errCommunicationPortBusy(value.Port)
+	}
+	if value.Path == "" {
+		value.Path = "/"
+	}
+	return CommunicationRequest{Port: strconv.Itoa(value.Port), Path: value.Path}, nil
+}
+
 // InitCommunication picks random values for a new installation unless given.
 func InitCommunication(cfg config.ServerConfig, req CommunicationRequest) (Communication, error) {
 	value, err := CurrentCommunication(cfg)
@@ -75,7 +121,7 @@ func InitCommunication(cfg config.ServerConfig, req CommunicationRequest) (Commu
 	}
 	trojanPort := parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort)
 	if strings.TrimSpace(req.Port) == "" && value.Port == tunnel.DefaultCommunicationPort {
-		if value.Port, err = identity.NewCommunicationPort(trojanPort); err != nil {
+		if value.Port, err = newCommunicationPort(cfg); err != nil {
 			return Communication{}, err
 		}
 	}
@@ -107,10 +153,13 @@ func ChangeCommunication(cfg config.ServerConfig, req CommunicationRequest) (Com
 		return current, nil
 	}
 	if strings.TrimSpace(cfg.PreviousCommunicationPort) != "" {
-		return Communication{}, errors.New("previous communication values are still served; run server communication retire first")
+		return Communication{}, errPreviousStillServed
 	}
 	if value.Port == parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort) {
 		return Communication{}, fmt.Errorf("communication port %d is used by the tunnel", value.Port)
+	}
+	if value.Port != current.Port && !communicationPortFree(value.Port) {
+		return Communication{}, errCommunicationPortBusy(value.Port)
 	}
 	return value, persistCommunication(config.ServerCommunication{
 		Port: strconv.Itoa(value.Port), Path: value.Path,

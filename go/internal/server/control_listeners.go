@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"slices"
@@ -54,10 +55,11 @@ func runtimePorts(fallback string, load controlplane.RuntimeLoader) []string {
 	return ports
 }
 
-func listenRuntimePorts(ctx context.Context, fallback string, load controlplane.RuntimeLoader) (net.Listener, error) {
+func listenRuntimePorts(ctx context.Context, fallback string, load controlplane.RuntimeLoader) net.Listener {
 	l := &portListener{accepted: make(chan net.Conn), done: make(chan struct{}), open: map[string]portSocket{}}
-	if err := l.reconcile(runtimePorts(fallback, load)); err != nil && len(l.open) == 0 {
-		return nil, err
+	// A busy port must not end the loop: it is retried until it can be opened.
+	if err := l.reconcile(runtimePorts(fallback, load)); err != nil {
+		logging.Warn("control listener start failed; retrying", "err", err)
 	}
 	go func() {
 		ticker := time.NewTicker(communicationPortsRefresh)
@@ -75,7 +77,7 @@ func listenRuntimePorts(ctx context.Context, fallback string, load controlplane.
 			}
 		}
 	}()
-	return l, nil
+	return l
 }
 
 // reconcile keeps the current sockets when a wanted port cannot be opened.
@@ -87,17 +89,22 @@ func (l *portListener) reconcile(ports []string) error {
 		return nil
 	default:
 	}
+	var failures []error
 	for _, port := range ports {
 		if _, ok := l.open[port]; ok {
 			continue
 		}
 		tcp, err := net.Listen("tcp", ":"+port)
 		if err != nil {
-			return err
+			failures = append(failures, err)
+			continue
 		}
 		l.open[port] = portSocket{tcp: tcp, udp: startUDPProbe(":" + port)}
 		logging.Info("control listener opened", "port", port)
 		go l.accept(tcp)
+	}
+	if len(failures) > 0 {
+		return errors.Join(failures...)
 	}
 	for port, socket := range l.open {
 		if !slices.Contains(ports, port) {

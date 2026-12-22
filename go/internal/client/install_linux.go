@@ -248,6 +248,8 @@ func deployDesiredConfiguration(ctx context.Context, state installState) error {
 		ServerName:            state.serverName,
 		ALPN:                  state.ALPN,
 		AllowInsecure:         state.AllowInsecure,
+		CommunicationPort:     state.CommunicationPort,
+		CommunicationPath:     state.CommunicationPath,
 		PinnedPeerCertSHA256:  state.PinnedPeerCertSHA256,
 		VerifyPeerCertByName:  state.VerifyPeerCertByName,
 		HeartbeatMode:         state.HeartbeatMode,

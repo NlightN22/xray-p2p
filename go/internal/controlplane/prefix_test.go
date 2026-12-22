@@ -40,6 +40,24 @@ func TestPrefixKeepsSignatureValid(t *testing.T) {
 	}
 }
 
+func TestPrefixAppliesToHAPeerRoutes(t *testing.T) {
+	var seen string
+	next := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { seen = r.URL.Path })
+	const route = "/control/v1/ha/prepare"
+	for _, tc := range []struct{ accepted, request, want string }{
+		{"", route, route},
+		{"/hidden", "/hidden" + route, route},
+		{"/hidden", route, ""},
+	} {
+		seen = ""
+		handler := PrefixHandler(next, func() []string { return []string{tc.accepted} })
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, tc.request, nil))
+		if seen != tc.want {
+			t.Fatalf("prefix %q, request %s: served %q", tc.accepted, tc.request, seen)
+		}
+	}
+}
+
 func TestSubscriptionHidesCommunicationFromOldClients(t *testing.T) {
 	now := time.Now().UTC()
 	plain, err := BuildSubscription(Subscription{Profile: "trojan-tls", Host: "hub.example", Port: 443, Parameters: map[string]string{"tunnel_port": "443"}}, now, time.Hour)

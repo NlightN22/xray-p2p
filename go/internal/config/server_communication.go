@@ -15,24 +15,6 @@ type ServerCommunication struct {
 	PreviousPath string
 }
 
-// ServerConfigured reports whether a server installation already wrote its settings.
-func ServerConfigured() (bool, error) {
-	configPath, err := resolveConfigPath("", "server")
-	if err != nil {
-		return false, err
-	}
-	tree, err := loadOrCreateToml(configPath)
-	if err != nil {
-		return false, err
-	}
-	for _, key := range []string{"port", "trojan_port", "communication_path"} {
-		if tree.HasPath([]string{"server", key}) {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
 // UpdateServerCommunication persists the communication settings of the server.
 func UpdateServerCommunication(value ServerCommunication) error {
 	configPath, err := resolveConfigPath("", "server")

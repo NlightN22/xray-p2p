@@ -63,6 +63,8 @@ func addEndpoint(ctx context.Context, opts InstallOptions, commit func(context.C
 		ServerName:            base.serverName,
 		ALPN:                  base.installOpts.ALPN,
 		AllowInsecure:         base.installOpts.AllowInsecure,
+		CommunicationPort:     base.installOpts.CommunicationPort,
+		CommunicationPath:     base.installOpts.CommunicationPath,
 		PinnedPeerCertSHA256:  base.installOpts.PinnedPeerCertSHA256,
 		VerifyPeerCertByName:  base.installOpts.VerifyPeerCertByName,
 		HeartbeatMode:         base.installOpts.HeartbeatMode,

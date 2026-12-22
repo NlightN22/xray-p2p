@@ -8,16 +8,27 @@ import (
 )
 
 // saveInstallCommunication draws random values for new installations only.
-func saveInstallCommunication(cfg config.ServerConfig, tunnelPort, port, path string, installed bool) error {
+func planInstallCommunication(cfg config.ServerConfig, tunnelPort, port, path string, installed bool) (server.CommunicationRequest, error) {
 	cfg.TrojanPort = tunnelPort
-	req := server.CommunicationRequest{Port: port, Path: path}
-	var err error
+	return server.PlanCommunication(cfg, server.CommunicationRequest{Port: port, Path: path}, installed)
+}
+
+func saveInstallCommunication(cfg config.ServerConfig, tunnelPort string, req server.CommunicationRequest, installed bool) error {
+	cfg.TrojanPort = tunnelPort
+	save := server.InitCommunication
 	if installed {
-		_, err = server.ChangeCommunication(cfg, req)
-	} else {
-		_, err = server.InitCommunication(cfg, req)
+		save = server.ChangeCommunication
 	}
-	return err
+	value, err := save(cfg, req)
+	if err != nil {
+		return err
+	}
+	logCommunication(value)
+	return nil
+}
+
+func logCommunication(value server.Communication) {
+	logging.Info("server communication settings", "port", value.Port, "path", value.Path)
 }
 
 func addCommunicationFlags(cmd *cobra.Command, port, path *string) {

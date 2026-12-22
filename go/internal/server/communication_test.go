@@ -81,10 +81,7 @@ func TestPortListenerFollowsRuntime(t *testing.T) {
 	}
 	first, second := free(), free()
 	rt := controlplane.Runtime{Endpoint: controlplane.Endpoint{Port: first}}
-	ln, err := listenRuntimePorts(t.Context(), "1", func() (controlplane.Runtime, error) { return rt, nil })
-	if err != nil {
-		t.Fatal(err)
-	}
+	ln := listenRuntimePorts(t.Context(), "1", func() (controlplane.Runtime, error) { return rt, nil })
 	defer ln.Close()
 	listener := ln.(*portListener)
 	go func() {

@@ -132,6 +132,22 @@ func (s *deployServer) proceedInstall(ctx context.Context, conn net.Conn, rw *bu
 		}
 	}
 
+	serverCfg := s.Cfg.Server
+	serverCfg.TrojanPort = port
+	var planned server.CommunicationRequest
+	if !installed {
+		planned, err = server.PlanCommunication(serverCfg, server.CommunicationRequest{
+			Port: clishared.FirstNonEmpty(man.CommunicationPort, s.Communication.Port),
+			Path: clishared.FirstNonEmpty(man.CommunicationPath, s.Communication.Path),
+		}, false)
+		if err != nil {
+			logging.Error("xp2p server deploy: communication settings rejected", "err", err)
+			_ = writeLine(rw, "ERR "+err.Error())
+			notifyFailure(results)
+			return
+		}
+	}
+
 	inst := server.InstallOptions{
 		InstallDir:            installDir,
 		ConfigDir:             configDir,
@@ -183,6 +199,12 @@ func (s *deployServer) proceedInstall(ctx context.Context, conn net.Conn, rw *bu
 		return
 	}
 installDone:
+	communication, err := server.CurrentCommunication(s.Cfg.Server)
+	if err != nil {
+		_ = writeLine(rw, "ERR "+err.Error())
+		notifyFailure(results)
+		return
+	}
 	if !installed {
 		if _, err := config.UpdateServerTrojanPortBestEffort("", port); err != nil {
 			_ = writeLine(rw, "ERR "+err.Error())
@@ -191,17 +213,13 @@ installDone:
 		} else if req, reqErr := apply.NewRequest(apply.RoleServer); reqErr == nil {
 			_ = apply.WriteRequest(config.ApplyRequestPath(), req, config.AuditLogPath())
 		}
-		serverCfg := s.Cfg.Server
-		serverCfg.TrojanPort = port
-		if _, err := server.InitCommunication(serverCfg, server.CommunicationRequest{
-			Port: clishared.FirstNonEmpty(man.CommunicationPort, s.Communication.Port),
-			Path: clishared.FirstNonEmpty(man.CommunicationPath, s.Communication.Path),
-		}); err != nil {
+		if communication, err = server.InitCommunication(serverCfg, planned); err != nil {
 			_ = writeLine(rw, "ERR "+err.Error())
 			notifyFailure(results)
 			return
 		}
 	}
+	logCommunication(communication)
 
 	if err := serverUserStageFunc(ctx, server.AddUserOptions{InstallDir: installDir, ConfigDir: configDir, UserID: userID, Password: password, Host: host, Force: true}); err != nil {
 		_ = writeLine(rw, "EXIT 1")

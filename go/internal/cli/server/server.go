@@ -126,9 +126,14 @@ func runServerInstall(ctx context.Context, cfg config.Config, opts serverInstall
 		logging.Error("xp2p server install: invalid options", "err", err)
 		return 1
 	}
-	installed, err := config.ServerConfigured()
+	installed, err := clishared.InstallPresent(clishared.InstallRoleServer, installOpts.InstallDir, installOpts.ConfigDir)
 	if err != nil {
 		logging.Error("xp2p server install: read existing settings failed", "err", err)
+		return 1
+	}
+	communication, err := planInstallCommunication(cfg.Server, installOpts.Port, opts.CommunicationPort, opts.CommunicationPath, installed)
+	if err != nil {
+		logging.Error("xp2p server install: communication settings rejected", "err", err)
 		return 1
 	}
 	if err := serverInstallFunc(ctx, installOpts); err != nil {
@@ -148,7 +153,7 @@ func runServerInstall(ctx context.Context, cfg config.Config, opts serverInstall
 		}
 	}
 
-	if err := saveInstallCommunication(cfg.Server, installOpts.Port, opts.CommunicationPort, opts.CommunicationPath, installed); err != nil {
+	if err := saveInstallCommunication(cfg.Server, installOpts.Port, communication, installed); err != nil {
 		logging.Error("xp2p server install: communication settings failed", "err", err)
 		return 1
 	}

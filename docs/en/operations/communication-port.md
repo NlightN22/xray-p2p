@@ -15,6 +15,10 @@ Allow the TCP port in the server firewall. The port is the
 `x-optional-xp2p-port` parameter of the link and `server.port` in
 `xp2p-server.toml`.
 
+The port is checked before anything is installed: a random port is one that is
+free over TCP and UDP, and a busy explicit port stops `server install`, deploy
+and `server communication set` with an error.
+
 Installations upgraded from earlier releases keep TCP/62022 without a path.
 
 ## Move an existing server
@@ -55,4 +59,6 @@ xp2p ping hub.example.com --port 31000 --communication-path /hidden
 - Clients older than 0.3.6 ignore the link parameters and only work with a
   server on TCP/62022 without a path. Upgrade clients before moving a server.
 - All members of an HA group must use the same port and path.
-- High-availability peer requests are not affected by the path.
+- HA peer requests follow the same path, so a peer URL must include it:
+  `https://hub-b.example.com:31000/hidden` in `server ha peer add`. Groups
+  without a path keep their URLs.

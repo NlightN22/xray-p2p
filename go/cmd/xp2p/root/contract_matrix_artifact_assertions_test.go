@@ -251,7 +251,7 @@ var stage4HumanBaselineDigests = map[string]string{
 	"xp2p server export":             "3542d9a593e74a6b7d66d905f2ac28af7bfe9262a194ad0a00891653d6a08c4c",
 	"xp2p server identity provision": "0ad6cc316149703181d211d82c10f4500d5f5aade26bcc7c9fd428a215aaff50",
 	"xp2p server import":             "74ac8bc5498d95d895fb126bc861cf261d29c109c565aa548ec6eb4efa4477c4",
-	"xp2p server install":            "55dd9e771c91f95fc81f55b4e136107351138b03c9242af38fd54e336ca86d73",
+	"xp2p server install":            "326bcb7bab588c0c7778746e719adf2c95913675051a0371b0525628fefdda59",
 	"xp2p server user add":           "7ded923846a802e531196cf3503b63c28926bed334187c6a320331517fc29706",
 	"xp2p server user rotate":        "909c552d29b9218fbdff077996637895042060bc7bc3eec7086e91b02d09019d",
 }

@@ -90,7 +90,7 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 	var ln net.Listener
 	var closers []io.Closer
 	if opts.FollowRuntime {
-		ln, err = listenRuntimePorts(ctx, port, loadRuntime)
+		ln = listenRuntimePorts(ctx, port, loadRuntime)
 	} else if ln, err = net.Listen("tcp", listenAddr); err == nil {
 		closers = append(closers, startUDPProbe(listenAddr))
 	}

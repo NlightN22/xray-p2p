@@ -31,13 +31,9 @@ func (c prefixedClient) Do(req *http.Request) (*http.Response, error) {
 }
 
 // PrefixHandler serves next only below one of the accepted prefixes; "" accepts
-// unprefixed paths. HA peer routes are authenticated separately and stay as is.
+// unprefixed paths. HA peers carry the prefix in their configured endpoint URL.
 func PrefixHandler(next http.Handler, accepted func() []string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/control/v1/ha/") {
-			next.ServeHTTP(w, r)
-			return
-		}
 		unprefixed := false
 		for _, prefix := range accepted() {
 			if prefix == "" {
