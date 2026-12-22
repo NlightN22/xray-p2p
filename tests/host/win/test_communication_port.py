@@ -8,6 +8,7 @@ import pytest
 from tests.host import _credential_migration as credentials
 from tests.host._communication import assert_random_communication
 from tests.host.win import env as _env
+from tests.host.win.test_client_install import _add_hosts_entry, _remove_hosts_entry
 from tests.host.win.test_server_install import (
     SERVER_CONFIG_DIR_NAME,
     SERVER_INSTALL_DIR,
@@ -113,8 +114,10 @@ def test_windows_fresh_install_draws_random_values(
 ):
     _cleanup_server_install(server_host, xp2p_server_runner, xp2p_msi_path)
     try:
+        _add_hosts_entry(server_host, "127.0.0.1", HOST)
         _check_fresh(server_host, xp2p_server_runner)
     finally:
+        _remove_hosts_entry(server_host, HOST)
         xp2p_server_runner("server", "service", "stop")
         xp2p_server_runner("client", "remove", "--all", "--quiet", "--ignore-missing")
         _cleanup_server_install(server_host, xp2p_server_runner, xp2p_msi_path)
