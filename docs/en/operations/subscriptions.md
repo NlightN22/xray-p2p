@@ -33,8 +33,9 @@ whoever has it can connect as that user.
 ## Certificate
 
 Use a real certificate for a domain name. With a self-signed certificate the
-address is still served, but browsers warn and client applications usually
-refuse to load the subscription.
+address is still served, but browsers warn, and v2rayN, v2rayNG and Hiddify
+refuse the subscription URL unless the certificate is trusted on the device. The
+connection string and its QR code still work: they carry the certificate pin.
 
 ## Ports
 
@@ -60,3 +61,8 @@ With the `vless-xhttp-tls` profile, links carry the XMUX settings, including
 that parameter, so `xp2p server user list` and the other xp2p commands keep
 printing links without it. Use those links for xp2p clients. xp2p clients that
 read the subscription address receive the links without `extra`.
+
+On every profile, the links for the page and for other applications repeat the
+certificate pin of a self-signed certificate as `pcs` and `vcn`. xp2p 0.3.2 and
+earlier reject these names, so give such clients the link that xp2p commands
+print.

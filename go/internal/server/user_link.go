@@ -2,6 +2,24 @@ package server
 
 import "github.com/NlightN22/xray-p2p/go/internal/tunnel"
 
+// thirdPartyLinks returns the link xp2p prints and its form for other clients.
+func thirdPartyLinks(params trojanLinkParams, client trojanClient) (string, string, error) {
+	plain, err := userConnectionLink(params, client)
+	if err != nil {
+		return "", "", err
+	}
+	full, err := tunnel.WithStandardPins(plain)
+	if err != nil {
+		return "", "", err
+	}
+	if params.profile == tunnel.ProfileVLESSXHTTPTLS {
+		if full, err = tunnel.WithXMUXExtra(full, params.xhttp); err != nil {
+			return "", "", err
+		}
+	}
+	return plain, full, nil
+}
+
 // userConnectionLink renders the link of a user for the current server profile.
 func userConnectionLink(params trojanLinkParams, client trojanClient) (string, error) {
 	var link string

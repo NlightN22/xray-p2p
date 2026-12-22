@@ -26,6 +26,29 @@ type linkXMUX struct {
 
 var errLinkExtra = fmt.Errorf("XHTTP link extra settings are unsupported")
 
+// WithStandardPins repeats the xp2p certificate pin under the Xray share-link
+// names that third-party clients read. xp2p 0.3.2 and earlier reject these
+// names, so it is only meant for third-party output.
+func WithStandardPins(raw string) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "", fmt.Errorf("parse connection link: %w", err)
+	}
+	query := u.Query()
+	changed := false
+	for ours, standard := range map[string]string{"xp2p_pin_sha256": "pcs", "xp2p_verify_name": "vcn"} {
+		if value := query.Get(ours); value != "" && query.Get(standard) == "" {
+			query.Set(standard, value)
+			changed = true
+		}
+	}
+	if !changed {
+		return raw, nil
+	}
+	u.RawQuery = query.Encode()
+	return u.String(), nil
+}
+
 // WithXMUXExtra adds the XMUX settings to an XHTTP link in the form Xray-based
 // clients read. Other links are returned unchanged. Releases before this one
 // reject the parameter, so it is only meant for third-party clients.

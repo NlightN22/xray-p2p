@@ -10,7 +10,6 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
-	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
 const (
@@ -97,17 +96,11 @@ func buildSubscriptionAccess(cfg config.Config, users []trojanClient, tokens []s
 		if user.Disabled || idx < 0 || strings.TrimSpace(tokens[idx].Token) == "" {
 			continue
 		}
-		plain, err := userConnectionLink(params, user)
+		plain, full, err := thirdPartyLinks(params, user)
 		if err != nil {
 			// One unusable credential must not stop the server configuration.
 			logging.Warn("subscription link skipped", "user", user.Email, "err", err)
 			continue
-		}
-		full := plain
-		if params.profile == tunnel.ProfileVLESSXHTTPTLS {
-			if full, err = tunnel.WithXMUXExtra(plain, params.xhttp); err != nil {
-				return nil, err
-			}
 		}
 		access.Users = append(access.Users, controlplane.SubscriptionUser{
 			TokenSHA256: subscriptionTokenDigest(tokens[idx].Token), UserLabel: user.Email, Link: full, PlainLink: plain,
