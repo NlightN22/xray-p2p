@@ -19,11 +19,20 @@
                 }
             ]
         },
+        "linux/mips32": {
+            "files": [
+                {
+                    "name": "xray",
+                    "sha256": "ad17a217b82bce20d2faeaaa96aa234344916e87e3383ffd3d81b88728fe0020",
+                    "required": true
+                }
+            ]
+        },
         "linux/mips32le": {
             "files": [
                 {
                     "name": "xray",
-                    "sha256": "0307a3626893c0a1036dac4ba96a80f291a2484753b5fb7259db8487a401f106",
+                    "sha256": "5058314c99ec5fc4896b5c7bc55e1b3f7752e754c9df95f8244dab3a4dd8e052",
                     "required": true
                 }
             ]
