@@ -4,7 +4,7 @@
 
 xp2p server
   Summary: Manage xp2p server components
-  Subcommands: cert, debug, deploy, dns-forward, export, forward, ha, identity, import, install, mode, profile, redirect, remove, render, reverse, run, service, state, user
+  Subcommands: cert, communication, debug, deploy, dns-forward, export, forward, ha, identity, import, install, mode, profile, redirect, remove, render, reverse, run, service, state, user
 Options:
 Includes: inherited options
 
@@ -37,6 +37,26 @@ Includes: inherited options
 - --path, -p <path> server installation directory
 - --pending, -y show pending configuration
 
+xp2p server communication
+  Summary: Manage the communication port and path
+  Subcommands: retire, set
+Options:
+Includes: inherited options
+
+xp2p server communication retire
+  Summary: Stop serving the previous communication port and path
+  Machine output: json
+Options:
+Includes: inherited options
+
+xp2p server communication set
+  Summary: Change the communication port and path (random when omitted)
+  Machine output: json
+Options:
+Includes: inherited options
+- --communication-path, -Y <string> communication URL path, / for none (random for new installations)
+- --communication-port, -Q <string> communication port for heartbeat and control (random for new installations)
+
 xp2p server debug
   Summary: Debug helpers
   Subcommands: bundle
@@ -56,6 +76,8 @@ xp2p server deploy
   Machine output note: the command runs a deployment listener
 Options:
 Includes: inherited options
+- --communication-path, -Y <string> communication URL path, / for none (random for new installations)
+- --communication-port, -Q <string> communication port for heartbeat and control (random for new installations)
 - --diag-service-port, -P <port> diagnostics service port
 - --link, -L <link> (required) deploy link (trojan://...)
 - --listen, -n <host:port> deploy listen address
@@ -396,6 +418,8 @@ Options:
 Includes: inherited options
 - --cert, -E <path> TLS certificate file to deploy
 - --cert-store, -S <ref> TLS certificate store reference (win-store)
+- --communication-path, -Y <string> communication URL path, / for none (random for new installations)
+- --communication-port, -Q <string> communication port for heartbeat and control (random for new installations)
 - --config-dir, -D <dir> server configuration directory name
 - --force, -f overwrite existing installation
 - --host, -H <host> public host name or IP for generated configuration

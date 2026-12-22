@@ -80,7 +80,11 @@ func parseTrojan(u *url.URL) (Link, error) {
 	if err != nil {
 		return Link{}, err
 	}
-	return Link{Endpoint: endpoint, User: User{UserLabel: labelFromURL(u), Credential: credential}, Unknown: unknown(query, trojanKnown)}, nil
+	unknownParams := unknown(query, trojanKnown)
+	if endpoint.CommunicationPort, endpoint.CommunicationPath, err = communicationFromQuery(unknownParams); err != nil {
+		return Link{}, err
+	}
+	return Link{Endpoint: endpoint, User: User{UserLabel: labelFromURL(u), Credential: credential}, Unknown: unknownParams}, nil
 }
 
 func parseVLESS(u *url.URL) (Link, error) {
@@ -113,6 +117,9 @@ func parseVLESS(u *url.URL) (Link, error) {
 		return Link{}, err
 	}
 	unknownParams := unknown(query, vlessKnown)
+	if endpoint.CommunicationPort, endpoint.CommunicationPath, err = communicationFromQuery(unknownParams); err != nil {
+		return Link{}, err
+	}
 	if endpoint.XHTTP != nil {
 		delete(unknownParams, "host")
 		delete(unknownParams, "path")
@@ -177,6 +184,7 @@ func newURL(scheme string, endpoint Endpoint, user User, values url.Values) *url
 		tls.PinnedPeerCertSHA256, tls.VerifyPeerCertByName = "", ""
 	}
 	writeTLS(values, tls)
+	writeCommunication(values, endpoint)
 	u := &url.URL{Scheme: scheme, Host: net.JoinHostPort(endpoint.Host, strconv.Itoa(endpoint.Port)), User: url.User(ActiveCredential(user)), RawQuery: values.Encode()}
 	if strings.TrimSpace(user.UserLabel) != "" {
 		u.Fragment = user.UserLabel

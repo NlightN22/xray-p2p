@@ -1,3 +1,5 @@
+
+from tests.host._communication import pin_default_communication
 import time
 import uuid
 import subprocess
@@ -511,7 +513,7 @@ def xp2p_client_runner(
         )
 
     def _runner(*args: str, check: bool = False):
-        cmd = list(args)
+        cmd = pin_default_communication(list(args))
         pending_targets = {
             ("client", "list"),
             ("client", "forward", "list"),
@@ -586,7 +588,7 @@ def xp2p_server_runner(
         )
 
     def _runner(*args: str, check: bool = False):
-        cmd = list(args)
+        cmd = pin_default_communication(list(args))
         pending_targets = {
             ("client", "list"),
             ("client", "forward", "list"),

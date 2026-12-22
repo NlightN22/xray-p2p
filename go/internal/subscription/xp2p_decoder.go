@@ -3,6 +3,7 @@ package subscription
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
@@ -54,6 +55,17 @@ func (d XP2PControlDecoder) Decode(raw RawSnapshot) (Snapshot, error) {
 	if flow := strings.TrimSpace(value.Parameters["flow"]); flow != "" {
 		profile.Metadata["flow"] = flow
 	}
+	communicationPort := 0
+	if raw := value.Parameters[controlplane.ParameterCommunicationPort]; raw != "" {
+		if communicationPort, err = strconv.Atoi(raw); err != nil || communicationPort < 1 || communicationPort > 65535 {
+			return Snapshot{}, fmt.Errorf("decode XP2P subscription: invalid communication port")
+		}
+	}
+	communicationPath, err := tunnel.NormalizeCommunicationPath(value.Parameters[controlplane.ParameterCommunicationPath])
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("decode XP2P subscription: %w", err)
+	}
+	profile.CommunicationPort, profile.CommunicationPath = tunnel.NormalizeCommunication(communicationPort, communicationPath)
 	profile, err = tunnel.Normalize(profile)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("decode XP2P subscription profile: %w", err)

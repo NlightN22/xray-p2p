@@ -244,6 +244,7 @@ func runClientDeploy(ctx context.Context, cfg config.Config, args []string) int 
 			pingOpts.PinnedPeerCertSHA256 = tlsSettings.PinnedPeerCertSHA256
 			pingOpts.User = tlsSettings.User
 			pingOpts.Credential = tlsSettings.Credential
+			pingOpts.CommunicationPath = tlsSettings.CommunicationPath
 		}
 		if err := waitForPing(ctx, markerTarget, pingOpts, socksPingTimeout); err != nil {
 			completionState = "FAIL ping"

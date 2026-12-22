@@ -5,9 +5,11 @@ import (
 	"strings"
 	"time"
 
+	clishared "github.com/NlightN22/xray-p2p/go/internal/cli/common"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	deploylink "github.com/NlightN22/xray-p2p/go/internal/deploy/link"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
+	"github.com/NlightN22/xray-p2p/go/internal/server"
 )
 
 type serverDeployOptions struct {
@@ -16,6 +18,9 @@ type serverDeployOptions struct {
 	DiagPort string
 	Once     bool
 	Timeout  time.Duration
+
+	CommunicationPort string
+	CommunicationPath string
 }
 
 func runServerDeploy(ctx context.Context, cfg config.Config, opts serverDeployOptions) int {
@@ -56,6 +61,10 @@ func runServerDeploy(ctx context.Context, cfg config.Config, opts serverDeployOp
 		Once:       opts.Once,
 		Timeout:    opts.Timeout,
 		Cfg:        cfg,
+		Communication: server.CommunicationRequest{
+			Port: clishared.FirstNonEmpty(opts.CommunicationPort, opts.DiagPort),
+			Path: opts.CommunicationPath,
+		},
 	}
 	if srv.Timeout <= 0 {
 		srv.Timeout = 10 * time.Minute

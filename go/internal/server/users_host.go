@@ -288,6 +288,9 @@ func GetUserLink(ctx context.Context, opts UserLinkOptions) (UserLink, error) {
 	} else {
 		link, err = buildTrojanLink(params.host, params.port, client.Password, client.Email, params.tlsEnabled, params.pinnedPeerSHA256, params.verifyPeerCertName)
 	}
+	if err == nil {
+		link, err = linkWithCommunication(link, params.communication)
+	}
 	if err != nil {
 		return UserLink{}, err
 	}

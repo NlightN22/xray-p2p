@@ -108,6 +108,8 @@ func buildClientInstallBase(installDir, configDir string, opts InstallOptions) (
 			Security:              profile.Security,
 			Flow:                  profile.Flow,
 			XHTTP:                 profile.XHTTP,
+			CommunicationPort:     opts.CommunicationPort,
+			CommunicationPath:     opts.CommunicationPath,
 			HeartbeatMode:         strings.TrimSpace(opts.HeartbeatMode),
 			AllowInsecureOverride: opts.AllowInsecureOverride,
 			Force:                 opts.Force,

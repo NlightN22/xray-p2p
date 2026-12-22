@@ -25,6 +25,8 @@ type deployServer struct {
 	Once       bool
 	Timeout    time.Duration
 	Cfg        config.Config
+	// Communication holds the values requested on the command line.
+	Communication server.CommunicationRequest
 }
 
 type runSignal struct {

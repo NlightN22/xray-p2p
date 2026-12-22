@@ -14,6 +14,7 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/diagnostics/ping"
 	"github.com/NlightN22/xray-p2p/go/internal/server"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
 const tunnelConfigSentinel = "__xp2p_tunnel_config__"
@@ -23,6 +24,7 @@ type pingCommandOptions struct {
 	Count          int
 	TimeoutSec     int
 	Port           int
+	Path           string
 	Protocol       string
 	Continuous     bool
 	TunnelEndpoint string
@@ -54,6 +56,7 @@ func newPingCommand(cfg func() config.Config) *cobra.Command {
 	flags.IntVarP(&opts.Count, "count", "N", opts.Count, "number of echo requests to send")
 	flags.IntVarP(&opts.TimeoutSec, "timeout", "t", opts.TimeoutSec, "per-request timeout in seconds (optional)")
 	flags.IntVarP(&opts.Port, "port", "P", opts.Port, "target port (default 62022)")
+	flags.StringVarP(&opts.Path, "communication-path", "Y", "", "communication URL path of the target")
 	flags.StringVarP(&opts.Protocol, "proto", "o", "", "probe protocol: https (default, alias tcp) or udp")
 	flags.BoolVarP(&opts.Continuous, "continuous", "C", false, "send ping requests until interrupted")
 	flags.StringVarP(&opts.TunnelEndpoint, "tunnel", "T", "", "route ping through xp2p tunnel (SOCKS5 host:port); omit value to auto-detect from xp2p config")
@@ -80,6 +83,12 @@ func runPingCommand(ctx context.Context, cfg config.Config, opts pingCommandOpti
 	var clientSocksAddr string
 	var serverSocksAddr string
 
+	communicationPath, err := tunnel.NormalizeCommunicationPath(opts.Path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "xp2p ping: %v\n", err)
+		return 2
+	}
+
 	pingOpts := ping.Options{
 		Count:         opts.Count,
 		Timeout:       time.Duration(opts.TimeoutSec) * time.Second,
@@ -90,10 +99,11 @@ func runPingCommand(ctx context.Context, cfg config.Config, opts pingCommandOpti
 		AllowInsecure: cfg.Client.AllowInsecure,
 		Continuous:    opts.Continuous,
 		UDP:           strings.EqualFold(strings.TrimSpace(opts.Protocol), "udp"),
+
+		CommunicationPath: communicationPath,
 	}
 
 	var socksAddr string
-	var err error
 	if autoTunnel {
 		clientSocksAddr, serverSocksAddr, err = detectSocksProxies(cfg)
 		if err != nil {
@@ -154,6 +164,9 @@ func runPingCommand(ctx context.Context, cfg config.Config, opts pingCommandOpti
 				pingOpts.PinnedPeerCertSHA256 = tlsSettings.PinnedPeerCertSHA256
 				pingOpts.User = tlsSettings.User
 				pingOpts.Credential = tlsSettings.Credential
+				if communicationPath == "" {
+					pingOpts.CommunicationPath = tlsSettings.CommunicationPath
+				}
 			}
 			host = markerTarget
 			pingOpts.Port = markerPort

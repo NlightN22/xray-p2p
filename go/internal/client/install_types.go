@@ -46,6 +46,9 @@ type InstallOptions struct {
 	TunAddr               string
 	TunMode               string
 	TunModeSet            bool
+	// Zero values mean the default communication port and no path.
+	CommunicationPort int
+	CommunicationPath string
 }
 
 // RunOptions controls execution of the xray-core client process.

@@ -162,10 +162,10 @@ func (r *heartbeatRunner) pingEndpoint(parent context.Context, endpoint clientEn
 	targetHost, err := markerIPForIndex(index)
 	if err != nil {
 		logging.Warn("client heartbeat marker allocation failed", "host", endpoint.Hostname, "tag", endpoint.Tag, "err", err)
-		_, _ = r.updateLocalHeartbeatAttempt(endpoint, heartbeatEndpointID(endpoint, "", DiagnosticsMarkerPort), boolPointer(false), 0, false, heartbeat.CapabilityUnknown, heartbeat.FailureStageMarker, err.Error())
+		_, _ = r.updateLocalHeartbeatAttempt(endpoint, heartbeatEndpointID(endpoint, "", endpoint.communicationPort()), boolPointer(false), 0, false, heartbeat.CapabilityUnknown, heartbeat.FailureStageMarker, err.Error())
 		return
 	}
-	port := DiagnosticsMarkerPort
+	port := endpoint.communicationPort()
 	endpointID := heartbeatEndpointID(endpoint, targetHost, port)
 	reporter := heartbeatPingReporter{}
 	client := r.heartbeatControlClient(endpoint)

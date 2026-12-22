@@ -25,6 +25,9 @@ type Manifest struct {
 	TrojanUser     string `json:"user,omitempty"`
 	TrojanPassword string `json:"password,omitempty"`
 	ExpiresAt      int64  `json:"exp,omitempty"`
+
+	CommunicationPort string `json:"communication_port,omitempty"`
+	CommunicationPath string `json:"communication_path,omitempty"`
 }
 
 // Validate checks required fields and basic consistency.
@@ -54,6 +57,8 @@ func Normalize(m Manifest) Manifest {
 	m.TrojanPort = strings.TrimSpace(m.TrojanPort)
 	m.TrojanUser = strings.TrimSpace(m.TrojanUser)
 	m.TrojanPassword = strings.TrimSpace(m.TrojanPassword)
+	m.CommunicationPort = strings.TrimSpace(m.CommunicationPort)
+	m.CommunicationPath = strings.TrimSpace(m.CommunicationPath)
 	return m
 }
 

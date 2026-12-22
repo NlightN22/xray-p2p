@@ -25,6 +25,7 @@ const (
 
 type Runtime struct {
 	Endpoint      Endpoint       `json:"endpoint"`
+	Previous      *Endpoint      `json:"previous,omitempty"`
 	Subscription  Subscription   `json:"subscription"`
 	AuthUsers     []AuthUser     `json:"auth_users,omitempty"`
 	RotationUsers []RotationUser `json:"rotation_users,omitempty"`
@@ -63,6 +64,7 @@ type Endpoint struct {
 	Scheme string `json:"scheme"`
 	Host   string `json:"host,omitempty"`
 	Port   int    `json:"port"`
+	Path   string `json:"path,omitempty"`
 }
 
 type AuthUser struct {

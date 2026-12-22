@@ -191,6 +191,16 @@ installDone:
 		} else if req, reqErr := apply.NewRequest(apply.RoleServer); reqErr == nil {
 			_ = apply.WriteRequest(config.ApplyRequestPath(), req, config.AuditLogPath())
 		}
+		serverCfg := s.Cfg.Server
+		serverCfg.TrojanPort = port
+		if _, err := server.InitCommunication(serverCfg, server.CommunicationRequest{
+			Port: clishared.FirstNonEmpty(man.CommunicationPort, s.Communication.Port),
+			Path: clishared.FirstNonEmpty(man.CommunicationPath, s.Communication.Path),
+		}); err != nil {
+			_ = writeLine(rw, "ERR "+err.Error())
+			notifyFailure(results)
+			return
+		}
 	}
 
 	if err := serverUserStageFunc(ctx, server.AddUserOptions{InstallDir: installDir, ConfigDir: configDir, UserID: userID, Password: password, Host: host, Force: true}); err != nil {

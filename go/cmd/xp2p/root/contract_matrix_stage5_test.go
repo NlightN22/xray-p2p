@@ -28,6 +28,8 @@ var stage5Paths = []string{
 	"xp2p client service status",
 	"xp2p client service stop",
 	"xp2p server cert set",
+	"xp2p server communication retire",
+	"xp2p server communication set",
 	"xp2p server mode",
 	"xp2p server remove",
 	"xp2p server service restart",
@@ -39,6 +41,8 @@ var stage5Paths = []string{
 func registerStage5ContractCases(registry map[string]contractCase) {
 	registry["xp2p client remove"] = stage5ClientRemoveCase()
 	registry["xp2p server cert set"] = stage5ServerCertSetCase()
+	registry["xp2p server communication retire"] = stage5CommunicationCase("retire")
+	registry["xp2p server communication set"] = stage5CommunicationCase("set", "--communication-port", "31000", "--communication-path", "/contract")
 	registry["xp2p server remove"] = stage5ServerRemoveCase()
 	for _, role := range []string{"client", "server"} {
 		for _, action := range []string{"start", "stop", "restart"} {
@@ -108,6 +112,27 @@ func stage5ServerCertSetCase() contractCase {
 			t.Cleanup(restore)
 		},
 		"server cert set completed",
+	)
+}
+
+func stage5CommunicationCase(action string, flags ...string) contractCase {
+	args := append([]string{"server", "communication", action}, flags...)
+	return stage5MutationCase(
+		args,
+		args,
+		"server communication "+action,
+		func(t *testing.T, mode string) {
+			stage5BaseSetup(t)
+			writeStage5InstallConfig(t)
+			if mode != "error" {
+				return
+			}
+			path := filepath.Join(os.Getenv("XP2P_CONFIG_ROOT"), layout.ServerConfigFileName)
+			if err := os.WriteFile(path, []byte("[server]\ncommunication_path = \"/a b\"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"server communication "+action+" completed",
 	)
 }
 

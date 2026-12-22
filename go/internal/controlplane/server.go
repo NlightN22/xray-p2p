@@ -296,6 +296,11 @@ func (h *handler) subscription(w http.ResponseWriter, r *http.Request) {
 		}
 		sub = rebuilt
 	}
+	sub, subErr := subscriptionFor(r, sub, h.now())
+	if subErr != nil {
+		writeError(w, http.StatusInternalServerError, subErr.Error())
+		return
+	}
 	if known := strings.TrimSpace(r.Header.Get(HeaderKnownGeneration)); known != "" && known == sub.Generation {
 		w.WriteHeader(http.StatusNoContent)
 		return

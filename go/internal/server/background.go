@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -38,6 +39,9 @@ type Options struct {
 	ListenAddr          string
 	Quiet               bool
 	ResourceLogInterval time.Duration
+	// FollowRuntime listens on the ports of the Live runtime instead of Port,
+	// which then only serves while no runtime is available.
+	FollowRuntime bool
 }
 
 // StartBackground launches the HTTPS control endpoint. It is shut down
@@ -80,16 +84,23 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 	if err != nil {
 		return nil, err
 	}
-	ln, err := net.Listen("tcp", listenAddr)
+	loadRuntime := func() (controlplane.Runtime, error) {
+		return controlplane.LoadRuntimeFile(filepath.Join(liveDir, layout.RuntimeMetaFileName))
+	}
+	var ln net.Listener
+	var closers []io.Closer
+	if opts.FollowRuntime {
+		ln, err = listenRuntimePorts(ctx, port, loadRuntime)
+	} else if ln, err = net.Listen("tcp", listenAddr); err == nil {
+		closers = append(closers, startUDPProbe(listenAddr))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("start HTTPS control listener %s: %w", listenAddr, err)
 	}
-	handler := testControlFaultHandler(controlplane.NewHandler(controlplane.HandlerOptions{
-		LoadRuntime: func() (controlplane.Runtime, error) {
-			return controlplane.LoadRuntimeFile(filepath.Join(liveDir, layout.RuntimeMetaFileName))
-		},
-		Heartbeat: hbStore,
-		HAStore:   haStore,
+	handler := testControlFaultHandler(controlplane.PrefixHandler(controlplane.NewHandler(controlplane.HandlerOptions{
+		LoadRuntime: loadRuntime,
+		Heartbeat:   hbStore,
+		HAStore:     haStore,
 		ReloadHA: func(store *ha.Store) error {
 			fresh, err := LoadHAReplication(config.ConfigPath(layout.ServerConfigFileName))
 			if err != nil {
@@ -103,9 +114,9 @@ func StartBackground(ctx context.Context, opts Options) (*BackgroundServer, erro
 		ReportError: func(operation string, err error) {
 			logging.Error("control operation failed", "operation", operation, "err", err)
 		},
-	}))
+	}), acceptedPrefixes(loadRuntime)))
 	srv := xnethttp.NewServer(handler, xnethttp.ServerOptions{})
-	owner := startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS control server", opts.ResourceLogInterval, startUDPProbe(listenAddr))
+	owner := startOwnedHTTPServer(ctx, ln, srv, certPath, keyPath, "HTTPS control server", opts.ResourceLogInterval, closers...)
 	unregister := runtimeprobe.Register("control-server", func() map[string]int64 {
 		metrics := srv.Metrics()
 		return map[string]int64{

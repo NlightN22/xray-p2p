@@ -1,6 +1,8 @@
 package root
 
 var serverOutputAudits = map[string]outputAudit{
+	"xp2p server communication retire":         {"stop serving previous communication values", "server_communication.go logger; registered mutation result", "configuration and persistence diagnostics", "Desired server configuration and apply request", "none", "none", "public automation contract"},
+	"xp2p server communication set":            {"change the communication port and path", "server_communication.go logger; registered mutation result", "configuration and persistence diagnostics", "Desired server configuration and apply request", "none", "none", "public automation contract"},
 	"xp2p server cert set":                     {"set server certificate source", "command_cert.go/server_cert.go human renderer; registered mutation result", "flag, certificate, filesystem, and persistence diagnostics", "Desired server config and certificate files", "private key is input-only and never returned", "JSON forces Cobra --quiet", "Linux and Windows certificate tests"},
 	"xp2p server cert state":                   {"show server certificate state", "server_cert_state.go typed state and human renderer", "certificate and filesystem inspection diagnostics", "Desired/Live config and certificate files", "certificate metadata only; no private key", "none", "Linux and Windows certificate tests"},
 	"xp2p server debug bundle":                 {"create server debug archive", "server_debug.go archive result and human log", "archive, filesystem, and diagnostics collection errors", "installed server files and logs", "none", "none", "operators and support tooling"},

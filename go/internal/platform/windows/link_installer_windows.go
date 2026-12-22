@@ -72,5 +72,7 @@ func buildInstallOptionsFromLink(cfg config.Config, link tunnel.Link) (client.In
 		TunName:              cfg.Client.TunName,
 		TunMTU:               cfg.Client.TunMTU,
 		TunAddr:              cfg.Client.TunAddr,
+		CommunicationPort:    endpoint.CommunicationPort,
+		CommunicationPath:    endpoint.CommunicationPath,
 	}, nil
 }

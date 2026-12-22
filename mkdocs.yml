@@ -33,6 +33,7 @@ plugins:
             Operations: Эксплуатация
             TUN Setup: Настройка TUN
             Diagnostics & NAT helpers: Диагностика и NAT-хелперы
+            Communication port and path: Коммуникационный порт и путь
             Service Control: Управление сервисом
             Backup & Migration: Резервное копирование и миграция
             Shell Completion: Автодополнение shell
@@ -63,6 +64,7 @@ nav:
       - TUN Setup: operations/tun-setup.md
       - Server Certificates: operations/server-certificates.md
       - Diagnostics & NAT helpers: operations/diagnostics.md
+      - Communication port and path: operations/communication-port.md
       - Service Control: operations/service-control.md
       - Backup & Migration: operations/backup-and-migration.md
       - Xray 26.11.9 Upgrade: operations/xray-26.11.9-upgrade-preparation.md

@@ -71,6 +71,9 @@ type Endpoint struct {
 	XHTTP      *XHTTPConfig      `json:"xhttp,omitempty" toml:"xhttp,omitempty"`
 	TLS        TLSMetadata       `json:"tls,omitempty" toml:"tls,omitempty"`
 	Metadata   map[string]string `json:"metadata,omitempty" toml:"metadata,omitempty"`
+	// Zero values mean the default communication port and no path.
+	CommunicationPort int    `json:"communication_port,omitempty" toml:"communication_port,omitempty"`
+	CommunicationPath string `json:"communication_path,omitempty" toml:"communication_path,omitempty"`
 }
 
 func DefaultProfile(profile Profile) (Endpoint, error) {

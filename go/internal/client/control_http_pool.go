@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
 	ownedhttp "github.com/NlightN22/xray-p2p/go/internal/nethttp"
 )
 
@@ -32,7 +33,12 @@ func newControlHTTPPool(timeout time.Duration, socksAddress string) *controlHTTP
 	return pool
 }
 
+// client returns the pooled connection owner that targets the endpoint's communication path.
 func (p *controlHTTPPool) client(endpoint clientEndpointRecord) ownedhttp.OwnedClient {
+	return controlplane.WithPrefix(p.pooled(endpoint), endpoint.CommunicationPath)
+}
+
+func (p *controlHTTPPool) pooled(endpoint clientEndpointRecord) ownedhttp.OwnedClient {
 	key := controlHTTPClientKey(endpoint, p.socks, p.timeout)
 	if !p.testLeak {
 		if client := p.clients[key]; client != nil {

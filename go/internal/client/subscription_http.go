@@ -48,6 +48,7 @@ func fetchSubscriptionConditional(ctx context.Context, client ownedhttp.Doer, en
 	if strings.TrimSpace(knownGeneration) != "" {
 		req.Header.Set(controlplane.HeaderKnownGeneration, strings.TrimSpace(knownGeneration))
 	}
+	req.Header.Set(controlplane.HeaderCapabilities, controlplane.CapabilityCommunication)
 	resp, err := client.Do(req)
 	if err != nil {
 		return controlplane.Subscription{}, err

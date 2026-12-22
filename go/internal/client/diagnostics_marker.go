@@ -54,7 +54,7 @@ func diagnosticsMarkerRulesWithMux(endpoints []clientEndpointRecord, muxEnabled 
 			"type":        "field",
 			"ruleTag":     xrayrule.DiagnosticsMarker("client", outboundTag),
 			"ip":          []string{markerIP + "/32"},
-			"port":        fmt.Sprintf("%d", DiagnosticsMarkerPort),
+			"port":        fmt.Sprintf("%d", ep.communicationPort()),
 			"outboundTag": outboundTag,
 		})
 	}

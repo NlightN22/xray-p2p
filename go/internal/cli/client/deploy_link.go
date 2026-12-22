@@ -20,6 +20,9 @@ func buildDeployLink(opts *deployOptions) (string, error) {
 		TrojanPort:     strings.TrimSpace(opts.manifest.trojanPort),
 		TrojanUser:     strings.TrimSpace(opts.manifest.trojanUser),
 		TrojanPassword: strings.TrimSpace(opts.manifest.trojanPassword),
+
+		CommunicationPort: strings.TrimSpace(opts.manifest.communicationPort),
+		CommunicationPath: strings.TrimSpace(opts.manifest.communicationPath),
 	}
 	linkURL, enc, err := deploylink.Build(opts.runtime.remoteHost, opts.runtime.deployPort, manifest, deployLinkTTL)
 	if err != nil {

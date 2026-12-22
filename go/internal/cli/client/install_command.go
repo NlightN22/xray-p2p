@@ -35,6 +35,8 @@ func runClientInstall(ctx context.Context, cfg config.Config, args []string) int
 	force := fs.Bool("force", false, "replace existing endpoint configuration")
 	tunMode := fs.String("tun-mode", "", "TUN routing mode: split or full")
 	_ = fs.Bool("quiet", false, "do not prompt during JSON execution")
+	communicationPort := fs.String("communication-port", "", "server communication port")
+	communicationPath := fs.String("communication-path", "", "server communication URL path")
 
 	if err := fs.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -194,6 +196,12 @@ func runClientInstall(ctx context.Context, cfg config.Config, args []string) int
 		TunAddr:               cfg.Client.TunAddr,
 		TunMode:               cfg.Client.TunMode,
 		TunModeSet:            false,
+	}
+	var communicationErr error
+	opts.CommunicationPort, opts.CommunicationPath, communicationErr = installCommunication(linkData, *communicationPort, *communicationPath)
+	if communicationErr != nil {
+		logging.Error("xp2p client install: invalid communication settings", "err", communicationErr)
+		return 2
 	}
 	if _, err := normalizeProfileSelection(opts.Profile); err != nil {
 		logging.Error("xp2p client install: invalid --profile", "err", err)

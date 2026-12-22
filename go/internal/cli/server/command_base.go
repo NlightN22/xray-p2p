@@ -66,6 +66,7 @@ func NewCommand(cfg commandConfig) *cobra.Command {
 		newServerModeCmd(cfg),
 		newServerProfileCmd(cfg),
 		newServerHACmd(cfg),
+		newServerCommunicationCmd(cfg),
 	)
 	dnsForwardMaybeAdd(cmd, cfg)
 	bindServerMutationResults(cmd)

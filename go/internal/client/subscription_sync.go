@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -150,7 +149,7 @@ func (r subscriptionSyncRunner) runOnce(ctx context.Context) {
 		}
 		credential := secret
 		rotationPending := false
-		controlPort := remoteControlPort()
+		controlPort := endpoint.communicationPort()
 		client := r.clients.client(endpoint)
 		rotation, rotationErr := fetchRotation(ctx, client, endpoint, controlPort, secret)
 		if rotationErr != nil {
@@ -203,14 +202,6 @@ func (r subscriptionSyncRunner) runOnce(ctx context.Context) {
 	}
 }
 
-func remoteControlPort() int {
-	port, err := strconv.Atoi(DefaultDiagnosticsPort)
-	if err != nil || port <= 0 || port > 65535 {
-		return 62022
-	}
-	return port
-}
-
 func subscriptionCandidate(current clientInstallState, endpoint clientEndpointRecord, sub controlplane.Subscription, secret string) (clientInstallState, error) {
 	data, err := json.Marshal(sub)
 	if err != nil {
@@ -242,6 +233,7 @@ func subscriptionCandidate(current clientInstallState, endpoint clientEndpointRe
 			profile.XHTTP.MaxConnections = record.XHTTP.MaxConnections
 		}
 		record.XHTTP = profile.XHTTP
+		record.CommunicationPort, record.CommunicationPath = profile.CommunicationPort, profile.CommunicationPath
 		record.Hostname = profile.Host
 		record.Address = subscriptionAddress(endpoint, profile.Host)
 		record.Port = profile.Port

@@ -37,6 +37,8 @@ func buildInstallOptionsFromLink(cfg config.Config, link trojanLink) client.Inst
 		TunMTU:               cfg.Client.TunMTU,
 		TunAddr:              cfg.Client.TunAddr,
 		TunMode:              cfg.Client.TunMode,
+		CommunicationPort:    endpoint.CommunicationPort,
+		CommunicationPath:    endpoint.CommunicationPath,
 	}
 	// Trojan links keep the historic defaults; VLESS needs the full profile.
 	if strings.EqualFold(endpoint.Protocol, "vless") {

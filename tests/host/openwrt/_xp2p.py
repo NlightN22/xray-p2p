@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from tests.host._communication import pin_default_communication
+
 import shlex
 import time
 from contextlib import contextmanager
@@ -25,7 +27,7 @@ def run_xp2p_live(host: Host, *args: str):
 
 
 def run_xp2p(host: Host, *args: str):
-    cmd = list(args)
+    cmd = pin_default_communication(list(args))
     pending_targets = {
         ("client", "list"),
         ("client", "forward", "list"),

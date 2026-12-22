@@ -155,7 +155,7 @@ def _text_link(output: str) -> str:
 
 def _runner(host):
     def run(*args: str, check: bool = False):
-        result = openwrt_env.run_xp2p(host, *args)
+        result = openwrt_env.run_xp2p_live(host, *args)
         if check:
             assert result.rc == 0, f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
         return result

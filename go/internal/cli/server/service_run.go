@@ -63,6 +63,7 @@ func runServerServiceRun(ctx context.Context, cfg config.Config, args []string) 
 		InstallDir:   installDir,
 		ConfigDir:    configDirName,
 		DiagPort:     common.FirstNonEmpty(strings.TrimSpace(*diagPort), cfg.Server.Port),
+		PinDiagPort:  strings.TrimSpace(*diagPort) != "",
 		MaxRestarts:  *maxRestarts,
 		RestartDelay: *restartDelay,
 		TunEnabled:   cfg.Server.TunEnabled,

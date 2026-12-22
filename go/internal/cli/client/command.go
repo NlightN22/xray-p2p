@@ -130,6 +130,8 @@ func newClientInstallCmd(cfg commandConfig) *cobra.Command {
 	flags.BoolP("force", "f", false, "replace existing endpoint configuration")
 	flags.StringP("mode", "M", "", "target client mode (proxy or tun; also supports tun:split or tun:full)")
 	flags.StringP("tun-mode", "m", "", "TUN routing mode (split or full)")
+	flags.StringP("communication-port", "Q", "", "server communication port (overrides --link)")
+	flags.StringP("communication-path", "Y", "", "server communication URL path (overrides --link)")
 	_ = cmd.RegisterFlagCompletionFunc("mode", func(_ *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
 		return []string{"proxy", "tun", "tun:split", "tun:full"}, cobra.ShellCompDirectiveNoFileComp
 	})
@@ -229,6 +231,8 @@ func newClientDeployCmd(cfg commandConfig) *cobra.Command {
 	flags.StringP("mode", "M", "", "target client mode (proxy or tun; also supports tun:split or tun:full)")
 	flags.StringP("tun-mode", "m", "", "TUN routing mode (split or full)")
 	flags.BoolP("force", "f", false, "allow changing existing tun mode")
+	flags.StringP("communication-port", "Q", "", "communication port for a new server (random when omitted)")
+	flags.StringP("communication-path", "Y", "", "communication URL path for a new server, / for none")
 	_ = cmd.RegisterFlagCompletionFunc("mode", func(_ *cobra.Command, _ []string, _ string) ([]string, cobra.ShellCompDirective) {
 		return []string{"proxy", "tun", "tun:split", "tun:full"}, cobra.ShellCompDirectiveNoFileComp
 	})

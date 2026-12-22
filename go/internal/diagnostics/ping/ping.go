@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
 	ownedhttp "github.com/NlightN22/xray-p2p/go/internal/nethttp"
 	"github.com/NlightN22/xray-p2p/go/internal/server"
@@ -32,6 +33,8 @@ type Options struct {
 	Silent               bool
 	UDP                  bool
 	HTTPClient           ownedhttp.Doer
+	// CommunicationPath is ignored with a caller-owned HTTPClient, which already targets it.
+	CommunicationPath string
 }
 
 // Reporter is invoked when an HTTPS ping succeeds.
@@ -90,7 +93,7 @@ func Run(ctx context.Context, target string, opts Options) (runErr error) {
 		defer func() {
 			runErr = errors.Join(runErr, shutdownHTTPClient(client))
 		}()
-		opts.HTTPClient = client
+		opts.HTTPClient = controlplane.WithPrefix(client, opts.CommunicationPath)
 	}
 
 	port := opts.Port

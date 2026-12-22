@@ -105,6 +105,8 @@ var outputContractInventory = map[string]outputContract{
 	"xp2p nat-redirect list":                   payloadContract("xp2p nat-redirect list"),
 	"xp2p nat-redirect remove":                 jsonContract("xp2p nat-redirect remove"),
 	"xp2p server cert set":                     jsonContract("xp2p server cert set"),
+	"xp2p server communication retire":         jsonContract("xp2p server communication retire"),
+	"xp2p server communication set":            jsonContract("xp2p server communication set"),
 	"xp2p server cert state":                   payloadContract("xp2p server cert state"),
 	"xp2p server debug bundle":                 payloadContract("xp2p server debug bundle"),
 	"xp2p server dns-forward add":              jsonContract("xp2p server dns-forward add"),

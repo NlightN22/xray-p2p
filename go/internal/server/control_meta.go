@@ -8,10 +8,14 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
+	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
 func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPath, keyPath, statePath string) (controlplane.Runtime, error) {
-	controlPort := parsePortOrDefault(cfg.Server.Port, parsePortOrDefault(DefaultPort, 62022))
+	communication, err := CurrentCommunication(cfg.Server)
+	if err != nil {
+		return controlplane.Runtime{}, err
+	}
 	trojanPort := parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort)
 	host := controlHost(cfg, certPath)
 	tlsMeta := controlTLSMetadata(host, certPath, keyPath)
@@ -27,6 +31,12 @@ func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPat
 		parameters["xhttp_path"] = endpoint.XHTTP.Path
 		parameters["xhttp_mode"] = endpoint.XHTTP.Mode
 		parameters["xhttp_host"] = endpoint.XHTTP.Host
+	}
+	if port, path := tunnel.NormalizeCommunication(communication.Port, communication.Path); port != 0 || path != "" {
+		parameters[controlplane.ParameterCommunicationPort] = strconv.Itoa(communication.Port)
+		if path != "" {
+			parameters[controlplane.ParameterCommunicationPath] = path
+		}
 	}
 	sub, err := controlplane.BuildSubscription(controlplane.Subscription{
 		Profile:    string(endpoint.Profile),
@@ -46,12 +56,20 @@ func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPat
 		Endpoint: controlplane.Endpoint{
 			Scheme: "https",
 			Host:   host,
-			Port:   controlPort,
+			Port:   communication.Port,
+			Path:   communication.Path,
 		},
 		Subscription:  sub,
 		AuthUsers:     controlAuthUsers(activeServerUsers(desired.Users), time.Now().UTC()),
 		RotationUsers: controlRotationUsers(desired.Users),
 		TLS:           tlsMeta,
+	}
+	if raw := strings.TrimSpace(cfg.Server.PreviousCommunicationPort); raw != "" {
+		path, err := tunnel.NormalizeCommunicationPath(cfg.Server.PreviousCommunicationPath)
+		if err != nil {
+			return controlplane.Runtime{}, err
+		}
+		runtime.Previous = &controlplane.Endpoint{Scheme: "https", Host: host, Port: parsePortOrDefault(raw, communication.Port), Path: path}
 	}
 	generation, err := LoadHAGeneration(statePath)
 	if err != nil {

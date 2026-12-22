@@ -32,6 +32,8 @@ func runtimeDesiredToClientInstallState(desired runtimeDesired) clientInstallSta
 				VerifyPeerCertByName: ep.VerifyPeerCertByName,
 				HeartbeatMode:        heartbeat.Mode(ep.HeartbeatMode),
 				ALPN:                 normalizeALPN(ep.ALPN),
+				CommunicationPort:    ep.CommunicationPort,
+				CommunicationPath:    ep.CommunicationPath,
 			})
 		}
 	}

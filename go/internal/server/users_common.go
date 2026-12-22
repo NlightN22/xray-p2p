@@ -277,6 +277,7 @@ type trojanLinkParams struct {
 	tlsEnabled         bool
 	pinnedPeerSHA256   string
 	verifyPeerCertName string
+	communication      Communication
 }
 
 func resolveTrojanLinkParams(configPath string, configDir string, hostOverride string) (trojanLinkParams, error) {
@@ -290,6 +291,11 @@ func resolveTrojanLinkParams(configPath string, configDir string, hostOverride s
 	port := parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort)
 	endpoint, err := serverTunnelEndpoint(cfg.Server)
 	profile := endpoint.Profile
+	if err != nil {
+		return trojanLinkParams{}, err
+	}
+
+	communication, err := CurrentCommunication(cfg.Server)
 	if err != nil {
 		return trojanLinkParams{}, err
 	}
@@ -336,5 +342,6 @@ func resolveTrojanLinkParams(configPath string, configDir string, hostOverride s
 		tlsEnabled:         tlsEnabled,
 		pinnedPeerSHA256:   pinnedSHA,
 		verifyPeerCertName: verifyName,
+		communication:      communication,
 	}, nil
 }

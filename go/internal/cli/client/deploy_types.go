@@ -12,6 +12,9 @@ type manifestOptions struct {
 	tunMode        string
 	tunModeSet     bool
 	force          bool
+
+	communicationPort string
+	communicationPath string
 }
 
 type runtimeOptions struct {

@@ -27,7 +27,8 @@ Its readiness response advertises the `xp2p-diag` capability so clients know
 that a successful tunnel ping is the complete health check and must not send a
 fictitious heartbeat report.
 
-Direct ping (no tunnel, defaults to TCP/62022):
+Direct ping (no tunnel, defaults to TCP/62022; see
+[Communication port and path](communication-port.md) for other values):
 
 ```console
 xp2p ping <host>

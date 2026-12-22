@@ -27,3 +27,9 @@ on OpenWrt 24.10.2 x86_64.
   run on a device.
 - On apk systems, upgrade and removal with the client service or the full tunnel
   were not tested.
+
+## Communication port and path
+
+Upgraded servers and clients keep TCP/62022 without a path. New server
+installations draw random values. See
+[Communication port and path](communication-port.md).

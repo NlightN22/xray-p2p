@@ -24,6 +24,7 @@ func newServerDeployCmd(cfg commandConfig) *cobra.Command {
 	flags.StringVarP(&opts.Link, "link", "L", "", "deploy link (trojan://...)")
 	flags.StringVarP(&opts.DiagPort, "diag-service-port", "P", "", "diagnostics service port")
 	_ = cmd.MarkFlagRequired("link")
+	addCommunicationFlags(cmd, &opts.CommunicationPort, &opts.CommunicationPath)
 	flags.DurationVarP(&opts.Timeout, "timeout", "t", 10*time.Minute, "idle shutdown timeout")
 	return cmd
 }

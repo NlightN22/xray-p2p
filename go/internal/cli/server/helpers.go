@@ -10,13 +10,13 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/server"
 )
 
-func startDiagnostics(ctx context.Context, port, installDir string) context.CancelFunc {
+func startDiagnostics(ctx context.Context, port, installDir string, pinned bool) context.CancelFunc {
 	liveDir, err := config.LiveRoleDir(apply.RoleServer)
 	if err != nil {
 		logging.Warn("xp2p diagnostics: failed to resolve live config", "port", port, "err", err)
 		return nil
 	}
-	owner, err := server.StartBackground(ctx, server.Options{Port: port, InstallDir: installDir, LiveDir: liveDir})
+	owner, err := server.StartBackground(ctx, server.Options{Port: port, InstallDir: installDir, LiveDir: liveDir, FollowRuntime: !pinned})
 	if err != nil {
 		logging.Warn("xp2p diagnostics: failed to start ping responders", "port", port, "err", err)
 		return nil

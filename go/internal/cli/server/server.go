@@ -98,6 +98,9 @@ type serverInstallCommandOptions struct {
 	Profile   string
 	Force     bool
 	NoUser    bool
+
+	CommunicationPort string
+	CommunicationPath string
 }
 
 type serverRemoveCommandOptions struct {
@@ -123,6 +126,11 @@ func runServerInstall(ctx context.Context, cfg config.Config, opts serverInstall
 		logging.Error("xp2p server install: invalid options", "err", err)
 		return 1
 	}
+	installed, err := config.ServerConfigured()
+	if err != nil {
+		logging.Error("xp2p server install: read existing settings failed", "err", err)
+		return 1
+	}
 	if err := serverInstallFunc(ctx, installOpts); err != nil {
 		logging.Error("xp2p server install failed", "err", err)
 		return 1
@@ -138,6 +146,11 @@ func runServerInstall(ctx context.Context, cfg config.Config, opts serverInstall
 				_ = apply.WriteRequest(config.ApplyRequestPath(), req, config.AuditLogPath())
 			}
 		}
+	}
+
+	if err := saveInstallCommunication(cfg.Server, installOpts.Port, opts.CommunicationPort, opts.CommunicationPath, installed); err != nil {
+		logging.Error("xp2p server install: communication settings failed", "err", err)
+		return 1
 	}
 
 	var generated *credentialResult
@@ -234,7 +247,7 @@ func runServerRun(ctx context.Context, cfg config.Config, opts serverRunCommandO
 		return 1
 	}
 
-	cancelDiagnostics := startDiagnostics(ctx, cfg.Server.Port, execOpts.InstallDir)
+	cancelDiagnostics := startDiagnostics(ctx, cfg.Server.Port, execOpts.InstallDir, strings.TrimSpace(opts.DiagPort) != "")
 	if cancelDiagnostics != nil {
 		defer cancelDiagnostics()
 	}

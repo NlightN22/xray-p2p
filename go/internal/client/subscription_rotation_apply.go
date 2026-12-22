@@ -56,5 +56,5 @@ func (r subscriptionSyncRunner) verifyRotationTunnel(parent context.Context, end
 	}
 	ctx, cancel := context.WithTimeout(parent, r.timeout)
 	defer cancel()
-	return ping.Run(ctx, marker, ping.Options{Count: 1, Timeout: r.timeout, Port: DiagnosticsMarkerPort, SocksProxy: r.socks, User: endpoint.User, Credential: credential, ServerName: endpoint.ServerName, AllowInsecure: endpoint.AllowInsecure, PinnedPeerCertSHA256: endpoint.PinnedPeerCertSHA256, Silent: true})
+	return ping.Run(ctx, marker, ping.Options{Count: 1, Timeout: r.timeout, Port: endpoint.communicationPort(), CommunicationPath: endpoint.CommunicationPath, SocksProxy: r.socks, User: endpoint.User, Credential: credential, ServerName: endpoint.ServerName, AllowInsecure: endpoint.AllowInsecure, PinnedPeerCertSHA256: endpoint.PinnedPeerCertSHA256, Silent: true})
 }

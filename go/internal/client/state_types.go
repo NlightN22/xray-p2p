@@ -62,6 +62,12 @@ type clientEndpointRecord struct {
 	VerifyPeerCertByName string              `json:"verify_peer_cert_by_name" toml:"verify_peer_cert_by_name"`
 	Disabled             bool                `json:"disabled,omitempty" toml:"disabled,omitempty"`
 	HeartbeatMode        heartbeat.Mode      `json:"heartbeat_mode,omitempty" toml:"heartbeat_mode,omitempty"`
+	CommunicationPort    int                 `json:"communication_port,omitempty" toml:"communication_port,omitempty"`
+	CommunicationPath    string              `json:"communication_path,omitempty" toml:"communication_path,omitempty"`
+}
+
+func (e clientEndpointRecord) communicationPort() int {
+	return tunnel.CommunicationPortOrDefault(e.CommunicationPort)
 }
 
 type externalSubscriptionSource struct {

@@ -26,6 +26,9 @@ type installLink struct {
 	Security         string
 	Flow             string
 	XHTTP            *tunnel.XHTTPConfig
+
+	CommunicationPort int
+	CommunicationPath string
 }
 
 func parseInstallLink(raw string) (installLink, error) {
@@ -57,5 +60,29 @@ func parseInstallLink(raw string) (installLink, error) {
 		Security:         endpoint.Security,
 		Flow:             endpoint.Metadata["flow"],
 		XHTTP:            endpoint.XHTTP,
+
+		CommunicationPort: endpoint.CommunicationPort,
+		CommunicationPath: endpoint.CommunicationPath,
 	}, nil
+}
+
+// installCommunication applies explicit values over the ones of the link.
+func installCommunication(link installLink, port, path string) (int, string, error) {
+	resultPort, resultPath := link.CommunicationPort, link.CommunicationPath
+	if raw := strings.TrimSpace(port); raw != "" {
+		value, err := strconv.Atoi(raw)
+		if err != nil || value < 1 || value > 65535 {
+			return 0, "", fmt.Errorf("invalid communication port %q", raw)
+		}
+		resultPort = value
+	}
+	if strings.TrimSpace(path) != "" {
+		value, err := tunnel.NormalizeCommunicationPath(path)
+		if err != nil {
+			return 0, "", err
+		}
+		resultPath = value
+	}
+	resultPort, resultPath = tunnel.NormalizeCommunication(resultPort, resultPath)
+	return resultPort, resultPath, nil
 }

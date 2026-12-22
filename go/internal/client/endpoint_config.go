@@ -29,6 +29,8 @@ type endpointConfig struct {
 	VerifyPeerCertByName  string
 	AllowInsecureOverride bool
 	HeartbeatMode         string
+	CommunicationPort     int
+	CommunicationPath     string
 }
 
 func applyClientEndpointConfig(configDir, configFile string, endpoint endpointConfig, force bool) (clientInstallState, error) {
@@ -97,6 +99,8 @@ func buildClientEndpointState(configDir, configFile string, endpoint endpointCon
 		PinnedPeerCertSHA256: pinnedSHA256,
 		VerifyPeerCertByName: verifyPeer,
 		HeartbeatMode:        heartbeat.Mode(strings.TrimSpace(endpoint.HeartbeatMode)),
+		CommunicationPort:    endpoint.CommunicationPort,
+		CommunicationPath:    endpoint.CommunicationPath,
 	}
 
 	if err := state.upsert(record, force); err != nil {

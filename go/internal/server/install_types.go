@@ -73,9 +73,11 @@ type DeployRunOptions struct {
 
 // ServiceOptions controls execution of the managed server service.
 type ServiceOptions struct {
-	InstallDir   string
-	ConfigDir    string
-	DiagPort     string
+	InstallDir string
+	ConfigDir  string
+	DiagPort   string
+	// PinDiagPort keeps DiagPort even when the Live runtime names other ports.
+	PinDiagPort  bool
 	MaxRestarts  int
 	RestartDelay time.Duration
 	TunEnabled   bool

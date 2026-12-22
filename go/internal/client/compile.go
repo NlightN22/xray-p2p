@@ -66,6 +66,8 @@ type runtimeEndpoint struct {
 	VerifyPeerCertByName string              `json:"verify_peer_cert_by_name,omitempty"`
 	HeartbeatMode        string              `json:"heartbeat_mode,omitempty"`
 	ALPN                 []string            `json:"alpn,omitempty"`
+	CommunicationPort    int                 `json:"communication_port,omitempty"`
+	CommunicationPath    string              `json:"communication_path,omitempty"`
 }
 
 type compiledArtifacts struct {
@@ -192,6 +194,8 @@ func sanitizeRuntimeEndpoints(endpoints []clientEndpointRecord) []runtimeEndpoin
 			VerifyPeerCertByName: strings.TrimSpace(ep.VerifyPeerCertByName),
 			HeartbeatMode:        string(ep.HeartbeatMode),
 			ALPN:                 normalizeALPN(ep.ALPN),
+			CommunicationPort:    ep.CommunicationPort,
+			CommunicationPath:    ep.CommunicationPath,
 		})
 	}
 	return out

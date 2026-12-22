@@ -27,6 +27,8 @@ func parseDeployFlags(cfg config.Config, args []string) (deployOptions, error) {
 	modeFlag := fs.String("mode", "", "target client mode (proxy or tun; also supports tun:split or tun:full)")
 	tunMode := fs.String("tun-mode", "", "TUN routing mode (split or full)")
 	force := fs.Bool("force", false, "allow changing existing tun mode")
+	communicationPort := fs.String("communication-port", "", "communication port")
+	communicationPath := fs.String("communication-path", "", "communication URL path")
 
 	if err := fs.Parse(args); err != nil {
 		return deployOptions{}, err
@@ -141,6 +143,9 @@ func parseDeployFlags(cfg config.Config, args []string) (deployOptions, error) {
 			tunMode:        tunModeValue,
 			tunModeSet:     tunModeValueSet,
 			force:          *force,
+
+			communicationPort: strings.TrimSpace(*communicationPort),
+			communicationPath: strings.TrimSpace(*communicationPath),
 		},
 		runtime: runtimeOptions{
 			remoteHost: host,

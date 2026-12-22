@@ -57,7 +57,7 @@ func toEndpointRecords(state clientInstallState) []EndpointRecord {
 			TLSMode:       endpointTLSMode(ep),
 			Disabled:      ep.Disabled,
 			HeartbeatMode: string(ep.HeartbeatMode),
-			HeartbeatID:   heartbeatEndpointID(ep, markerHost, DiagnosticsMarkerPort),
+			HeartbeatID:   heartbeatEndpointID(ep, markerHost, ep.communicationPort()),
 			Link:          buildEndpointTrojanLink(ep),
 		})
 	}

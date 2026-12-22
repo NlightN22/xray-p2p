@@ -31,7 +31,7 @@ func ResolveMarkerTarget(installDir, host, tag string, index int) (string, int, 
 		return "", 0, endpointsMissingError{}
 	}
 
-	_, selectedIndex, err := selectEndpointByHost(state.Endpoints, host, tag, index)
+	selected, selectedIndex, err := selectEndpointByHost(state.Endpoints, host, tag, index)
 	if err != nil {
 		return "", 0, err
 	}
@@ -39,7 +39,7 @@ func ResolveMarkerTarget(installDir, host, tag string, index int) (string, int, 
 	if err != nil {
 		return "", 0, err
 	}
-	return target, DiagnosticsMarkerPort, nil
+	return target, selected.communicationPort(), nil
 }
 
 // ResolveMarkerTLSName returns the TLS name for the endpoint selected by a marker ping.
@@ -49,6 +49,7 @@ type MarkerTLS struct {
 	PinnedPeerCertSHA256 string
 	User                 string
 	Credential           string
+	CommunicationPath    string
 }
 
 // ResolveMarkerTLS returns TLS settings for the endpoint selected by a marker ping.
@@ -76,6 +77,7 @@ func ResolveMarkerTLS(installDir, host, tag string, index int) (MarkerTLS, error
 		PinnedPeerCertSHA256: strings.TrimSpace(selected.PinnedPeerCertSHA256),
 		User:                 strings.TrimSpace(selected.User),
 		Credential:           strings.TrimSpace(selected.Password),
+		CommunicationPath:    selected.CommunicationPath,
 	}, nil
 }
 
@@ -104,6 +106,7 @@ func ResolveDefaultMarkerTLS(installDir string) (MarkerTLS, error) {
 			PinnedPeerCertSHA256: strings.TrimSpace(selected.PinnedPeerCertSHA256),
 			User:                 strings.TrimSpace(selected.User),
 			Credential:           strings.TrimSpace(selected.Password),
+			CommunicationPath:    selected.CommunicationPath,
 		}, nil
 	}
 	return MarkerTLS{}, endpointsMissingError{}

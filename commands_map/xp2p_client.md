@@ -10,6 +10,7 @@ Includes: inherited options
 
 xp2p client connections
   Summary: Show XMUX pool limits and established TCP connections per endpoint
+  Machine output: json
 Options:
 Includes: inherited options
 
@@ -31,6 +32,8 @@ xp2p client deploy
   Machine output: json
 Options:
 Includes: inherited options
+- --communication-path, -Y <string> communication URL path for a new server, / for none
+- --communication-port, -Q <string> communication port for a new server (random when omitted)
 - --force, -f allow changing existing tun mode
 - --host, -H <host> (required) remote host (IP or DNS) to deploy
 - --install-dir, -I <dir> server install directory override
@@ -168,6 +171,8 @@ xp2p client install
 Options:
 Includes: inherited options
 - --allow-insecure, -I allow insecure TLS (skip verification)
+- --communication-path, -Y <string> server communication URL path (overrides --link)
+- --communication-port, -Q <string> server communication port (overrides --link)
 - --config-dir, -D <dir> client configuration directory name
 - --force, -f replace existing endpoint configuration
 - --host, -H <host> remote server host

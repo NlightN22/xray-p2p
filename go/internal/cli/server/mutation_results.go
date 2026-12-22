@@ -13,6 +13,8 @@ func bindServerMutationResults(root *cobra.Command) {
 	first := serverMutationFirstArg
 	redirect := serverMutationRedirectEntity
 	specs := map[string]func(*cobra.Command, []string) string{
+		"communication retire":         serverMutationConstant("server communication"),
+		"communication set":            serverMutationConstant("server communication"),
 		"forward add":                  serverMutationFlag("target"),
 		"forward remove":               serverMutationFlag("listen-port"),
 		"ha channel create":            first,

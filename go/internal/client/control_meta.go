@@ -104,6 +104,12 @@ func subscriptionParameters(ep clientEndpointRecord) map[string]string {
 	if strings.TrimSpace(ep.Flow) != "" {
 		parameters["flow"] = strings.TrimSpace(ep.Flow)
 	}
+	if ep.CommunicationPort != 0 || ep.CommunicationPath != "" {
+		parameters[controlplane.ParameterCommunicationPort] = strconv.Itoa(ep.communicationPort())
+		if ep.CommunicationPath != "" {
+			parameters[controlplane.ParameterCommunicationPath] = ep.CommunicationPath
+		}
+	}
 	// Must mirror the server subscription, otherwise generations never converge.
 	if ep.Profile == string(tunnel.ProfileVLESSXHTTPTLS) && ep.XHTTP != nil {
 		parameters["xhttp_path"] = ep.XHTTP.Path
