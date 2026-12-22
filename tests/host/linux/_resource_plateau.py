@@ -47,7 +47,8 @@ links=$(find /proc/$pid/fd -maxdepth 1 -type l -printf '%l\n' 2>/dev/null)
 socket_fd=$(printf '%s\n' "$links" | grep -c '^socket:' || true)
 pipe_fd=$(printf '%s\n' "$links" | grep -c '^pipe:' || true)
 anon_fd=$(printf '%s\n' "$links" | grep -c '^anon_inode:' || true)
-tcp=$(ss -Htanp | awk -v marker="pid=$pid," -v peer="$peer" '
+# Sockets are listed in the network namespace of the sampled process.
+tcp=$(nsenter -t "$pid" -n ss -Htanp | awk -v marker="pid=$pid," -v peer="$peer" '
   index($0, marker) {
     total++
     state[$1]++

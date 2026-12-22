@@ -63,6 +63,26 @@ def _create_network(env: dict, host) -> None:
     )
     if route.rc != 0:
         pytest.fail(f"nightly client server route failed: {route.stderr}")
+    _allow_forwarding(host)
+
+
+def _allow_forwarding(host) -> None:
+    # Docker on the test guest drops forwarded packets, which would leave the
+    # namespace clients dialing forever without ever reaching the server.
+    for rule in _forward_rules():
+        result = host.run(f"sudo -n iptables -I FORWARD {rule}")
+        if result.rc != 0:
+            pytest.fail(f"nightly client forwarding setup failed: {result.stderr}")
+    for index in range(EXTRA_CLIENTS):
+        result = host.run(
+            f"sudo -n ip netns exec {_namespace(index)} ping -c 3 -W 2 {fixture.SERVER_IP}"
+        )
+        if result.rc != 0:
+            pytest.fail(f"nightly client {index} cannot reach the server:\n{result.stdout}")
+
+
+def _forward_rules() -> tuple[str, str]:
+    return (f"-i {BRIDGE} -j ACCEPT", f"-o {BRIDGE} -j ACCEPT")
 
 
 def _start_client(env: dict, host, index: int, accelerated: bool) -> dict:
@@ -134,7 +154,8 @@ def _wait_for_xray(host, index: int, pid: int, root: str) -> int:
     while time.monotonic() < deadline:
         if host.run(f"sudo -n kill -0 {pid}").rc != 0:
             pytest.fail(f"nightly client {index} exited during startup")
-        xray = host.run(f"sudo -n pgrep -f '{root}/bin/[x]ray' | head -n1")
+        # `xray version` runs from the same path first; only match the proxy itself.
+        xray = host.run(f"sudo -n pgrep -f '{root}/bin/[x]ray -config' | head -n1")
         if xray.rc == 0 and (xray.stdout or "").strip():
             return int(xray.stdout.strip())
         time.sleep(0.5)
@@ -165,6 +186,8 @@ def _wait_for_shutdown(env: dict, host, sessions: list[dict]) -> None:
 
 def _remove_network(env: dict, host) -> None:
     env["server_host"].run(f"sudo -n ip route del {NETWORK} >/dev/null 2>&1 || true")
+    for rule in _forward_rules():
+        host.run(f"sudo -n iptables -D FORWARD {rule} >/dev/null 2>&1 || true")
     for index in range(EXTRA_CLIENTS):
         host.run(f"sudo -n ip netns del {_namespace(index)} >/dev/null 2>&1 || true")
     host.run(f"sudo -n ip link del {BRIDGE} >/dev/null 2>&1 || true")

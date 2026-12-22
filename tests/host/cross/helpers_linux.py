@@ -38,6 +38,7 @@ def start_linux_client_deploy(
     trojan_password: str,
     trojan_port: str,
     install_dir: str | None = None,
+    extra_args: list[str] | None = None,
 ) -> int:
     args = [
         log_path.as_posix(),
@@ -50,6 +51,11 @@ def start_linux_client_deploy(
         args.insert(2, deploy_port)
     if install_dir:
         args += ["--install-dir", install_dir]
+    if extra_args:
+        # The script reads the third argument as the deploy port once extras follow.
+        if not deploy_port:
+            args.insert(2, "62025")
+        args += extra_args
     result = linux_env.run_guest_script(host, "scripts/linux/start_xp2p_client_deploy.sh", *args)
     if result.rc != 0:
         pytest.fail(

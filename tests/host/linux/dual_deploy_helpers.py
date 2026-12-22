@@ -55,6 +55,7 @@ def deploy_client_to_server(
     trojan_password: str,
     trojan_port: str,
     log_wait_timeout: int,
+    client_args: list[str] | None = None,
 ) -> None:
     client_pid = None
     server_pid = None
@@ -66,6 +67,7 @@ def deploy_client_to_server(
         trojan_user=trojan_user,
         trojan_password=trojan_password,
         trojan_port=trojan_port,
+        extra_args=client_args,
         )
         link = cross_linux.wait_for_client_link_linux(
             client_host,

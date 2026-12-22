@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 import pytest
 from testinfra.host import Host
 
+from tests.host._communication import DEFAULT_COMMUNICATION_ARGS
 from tests.host.cross import helpers_linux as cross_linux
 from tests.host.linux import _helpers as helpers
 from tests.host.linux import dual_deploy_helpers as deploy_helpers
@@ -42,6 +43,8 @@ def test_backup_restore_after_full_wipe(client_host, server_host, xp2p_client_ru
             trojan_password="backup-restore-secret",
             trojan_port=TROJAN_PORT,
             log_wait_timeout=LOG_WAIT_TIMEOUT,
+            # The diagnostics checks below use 62022; a new server draws random values.
+            client_args=DEFAULT_COMMUNICATION_ARGS,
         )
 
         xp2p_server_runner("server", "service", "start", check=True)
