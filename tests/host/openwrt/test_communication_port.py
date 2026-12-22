@@ -21,7 +21,14 @@ def _server(host) -> dict:
     return helpers.read_toml(host, helpers.SERVER_CONFIG_FILE).get("server") or {}
 
 
-def _served(run, port: str, path: str) -> bool:
+def _set_hosts_entry(host, present: bool) -> None:
+    host.run("sed -i '/# xp2p-communication$/d' /etc/hosts")
+    if present:
+        result = host.run(f"echo '127.0.0.1 {HOST} # xp2p-communication' >> /etc/hosts")
+        assert result.rc == 0, result.stderr
+
+
+def _served(run,port: str, path: str) -> bool:
     args = ["ping", "127.0.0.1", "--port", port, "--count", "1"]
     if path:
         args += ["--communication-path", path]
@@ -123,6 +130,8 @@ def test_openwrt_fresh_install_draws_random_values(openwrt_host, xp2p_openwrt_ip
 
     try:
         cleanup()
+        _set_hosts_entry(openwrt_host, present=True)
         _check_fresh(openwrt_host, run)
     finally:
         cleanup()
+        _set_hosts_entry(openwrt_host, present=False)
