@@ -37,6 +37,16 @@ address is still served, but browsers warn, and v2rayN, v2rayNG and Hiddify
 refuse the subscription URL unless the certificate is trusted on the device. The
 connection string and its QR code still work: they carry the certificate pin.
 
+With a certificate from a private or corporate certificate authority,
+third-party applications import the node, but the tunnel fails: Xray-core trusts
+only its built-in roots unless the application enables the system certificate
+store. Links carry the certificate pin (`pcs`, `vcn`) only for a self-signed
+certificate, so use a publicly trusted certificate for third-party applications.
+
+The subscription port serves a certificate replaced by `xp2p server cert set`
+at once. The tunnel reloads certificate files on Xray-core's own schedule, within
+an hour; restart the server service to apply it immediately.
+
 ## Ports
 
 New installations draw a free random port in 20000-49999 and listen on it: this

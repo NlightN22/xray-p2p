@@ -62,6 +62,9 @@ func NewHandler(load Loader) http.Handler {
 		header.Set("X-Robots-Tag", "noindex, nofollow")
 		header.Set("Vary", "Accept, Accept-Language, User-Agent")
 		if !wantsPage(r) {
+			// Without a title some clients name the profile after the URL, token included.
+			title := user.UserLabel + "@" + access.Host
+			header.Set("profile-title", "base64:"+base64.StdEncoding.EncodeToString([]byte(title)))
 			header.Set("Content-Type", "text/plain; charset=utf-8")
 			_, _ = w.Write([]byte(base64.StdEncoding.EncodeToString([]byte(appLink(r, user) + "\n"))))
 			return

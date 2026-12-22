@@ -1,6 +1,7 @@
 package xrayapi
 
 import (
+	"strings"
 	"testing"
 
 	routerconfig "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/routerconfig"
@@ -59,5 +60,16 @@ func TestRoutingRuleFromMapConvertsNetworkRule(t *testing.T) {
 	}
 	if got := rule.GetNetworks(); len(got) != 2 || got[0].String() != "TCP" || got[1].String() != "UDP" {
 		t.Fatalf("networks = %v", got)
+	}
+}
+
+func TestRoutingRuleFromMapRejectsUnsupportedNetwork(t *testing.T) {
+	for _, network := range []string{"unix", "tcp,sctp", "quic"} {
+		_, err := routingRuleFromMap(map[string]any{
+			"type": "field", "ruleTag": "xp2p-test", "outboundTag": "direct", "network": network,
+		})
+		if err == nil || !strings.Contains(err.Error(), "unsupported routing network") {
+			t.Errorf("network %q: %v", network, err)
+		}
 	}
 }

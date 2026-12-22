@@ -107,3 +107,17 @@ func TestHandlerRefusesMalformedTokensWithoutReadingTheRuntime(t *testing.T) {
 		t.Fatalf("issued tokens must be accepted: %v", err)
 	}
 }
+
+func TestHandlerTitlesTheProfileWithoutTheToken(t *testing.T) {
+	got := request(testAccess(), http.MethodGet, "/s/"+goodToken, map[string]string{"User-Agent": "HiddifyNext/2.0"})
+	value, ok := strings.CutPrefix(got.Header().Get("profile-title"), "base64:")
+	title, err := base64.StdEncoding.DecodeString(value)
+	if !ok || err != nil || string(title) != "anna@vpn.example.com" {
+		t.Fatalf("title %q, %v", title, err)
+	}
+	for key, values := range got.Header() {
+		if strings.Contains(strings.Join(values, " "), goodToken) {
+			t.Fatalf("header %s carries the token", key)
+		}
+	}
+}
