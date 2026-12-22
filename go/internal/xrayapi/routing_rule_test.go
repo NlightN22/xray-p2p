@@ -48,3 +48,16 @@ func TestRoutingRuleFromMapRejectsUnsupportedRule(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+// The Windows direct rules match by network only and are re-added by runtime apply.
+func TestRoutingRuleFromMapConvertsNetworkRule(t *testing.T) {
+	rule, err := routingRuleFromMap(map[string]any{
+		"type": "field", "ruleTag": "xp2p-test", "outboundTag": "direct", "network": "tcp,udp",
+	})
+	if err != nil {
+		t.Fatalf("routingRuleFromMap: %v", err)
+	}
+	if got := rule.GetNetworks(); len(got) != 2 || got[0].String() != "TCP" || got[1].String() != "UDP" {
+		t.Fatalf("networks = %v", got)
+	}
+}

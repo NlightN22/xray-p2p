@@ -23,6 +23,7 @@ var supportedRoutingRuleFields = map[string]struct{}{
 	"inboundTag":  {},
 	"user":        {},
 	"protocol":    {},
+	"network":     {},
 }
 
 func routingRuleFromMap(rule map[string]any) (*routerconfig.RoutingRule, error) {
@@ -67,6 +68,26 @@ func routingRuleFromMap(rule map[string]any) (*routerconfig.RoutingRule, error) 
 	result.InboundTag = stringsFromAny(rule["inboundTag"])
 	result.UserEmail = stringsFromAny(rule["user"])
 	result.Protocol = stringsFromAny(rule["protocol"])
+	if result.Networks, err = parseNetworks(rule["network"]); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func parseNetworks(raw any) ([]commonnet.Network, error) {
+	var result []commonnet.Network
+	for _, value := range stringsFromAny(raw) {
+		for _, name := range strings.Split(value, ",") {
+			switch strings.ToLower(strings.TrimSpace(name)) {
+			case "tcp":
+				result = append(result, commonnet.Network_TCP)
+			case "udp":
+				result = append(result, commonnet.Network_UDP)
+			default:
+				return nil, fmt.Errorf("unsupported routing network %q", name)
+			}
+		}
+	}
 	return result, nil
 }
 
