@@ -10,11 +10,16 @@ _SETUP_COMMANDS = (["server", "install"], ["server", "deploy"], ["client", "depl
 DEFAULT_COMMUNICATION_ARGS = ["--communication-port", "62022", "--communication-path", "/"]
 
 
+def default_communication_args(args: list[str]) -> list[str]:
+    """Flags pinning the previous defaults, unless the test passes its own."""
+    explicit = {"--communication-port", "-Q", "--communication-path", "-Y"}
+    return [] if explicit.intersection(args) else list(DEFAULT_COMMUNICATION_ARGS)
+
+
 def pin_default_communication(cmd: list[str]) -> list[str]:
     """Keep tests written for port 62022 on it; new installations draw random values."""
-    explicit = {"--communication-port", "-Q", "--communication-path", "-Y"}
-    if cmd[:2] in _SETUP_COMMANDS and not explicit.intersection(cmd):
-        return [*cmd, *DEFAULT_COMMUNICATION_ARGS]
+    if cmd[:2] in _SETUP_COMMANDS:
+        return [*cmd, *default_communication_args(cmd)]
     return cmd
 
 

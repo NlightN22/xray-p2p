@@ -104,7 +104,9 @@ func PlanCommunication(cfg config.ServerConfig, req CommunicationRequest, instal
 	if installed && value != current && strings.TrimSpace(cfg.PreviousCommunicationPort) != "" {
 		return CommunicationRequest{}, errPreviousStillServed
 	}
-	if !randomPort && !communicationPortFree(value.Port) && !(installed && heldByOwnServer(cfg, current, value.Port)) {
+	// A reinstall that keeps its port without asking for one is not probed.
+	kept := installed && strings.TrimSpace(req.Port) == "" && value.Port == current.Port
+	if !randomPort && !kept && !communicationPortFree(value.Port) && !(installed && heldByOwnServer(cfg, current, value.Port)) {
 		return CommunicationRequest{}, errCommunicationPortBusy(value.Port)
 	}
 	if value.Path == "" {

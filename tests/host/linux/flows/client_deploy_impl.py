@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlparse
 
 import pytest
 from tests.host import cli_json
-from tests.host._communication import DEFAULT_COMMUNICATION_ARGS
+from tests.host._communication import default_communication_args
 from testinfra.host import Host
 
 from tests.host.linux import _helpers as helpers
@@ -935,7 +935,7 @@ def _start_client_deploy(
     if extra_args:
         args.extend(extra_args)
     if not fresh_communication:
-        args.extend(DEFAULT_COMMUNICATION_ARGS)
+        args.extend(default_communication_args(args))
     env = _deploy_env()
     if diag_port:
         _write_server_config(host, port=diag_port)

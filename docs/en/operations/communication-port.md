@@ -17,7 +17,8 @@ Allow the TCP port in the server firewall. The port is the
 
 The port is checked before anything is installed: a random port is one that is
 free over TCP and UDP, and a busy explicit port stops `server install`, deploy
-and `server communication set` with an error.
+and `server communication set` with an error. A port taken over UDP only is
+refused too. A reinstall that keeps its port is not checked.
 
 Installations upgraded from earlier releases keep TCP/62022 without a path.
 

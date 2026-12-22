@@ -129,12 +129,16 @@ func TestPlanCommunicationAcceptsPortHeldByOwnServer(t *testing.T) {
 	cfg := load()
 	cfg.Port = strconv.Itoa(own.Addr().(*net.TCPAddr).Port)
 	cfg.CertificateFile = certPath
-	if _, err := PlanCommunication(cfg, CommunicationRequest{}, true); err != nil {
+	explicit := CommunicationRequest{Port: cfg.Port}
+	if _, err := PlanCommunication(cfg, explicit, true); err != nil {
 		t.Fatalf("own port rejected: %v", err)
 	}
 	cfg.CertificateFile = keyPath
-	if _, err := PlanCommunication(cfg, CommunicationRequest{}, true); err == nil {
+	if _, err := PlanCommunication(cfg, explicit, true); err == nil {
 		t.Fatal("foreign listener accepted")
+	}
+	if _, err := PlanCommunication(cfg, CommunicationRequest{}, true); err != nil {
+		t.Fatalf("kept port probed: %v", err)
 	}
 }
 
