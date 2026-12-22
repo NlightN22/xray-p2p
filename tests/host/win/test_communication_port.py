@@ -5,6 +5,8 @@ import tomllib
 
 import pytest
 
+from tests.host import _credential_migration as credentials
+from tests.host._communication import assert_random_communication
 from tests.host.win import env as _env
 from tests.host.win.test_server_install import (
     SERVER_CONFIG_DIR_NAME,
@@ -72,4 +74,47 @@ def test_windows_communication_values_move_on_the_running_server(
         _check_move(server_host, xp2p_server_runner)
     finally:
         xp2p_server_runner("server", "service", "stop")
+        _cleanup_server_install(server_host, xp2p_server_runner, xp2p_msi_path)
+
+
+def _check_fresh(host, run) -> None:
+    user = "communication@example.test"
+    # Unpinned: the new installation has to choose the values itself.
+    args = (
+        "server", "install", "--path", str(SERVER_INSTALL_DIR),
+        "--config-dir", SERVER_CONFIG_DIR_NAME,
+        "--host", HOST, "--port", PORT, "--force",
+    )
+    installed = _env.run_xp2p(host, list(args))
+    assert installed.rc == 0, installed.stderr
+    added = run(
+        "server", "user", "add", "--json", "--path", str(SERVER_INSTALL_DIR),
+        "--config-dir", SERVER_CONFIG_DIR_NAME, "--id", user,
+        "--password", "550e8400-e29b-41d4-a716-446655440031", "--host", HOST,
+        check=True,
+    )
+    link = credentials.connection_link(added.stdout or "")
+    port, path = assert_random_communication(_server(host), link)
+    run("server", "service", "start", check=True)
+    _wait(lambda: _served(run, port, path))
+    assert not _served(run, port, "")
+    run(
+        "client", "install", "--path", str(SERVER_INSTALL_DIR),
+        "--config-dir", _env.CLIENT_CONFIG_DIR_NAME, "--link", link, "--mode", "proxy",
+        check=True,
+    )
+    values = tomllib.loads(_env.read_text(host, _env.CONFIG_ROOT / "xp2p-client.toml")).get("client") or {}
+    endpoint = credentials.client_endpoint(values, user)
+    assert (str(endpoint["communication_port"]), endpoint["communication_path"]) == (port, path)
+
+
+def test_windows_fresh_install_draws_random_values(
+    server_host, xp2p_server_runner, xp2p_msi_path
+):
+    _cleanup_server_install(server_host, xp2p_server_runner, xp2p_msi_path)
+    try:
+        _check_fresh(server_host, xp2p_server_runner)
+    finally:
+        xp2p_server_runner("server", "service", "stop")
+        xp2p_server_runner("client", "remove", "--all", "--quiet", "--ignore-missing")
         _cleanup_server_install(server_host, xp2p_server_runner, xp2p_msi_path)

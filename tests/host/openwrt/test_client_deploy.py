@@ -8,6 +8,7 @@ from urllib import parse
 import pytest
 from testinfra.host import Host
 
+from tests.host._communication import DEFAULT_COMMUNICATION_ARGS
 from tests.host.openwrt import _helpers as helpers
 from tests.host.openwrt import env as openwrt_env
 from tests.host.tunnel import common as tunnel_common
@@ -368,6 +369,7 @@ def _start_client_deploy(
     ]
     if extra_args:
         args.extend(extra_args)
+    args.extend(DEFAULT_COMMUNICATION_ARGS)
     result = openwrt_env.run_guest_script(host, *args)
     if result.rc != 0:
         pytest.fail(
