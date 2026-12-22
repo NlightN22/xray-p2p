@@ -40,7 +40,7 @@ def test_openwrt_subscription_url_follows_the_server(openwrt_host, xp2p_openwrt_
         return result
 
     def fetch(url, headers):
-        return split_status(openwrt_host.run(curl_command(url, headers)).stdout)
+        return split_status(openwrt_host.run(curl_command(url, headers)).stdout_bytes.decode("utf-8"))
 
     def read_server():
         return helpers.read_toml(openwrt_host, helpers.SERVER_CONFIG_FILE).get("server") or {}
