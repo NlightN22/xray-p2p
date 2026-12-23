@@ -42,6 +42,8 @@ mkdir -p "$CONTROL_DIR" \
          "$PKG_DIR/etc/xp2p"
 
 install -m 0755 "$BIN_PATH" "$PKG_DIR/usr/bin/xp2p"
+mkdir -p "$PKG_DIR/usr/share/doc/xp2p"
+install -m 0644 "$REPO_ROOT/THIRD_PARTY_NOTICES" "$PKG_DIR/usr/share/doc/xp2p/THIRD_PARTY_NOTICES"
 
 if [ -f "$REPO_ROOT/config_templates/xp2p.example.yaml" ]; then
   install -m 0644 "$REPO_ROOT/config_templates/xp2p.example.yaml" "$PKG_DIR/etc/xp2p/xp2p.example.yaml"

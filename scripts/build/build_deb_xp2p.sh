@@ -54,6 +54,7 @@ echo "==> Preparing staging tree at $STAGING_DIR"
 rm -rf "$STAGING_DIR"
 mkdir -p \
   "$STAGING_DIR/usr/bin" \
+  "$STAGING_DIR/usr/share/doc/xp2p" \
   "$STAGING_DIR/etc/xp2p/config-client" \
   "$STAGING_DIR/etc/xp2p/config-server" \
   "$STAGING_DIR/etc/xp2p/bin" \
@@ -134,6 +135,8 @@ for src in "$BUNDLE_DIR"/*; do
     install -m 0644 "$src" "$STAGING_DIR/etc/xp2p/bin/$name"
   fi
 done
+
+install -m 0644 "$PROJECT_ROOT/THIRD_PARTY_NOTICES" "$STAGING_DIR/usr/share/doc/xp2p/THIRD_PARTY_NOTICES"
 
 echo "==> Staging systemd unit files"
 install -m 0644 "$PROJECT_ROOT/distro/linux/systemd/xp2p-client.service" "$STAGING_DIR/lib/systemd/system/xp2p-client.service"

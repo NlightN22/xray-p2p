@@ -76,6 +76,7 @@ define Package/xp2p/install
 	$(INSTALL_DIR) $(1)/usr/share/zsh/vendor-completions
 	$(INSTALL_DIR) $(1)/usr/share/fish/vendor_completions.d
 	$(INSTALL_DIR) $(1)/usr/lib/xp2p
+	$(INSTALL_DIR) $(1)/usr/share/doc/xp2p
 	$(INSTALL_DIR) $(1)/var/log/xp2p
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/xp2p $(1)/usr/bin/xp2p
 	if [ -f $(PKG_BUILD_DIR)/xray ]; then \
@@ -85,6 +86,7 @@ define Package/xp2p/install
 	$(INSTALL_BIN) ./files/etc/init.d/xp2p-client $(1)/etc/init.d/xp2p-client
 	$(INSTALL_BIN) ./files/etc/init.d/xp2p-server $(1)/etc/init.d/xp2p-server
 	$(INSTALL_DATA) ./files/usr/lib/xp2p/procd-service.sh $(1)/usr/lib/xp2p/procd-service.sh
+	$(INSTALL_DATA) ./files/usr/share/doc/xp2p/THIRD_PARTY_NOTICES $(1)/usr/share/doc/xp2p/THIRD_PARTY_NOTICES
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/completions/xp2p.bash $(1)/usr/share/bash-completion/completions/xp2p
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/completions/_xp2p $(1)/usr/share/zsh/vendor-completions/_xp2p
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/completions/xp2p.fish $(1)/usr/share/fish/vendor_completions.d/xp2p.fish

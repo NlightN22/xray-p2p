@@ -43,7 +43,7 @@ resolve_go_toolchain() {
 GOTOOLCHAIN_VERSION=${GOTOOLCHAIN:-$(resolve_go_toolchain)}
 FORCE_BUILD=0
 SOURCE_SIGNATURE=""
-SOURCE_TRACK_PATHS=(go cmd internal pkg go.mod go.sum)
+SOURCE_TRACK_PATHS=(go cmd internal pkg go.mod go.sum THIRD_PARTY_NOTICES openwrt/feed/packages/utils/xp2p/Makefile)
 OUTPUT_DIR=""
 
 usage() {

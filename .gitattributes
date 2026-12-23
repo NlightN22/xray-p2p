@@ -22,3 +22,5 @@ openwrt/repo/** binary
 distro/**/xray binary
 *.exe binary
 *.dll binary
+
+THIRD_PARTY_NOTICES text eol=lf

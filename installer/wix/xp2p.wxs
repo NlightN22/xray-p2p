@@ -240,6 +240,12 @@
       </Component>
     </DirectoryRef>
 
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="cmpThirdPartyNotices" Guid="{501F5F42-020F-489F-BF2F-D405F24252D8}" Win64="yes">
+        <File Id="fileThirdPartyNotices" Name="THIRD_PARTY_NOTICES.txt" Source="THIRD_PARTY_NOTICES" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
     <DirectoryRef Id="Xp2pDataFolder">
       <Component Id="cmpXp2pDataRoot" Guid="{CB9F9DB5-76DD-49E0-9A77-5F7A4E2BDCA0}" Win64="yes" KeyPath="yes">
         <CreateFolder>
@@ -298,6 +304,7 @@
     <Feature Id="MainFeature" Title="xp2p" Level="1" Display="hidden">
       <ComponentRef Id="cmpXp2pExe" />
       <ComponentRef Id="cmpInstallRoot" />
+      <ComponentRef Id="cmpThirdPartyNotices" />
       <ComponentRef Id="cmpRegisterPsCompletion" />
       <ComponentRef Id="cmpSetServiceAclScript" />
       <ComponentRef Id="cmpXp2pDataRoot" />
