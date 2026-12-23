@@ -1,19 +1,25 @@
 # XP2P release handoff
 
-Updated 2026-12-21. Chat Russian; repository artifacts English/LF. User authorized
-implementation, push, release and feed publication of 0.3.5. No real node was
-touched.
+Updated 2026-12-23. Chat Russian; repository artifacts English/LF. User authorized
+publication of 0.3.6. No real node was touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.5
-Release commit: a0b463b8 (main, tag v0.3.5 and `latest`). See
-`docs/en/operations/upgrade-0.3.5.md`. OpenWrt packages are on `artifacts`
-(c00592ea); the feed and docs are deployed. Earlier tags were not touched.
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.6
+Release commit: b3586256 (main, tag v0.3.6). See
+`docs/en/operations/upgrade-0.3.6.md`. OpenWrt packages are on `artifacts`
+(ac3539dd): ipk and apk for x86_64, i386_pentium4, aarch64_generic,
+arm_cortex-a15_neon-vfpv4, mips_24kc and mipsel_24kc (soft float on both MIPS).
+The opkg and apk feeds are deployed.
 
-0.3.5 gates: Go tests on Windows and WSL, the two Windows TUN host tests and a
-background audit. Full host suites, resource-plateau-nightly and a real-node
-canary were not run.
+0.3.6 gates: Go tests on Windows and WSL and a background audit. Debian full
+host run 170 of 175, the five failures fixed and rerun alone; selected Windows
+and OpenWrt x86_64 tests. v2rayN, Happ and Hiddify on Windows passed traffic
+with a self-signed certificate; phones were not tried.
+
+Known: the control port serves a replaced certificate after restart only.
+Third-party notices cover go-qrcode only. Windows test VMs freeze for minutes on
+this host, and `tests/host/common.py` reports the lost SSH as a skip.
 
 On Windows, Xray re-reads multicast it forwarded from the TUN and loops; xp2p
 blocks all outbound UDP multicast on the TUN with WFP filters. No Xray-core
@@ -74,19 +80,14 @@ guarantee. No production node rollout/healthcheck was performed or claimed.
 
 ## Release packaging invariants
 
-Five IPKs: x86_64, i386_pentium4, aarch64_generic,
-arm_cortex-a15_neon-vfpv4, mipsel_24kc. Metadata, ELF architecture and executable
-load images match source builds/bundled cores. Existing MIPS64LE SDK labels
-ELF64LE as mips_24kc: package deliberately excluded, never renamed. Local open
-task .idea/tasks/openwrt-mips64le-sdk-architecture.md tracks the SDK issue.
+Metadata, ELF architecture and executable load images must match source builds
+and bundled cores. `mips_24kc` is built from the big-endian target, never
+relabelled from another SDK output.
 Generic ARM archive is CLI-only under existing layout; use ARMHF DEB/IPK for core.
 
-Artifact worktree E:/Programming/Go/xray-p2p-artifacts-v030 is retained. Artifacts
-commit cd163aeb archives old0.3.1 packages; stable contains ONLY five0.3.2 IPKs.
-IMPORTANT: aggregate currently copies every stable/*.ipk, without version filter.
-Archive previous stable packages before aggregation; preserve all recovery data.
-First aggregate47697315996 was cancelled before creating a release after this
-staging error was noticed. Replacement47697841881 published the correct set.
+Artifact worktree E:/Programming/Go/xray-p2p-artifacts-v030 is retained.
+IMPORTANT: aggregate copies every stable/*.ipk, without a version filter. Archive
+previous stable packages before aggregation; preserve all recovery data.
 
 ## Reusable commands and remaining work
 
