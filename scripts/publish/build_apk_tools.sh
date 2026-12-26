@@ -10,8 +10,11 @@ work=$(mktemp -d)
   sudo apt-get update
   sudo apt-get install -y meson ninja-build pkg-config libssl-dev zlib1g-dev libzstd-dev
   git init -q "$work/apk-tools"
+  # The GitHub mirror serves the same pinned object when GitLab refuses the runner.
   git -C "$work/apk-tools" fetch -q --depth 1 \
-    https://gitlab.alpinelinux.org/alpine/apk-tools.git "$COMMIT"
+    https://gitlab.alpinelinux.org/alpine/apk-tools.git "$COMMIT" ||
+    git -C "$work/apk-tools" fetch -q --depth 1 \
+      https://github.com/alpinelinux/apk-tools.git "$COMMIT"
   git -C "$work/apk-tools" checkout -q "$COMMIT"
   meson setup "$work/apk-tools/build" "$work/apk-tools" \
     -Ddocs=disabled -Dhelp=disabled -Dlua=disabled -Dpython=disabled -Ddefault_library=static
