@@ -54,10 +54,12 @@ func setTrojanUsersEnabled(users []trojanClient, userID string, all bool, enable
 			continue
 		}
 		disabled := !enabled
-		if users[idx].Disabled == disabled {
+		// An explicit operator choice replaces the one made by identity sync.
+		if users[idx].Disabled == disabled && !users[idx].DisabledByIdentity {
 			continue
 		}
 		users[idx].Disabled = disabled
+		users[idx].DisabledByIdentity = false
 		changed = true
 	}
 	if !all && !changed {

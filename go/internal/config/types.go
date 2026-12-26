@@ -115,11 +115,12 @@ type LDAPProviderConfig struct {
 	InsecureTLS          bool   `koanf:"insecure_tls" json:"insecure_tls,omitempty"`
 }
 
-// SCIMProviderConfig describes one SCIM directory source.
+// SCIMProviderConfig describes a Keycloak Admin API directory source.
 type SCIMProviderConfig struct {
 	Endpoint    string `koanf:"endpoint" json:"endpoint,omitempty"`
-	Token       string `koanf:"token" json:"token,omitempty"`
+	ClientID    string `koanf:"client_id" json:"client_id,omitempty"`
 	Timeout     string `koanf:"timeout" json:"timeout,omitempty"`
+	TokenURL    string `koanf:"token_url" json:"token_url,omitempty"`
 	PageSize    int    `koanf:"page_size" json:"page_size,omitempty"`
 	InsecureTLS bool   `koanf:"insecure_tls" json:"insecure_tls,omitempty"`
 }

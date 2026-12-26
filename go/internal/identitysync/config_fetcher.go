@@ -5,7 +5,6 @@ package identitysync
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -186,62 +185,4 @@ func firstIdentityValue(values ...string) string {
 		}
 	}
 	return ""
-}
-
-type scimUser struct {
-	ID        string `json:"id"`
-	UserName  string `json:"userName"`
-	FirstName string `json:"firstName"`
-	LastName  string `json:"lastName"`
-}
-
-type scimGroup struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-}
-
-type scimList[T any] struct {
-	Resources    []T `json:"Resources"`
-	TotalResults int `json:"totalResults"`
-	StartIndex   int `json:"startIndex"`
-	ItemsPerPage int `json:"itemsPerPage"`
-}
-
-func parseSCIMUsers(body []byte) ([]scimUser, bool, error) {
-	var direct []scimUser
-	if err := json.Unmarshal(body, &direct); err == nil {
-		return direct, true, nil
-	}
-	var wrapped scimList[scimUser]
-	if err := json.Unmarshal(body, &wrapped); err != nil {
-		return nil, false, err
-	}
-	return wrapped.Resources, scimListComplete(wrapped), nil
-}
-
-func parseSCIMGroups(body []byte) ([]scimGroup, bool, error) {
-	var direct []scimGroup
-	if err := json.Unmarshal(body, &direct); err == nil {
-		return direct, true, nil
-	}
-	var wrapped scimList[scimGroup]
-	if err := json.Unmarshal(body, &wrapped); err != nil {
-		return nil, false, err
-	}
-	return wrapped.Resources, scimListComplete(wrapped), nil
-}
-
-func scimListComplete[T any](list scimList[T]) bool {
-	if list.TotalResults == 0 {
-		return true
-	}
-	start := list.StartIndex
-	if start <= 0 {
-		start = 1
-	}
-	page := list.ItemsPerPage
-	if page <= 0 {
-		page = len(list.Resources)
-	}
-	return start-1+page >= list.TotalResults && len(list.Resources) >= list.TotalResults-(start-1)
 }

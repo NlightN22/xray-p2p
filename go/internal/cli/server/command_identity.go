@@ -105,7 +105,7 @@ func (l serverIdentityRedirectLister) ListIdentityRedirects(ctx context.Context)
 
 func newServerIdentityProvisionCmd(cfg commandConfig) *cobra.Command {
 	var host string
-	cmd := &cobra.Command{Use: "provision <label>", Short: "Provision a cached identity as a server user", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+	cmd := &cobra.Command{Use: "provision <label|email>", Short: "Provision a cached identity as a server user", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		link, err := server.ProvisionIdentity(commandContext(cmd), server.ProvisionIdentityOptions{
 			InstallDir: cfg().Server.InstallDir,
 			ConfigDir:  cfg().Server.ConfigDir,
@@ -119,7 +119,7 @@ func newServerIdentityProvisionCmd(cfg commandConfig) *cobra.Command {
 			return clioutput.SetResult(cmd, struct {
 				UserID string `json:"user_id"`
 				Link   string `json:"link"`
-			}{UserID: args[0], Link: link.Link})
+			}{UserID: link.UserID, Link: link.Link})
 		}
 		fmt.Println(link.Link)
 		return nil
@@ -191,11 +191,14 @@ func printIdentityState(view usecase.IdentityStatusView) {
 			flags = append(flags, "provisioned")
 		}
 		if !subject.Active {
-			flags = append(flags, "inactive")
+			flags = append(flags, strings.TrimSuffix("inactive:"+subject.InactiveReason, ":"))
 		}
 		suffix := ""
 		if len(flags) > 0 {
 			suffix = " [" + strings.Join(flags, ",") + "]"
+		}
+		if subject.Email != "" {
+			suffix = " email=" + subject.Email + suffix
 		}
 		fmt.Printf("user %s %s groups=%s%s\n", subject.Label, subject.ExternalID, strings.Join(subject.DirectGroups, ","), suffix)
 	}

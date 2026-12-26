@@ -17,6 +17,17 @@ import (
 )
 
 func ApplyIdentityRuntime(ctx context.Context) (xraylive.RuntimeApplyResult, error) {
+	result := xraylive.RuntimeApplySkipped
+	// The role lock keeps another writer from committing between load and write.
+	err := apply.WithRoleLock(ctx, config.StateRoot(), apply.RoleServer, func() error {
+		var err error
+		result, err = applyIdentityRuntimeLocked(ctx)
+		return err
+	})
+	return result, err
+}
+
+func applyIdentityRuntimeLocked(ctx context.Context) (xraylive.RuntimeApplyResult, error) {
 	state, err := identitysync.DefaultStore().Load()
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
@@ -29,7 +40,11 @@ func ApplyIdentityRuntime(ctx context.Context) (xraylive.RuntimeApplyResult, err
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
-	if changed {
+	accessChanged, err := reconcileIdentityAccess(doc, state)
+	if err != nil {
+		return xraylive.RuntimeApplySkipped, err
+	}
+	if changed || accessChanged {
 		artifacts, err := compileServerRuntimeCandidateDoc(doc)
 		if err != nil {
 			return xraylive.RuntimeApplySkipped, err
@@ -37,7 +52,7 @@ func ApplyIdentityRuntime(ctx context.Context) (xraylive.RuntimeApplyResult, err
 		if err := stampIdentityTransactionCandidate(doc, artifacts); err != nil {
 			return xraylive.RuntimeApplySkipped, err
 		}
-		result, err := commitServerRuntimeDocResult(ctx, doc)
+		result, err := commitServerRuntimeDocResultLocked(ctx, doc)
 		if stampErr := stampIdentityTransactionRuntimeResult(result); stampErr != nil && err == nil {
 			return result, stampErr
 		}

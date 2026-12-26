@@ -18,6 +18,12 @@
           },
           "type": "array"
         },
+        "communication_path": {
+          "type": "string"
+        },
+        "communication_port": {
+          "type": "integer"
+        },
         "disabled": {
           "type": "boolean"
         },

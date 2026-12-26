@@ -8,7 +8,7 @@ from tests.host.linux import _helpers as helpers
 from tests.host.linux import _identity_keycloak
 from tests.host.linux import _identity_ldap
 from tests.host.linux import _server_user_helpers as user_helpers
-from tests.host.linux.test_identity_provider_expansion import _add_group_redirect, _keycloak_token, _provision_identity
+from tests.host.linux.test_identity_provider_expansion import _add_group_redirect, _provision_identity
 from tests.host.linux.test_identity_sync_e2e import (
     SERVER_HOST,
     _append_server_config,
@@ -88,7 +88,10 @@ def test_identity_ldap_authoritative_changes_cascade_readd_scope_and_new_group(
     xp2p_server_runner("server", "identity", "sync", check=True)
     narrowed = _identity_state(server_host)["current"]
     assert "engineering" not in narrowed["groups"]
-    assert "usr-10003" not in narrowed["subjects"]
+    carol = narrowed["subjects"]["usr-10003"]
+    assert carol["active"] is False and carol["inactive_reason"] == "out_of_scope"
+    assert carol["provisioned"] is True
+    assert _disabled_users(server_host) == {carol_label}
     helpers.assert_no_domain_redirect_rule(
         helpers.render_xray(server_host, xp2p_server_runner, "server", desired=True),
         "ldap-scope.internal",
@@ -99,7 +102,8 @@ def test_identity_ldap_authoritative_changes_cascade_readd_scope_and_new_group(
     xp2p_server_runner("server", "identity", "sync", check=True)
     restored = _identity_state(server_host)["current"]
     assert "engineering" in restored["groups"]
-    assert "usr-10003" in restored["subjects"]
+    assert restored["subjects"]["usr-10003"]["active"] is True
+    assert _disabled_users(server_host) == set()
 
 
 @pytest.mark.host
@@ -108,8 +112,7 @@ def test_identity_keycloak_authoritative_user_and_group_removal(
     server_host, aux_host, xp2p_server_runner, keycloak_directory
 ):
     user_helpers.install_server(server_host, xp2p_server_runner, "62061", SERVER_HOST)
-    token = _keycloak_token(server_host)
-    _write_server_config(server_host, _keycloak_provider_config(token))
+    _write_server_config(server_host, _keycloak_provider_config())
     xp2p_server_runner("server", "identity", "sync", check=True)
     first = _identity_state(server_host)["current"]
     alice_label = first["subjects"]["11111111-1111-4111-8111-111111111111"]["user_label"]
@@ -170,6 +173,11 @@ def test_identity_stale_cache_recovers_after_sync_and_different_provider_detache
     detached_render = xp2p_server_runner("server", "render", "xray", "--desired", check=False)
     assert detached_render.rc != 0
     assert "identity cache is not available" in _combined(detached_render)
+
+
+def _disabled_users(server_host) -> set[str]:
+    users = (helpers.read_toml(server_host, helpers.SERVER_CONFIG_FILE).get("server") or {}).get("users") or []
+    return {user["user_label"] for user in users if user.get("disabled")}
 
 
 def _add_explicit_user_redirect(xp2p_server_runner, domain: str, tag: str, *users: str) -> None:

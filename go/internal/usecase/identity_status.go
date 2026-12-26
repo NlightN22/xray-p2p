@@ -27,11 +27,13 @@ type IdentityStatusView struct {
 }
 
 type IdentitySubjectView struct {
-	Label        string   `json:"label"`
-	ExternalID   string   `json:"external_id"`
-	DirectGroups []string `json:"direct_groups"`
-	Provisioned  bool     `json:"provisioned"`
-	Active       bool     `json:"active"`
+	Label          string   `json:"label"`
+	ExternalID     string   `json:"external_id"`
+	DirectGroups   []string `json:"direct_groups"`
+	Provisioned    bool     `json:"provisioned"`
+	Active         bool     `json:"active"`
+	InactiveReason string   `json:"inactive_reason,omitempty"`
+	Email          string   `json:"email,omitempty"`
 }
 
 type IdentityGroupView struct {
@@ -103,11 +105,13 @@ func identitySubjectViews(subjects map[string]identitysync.Subject) []IdentitySu
 	out := make([]IdentitySubjectView, 0, len(subjects))
 	for _, subject := range subjects {
 		out = append(out, IdentitySubjectView{
-			Label:        subject.UserLabel,
-			ExternalID:   subject.ExternalSubject,
-			DirectGroups: append([]string{}, subject.DirectGroups...),
-			Provisioned:  subject.Provisioned,
-			Active:       subject.Active,
+			Label:          subject.UserLabel,
+			ExternalID:     subject.ExternalSubject,
+			DirectGroups:   append([]string{}, subject.DirectGroups...),
+			Provisioned:    subject.Provisioned,
+			Active:         subject.Active,
+			InactiveReason: subject.InactiveReason,
+			Email:          subject.Email,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Label) < strings.ToLower(out[j].Label) })

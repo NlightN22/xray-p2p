@@ -28,12 +28,9 @@ func provisionIdentityLocked(ctx context.Context, opts ProvisionIdentityOptions)
 	if err := ctx.Err(); err != nil {
 		return UserLink{}, err
 	}
-	label := strings.TrimSpace(opts.UserLabel)
-	if label == "" {
+	requested := strings.TrimSpace(opts.UserLabel)
+	if requested == "" {
 		return UserLink{}, errUserIDRequired
-	}
-	if !identity.IsManagedUserLabel(label) {
-		return UserLink{}, errors.New("identity provisioning requires a managed idp- user label")
 	}
 
 	store := identitysync.DefaultStore()
@@ -44,16 +41,14 @@ func provisionIdentityLocked(ctx context.Context, opts ProvisionIdentityOptions)
 	if state.Current == nil || state.Current.Detached {
 		return UserLink{}, errors.New("identity current generation is not available")
 	}
-	subjectID := ""
-	for id, subject := range state.Current.Subjects {
-		if strings.EqualFold(subject.UserLabel, label) {
-			subjectID = id
-			break
-		}
+	subject, err := findIdentitySubject(state.Current, requested)
+	if err != nil {
+		return UserLink{}, err
 	}
-	if subjectID == "" {
-		return UserLink{}, fmt.Errorf("identity label %s not found", label)
+	if !subject.Active {
+		return UserLink{}, fmt.Errorf("identity %s cannot be provisioned: %s", requested, subject.InactiveReason)
 	}
+	label := subject.UserLabel
 
 	configPath := pendingConfigPath()
 	doc, err := loadServerStateDoc(configPath)
@@ -82,11 +77,13 @@ func provisionIdentityLocked(ctx context.Context, opts ProvisionIdentityOptions)
 		users[i].Password = password
 		users[i].ManagedByIdentity = true
 		users[i].Disabled = false
+		users[i].DisabledByIdentity = false
+		users[i].IdentityProvider = state.Current.ProviderInstanceID
 		found = true
 		break
 	}
 	if !found {
-		users = append(users, trojanClient{Email: label, Password: password, ManagedByIdentity: true})
+		users = append(users, trojanClient{Email: label, Password: password, ManagedByIdentity: true, IdentityProvider: state.Current.ProviderInstanceID})
 	}
 	setServerUsers(doc, users)
 
@@ -125,6 +122,29 @@ func provisionIdentityLocked(ctx context.Context, opts ProvisionIdentityOptions)
 		UserID:     label,
 		Pending:    true,
 	})
+}
+
+// findIdentitySubject accepts a managed label or the account email.
+func findIdentitySubject(generation *identitysync.Generation, requested string) (identitysync.Subject, error) {
+	byLabel := identity.IsManagedUserLabel(requested)
+	var found []identitysync.Subject
+	for _, subject := range generation.Subjects {
+		value := subject.Email
+		if byLabel {
+			value = subject.UserLabel
+		}
+		if strings.EqualFold(value, requested) {
+			found = append(found, subject)
+		}
+	}
+	switch len(found) {
+	case 0:
+		return identitysync.Subject{}, fmt.Errorf("identity %s not found", requested)
+	case 1:
+		return found[0], nil
+	default:
+		return identitysync.Subject{}, fmt.Errorf("email %s belongs to several identities; use the label", requested)
+	}
 }
 
 func cloneServerStateDoc(doc map[string]any) (map[string]any, error) {
@@ -190,6 +210,9 @@ func removeAuthoritativeIdentityLocked(ctx context.Context, label string) error 
 	}
 	if removedUser {
 		setServerUsers(doc, filtered)
+		if err := moveSubscriptionToken(doc, label, ""); err != nil {
+			return err
+		}
 	}
 	purged, err := purgeUserReverseAndRedirectsDoc(doc, RemoveUserOptions{}, label)
 	if err != nil {

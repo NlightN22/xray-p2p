@@ -5,12 +5,14 @@ package server
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/identitysync"
+	"github.com/NlightN22/xray-p2p/go/internal/layout"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
 	"github.com/NlightN22/xray-p2p/go/internal/service"
 )
@@ -27,14 +29,32 @@ func startIdentitySyncScheduler(ctx context.Context, cfg config.Config) service.
 	if err != nil || interval <= 0 {
 		interval = 15 * time.Minute
 	}
+	fetcher := IdentitySnapshotFetcher
+	if fetcher == nil {
+		fetcher = identitysync.ConfigFetcher{Config: cfg.Server.IdentityProvider}
+	}
 	service := identitysync.Service{
 		Store:   identitysync.DefaultStore(),
-		Fetcher: IdentitySnapshotFetcher,
+		Fetcher: fetcher,
+	}
+	runOnce := func() {
+		current, currentProvider := service, provider
+		// Provider settings follow the Desired file without a restart.
+		if latest, ref, found := reloadIdentityProvider(); found {
+			if ref.InstanceID == "" {
+				return
+			}
+			currentProvider = ref
+			if IdentitySnapshotFetcher == nil {
+				current.Fetcher = identitysync.ConfigFetcher{Config: latest.Server.IdentityProvider}
+			}
+		}
+		runIdentitySyncOnce(schedulerCtx, current, currentProvider)
 	}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		runIdentitySyncOnce(schedulerCtx, service, provider)
+		runOnce()
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
@@ -42,7 +62,7 @@ func startIdentitySyncScheduler(ctx context.Context, cfg config.Config) service.
 			case <-schedulerCtx.Done():
 				return
 			case <-ticker.C:
-				runIdentitySyncOnce(schedulerCtx, service, provider)
+				runOnce()
 			}
 		}
 	}()
@@ -58,11 +78,23 @@ func startIdentitySyncScheduler(ctx context.Context, cfg config.Config) service.
 	}
 }
 
-func runIdentitySyncOnce(ctx context.Context, service identitysync.Service, provider identitysync.ProviderRef) {
-	if service.Fetcher == nil {
-		logging.Warn("identity sync skipped: provider fetcher is not configured")
-		return
+// reloadIdentityProvider reads the Desired file; a missing or unreadable file
+// keeps the settings the service started with.
+func reloadIdentityProvider() (config.Config, identitysync.ProviderRef, bool) {
+	path := config.ConfigPath(layout.ServerConfigFileName)
+	if _, err := os.Stat(path); err != nil {
+		return config.Config{}, identitysync.ProviderRef{}, false
 	}
+	cfg, err := config.Load(config.Options{Path: path, AllowInvalid: true})
+	if err != nil {
+		logging.Warn("identity provider settings reload failed", "err", err)
+		return config.Config{}, identitysync.ProviderRef{}, false
+	}
+	ref, _ := identityProviderRef(cfg)
+	return cfg, ref, true
+}
+
+func runIdentitySyncOnce(ctx context.Context, service identitysync.Service, provider identitysync.ProviderRef) {
 	status, result, err := service.SyncAndApply(ctx, provider, func(ctx context.Context) (string, error) {
 		applyResult, applyErr := ApplyIdentityRuntime(ctx)
 		return string(applyResult), applyErr

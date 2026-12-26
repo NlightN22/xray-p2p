@@ -70,7 +70,9 @@ type Subject struct {
 	ExternalSubject string   `json:"external_subject"`
 	UserLabel       string   `json:"user_label"`
 	DisplayName     string   `json:"display_name,omitempty"`
+	Email           string   `json:"email,omitempty"`
 	Active          bool     `json:"active"`
+	InactiveReason  string   `json:"inactive_reason,omitempty"`
 	Provisioned     bool     `json:"provisioned,omitempty"`
 	DirectGroups    []string `json:"direct_groups,omitempty"`
 }
@@ -93,7 +95,16 @@ type SnapshotSubject struct {
 	ExternalSubject string
 	DisplayName     string
 	DN              string
+	Email           string
+	InactiveReason  string
 }
+
+// Reasons that keep a directory account without tunnel access.
+const (
+	InactiveDisabled        = "disabled"
+	InactiveEmailUnverified = "email_unverified"
+	InactiveOutOfScope      = "out_of_scope"
+)
 
 type SnapshotGroup struct {
 	ID             string

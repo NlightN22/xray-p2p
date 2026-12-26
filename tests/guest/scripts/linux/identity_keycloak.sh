@@ -12,7 +12,7 @@ WORK_COMPOSE_FILE="$WORK_DIR/compose.yaml"
 REALM_FILE='/srv/xray-p2p/tests/guest/fixtures/identity/keycloak-realm.json'
 LOCAL_URL='http://127.0.0.1:8080'
 
-usage() { echo "usage: $0 {prepare|reset|cleanup|token|list-users|list-groups|list-group-members|set-membership|add-user|remove-user|add-group|remove-group} [args...]" >&2; exit 2; }
+usage() { echo "usage: $0 {prepare|reset|cleanup|token|list-users|list-groups|list-group-members|set-membership|add-user|remove-user|add-group|remove-group|add-subgroup|set-enabled|set-email|set-email-verified|bulk-add|stop|start} [args...]" >&2; exit 2; }
 compose() {
   if docker compose version >/dev/null 2>&1; then
     docker compose --project-name xp2p-identity --project-directory "$WORK_DIR" -f "$WORK_COMPOSE_FILE" "$@"
@@ -36,6 +36,11 @@ api() { local token=$1 method=$2 path=$3; shift 3; curl -fsS -X "$method" -H "Au
 directory_api() { local token=$1 path=$2; curl -fsS -H "Authorization: Bearer $token" "${KEYCLOAK_URL:-$LOCAL_URL}/admin/realms/$REALM$path"; }
 user_id() { api "$1" GET "/users?username=$2&exact=true" | jq -r '.[0].id // empty'; }
 group_id() { api "$1" GET "/groups?search=$2&exact=true" | jq -r '.[] | select(.name == "'"$2"'") | .id'; }
+update_user() {
+  local token id
+  token=$(admin_token); id=$(user_id "$token" "$1"); [ -n "$id" ] || { echo 'User not found' >&2; exit 1; }
+  api "$token" PUT "/users/$id" --data "$(api "$token" GET "/users/$id" | jq -c ". + $2")" >/dev/null
+}
 directory_group_id() { directory_api "$1" "/groups?search=$2&exact=true" | python3 -c 'import json, sys; name=sys.argv[1]; print(next(group["id"] for group in json.load(sys.stdin) if group["name"] == name))' "$2"; }
 
 prepare() {
@@ -61,9 +66,23 @@ case "${1:-}" in
   set-membership)
     [ "$#" = 4 ] || usage; token=$(admin_token); user=$(user_id "$token" "$2"); group=$(group_id "$token" "$3"); [ -n "$user" ] && [ -n "$group" ] || { echo 'User or group not found' >&2; exit 1; }
     case "$4" in present) api "$token" PUT "/users/$user/groups/$group" >/dev/null ;; absent) api "$token" DELETE "/users/$user/groups/$group" >/dev/null ;; *) usage ;; esac ;;
-  add-user) [ "$#" = 6 ] || usage; token=$(admin_token); api "$token" POST '/users' --data "{\"id\":\"$2\",\"username\":\"$3\",\"firstName\":\"$4\",\"lastName\":\"$5\",\"email\":\"$6\",\"enabled\":true}" >/dev/null ;;
+  add-user) [ "$#" = 6 ] || usage; token=$(admin_token); api "$token" POST '/users' --data "{\"id\":\"$2\",\"username\":\"$3\",\"firstName\":\"$4\",\"lastName\":\"$5\",\"email\":\"$6\",\"emailVerified\":true,\"enabled\":true}" >/dev/null ;;
   remove-user) [ "$#" = 2 ] || usage; token=$(admin_token); user=$(user_id "$token" "$2"); [ -z "$user" ] || api "$token" DELETE "/users/$user" >/dev/null ;;
-  add-group) [ "$#" = 3 ] || usage; api "$(admin_token)" POST '/groups' --data "{\"id\":\"$2\",\"name\":\"$3\"}" >/dev/null ;;
+  add-group) [ "$#" = 2 ] || usage; api "$(admin_token)" POST '/groups' --data "{\"name\":\"$2\"}" >/dev/null ;;
   remove-group) [ "$#" = 2 ] || usage; token=$(admin_token); group=$(group_id "$token" "$2"); [ -z "$group" ] || api "$token" DELETE "/groups/$group" >/dev/null ;;
+  add-subgroup) [ "$#" = 3 ] || usage; token=$(admin_token); group=$(group_id "$token" "$2"); api "$token" POST "/groups/$group/children" --data "{\"name\":\"$3\"}" >/dev/null ;;
+  set-enabled) [ "$#" = 3 ] || usage; update_user "$2" "{\"enabled\":$3}" ;;
+  set-email) [ "$#" = 3 ] || usage; update_user "$2" "{\"email\":\"$3\",\"emailVerified\":false}" ;;
+  set-email-verified) [ "$#" = 3 ] || usage; update_user "$2" "{\"emailVerified\":$3}" ;;
+  bulk-add)
+    [ "$#" = 2 ] || usage; token=$(admin_token)
+    for n in $(seq -w 1 "$2"); do
+      api "$token" POST '/users' --data "{\"username\":\"bulk$n\",\"email\":\"bulk$n@example.test\",\"emailVerified\":true,\"firstName\":\"Bulk\",\"lastName\":\"$n\",\"enabled\":true}" >/dev/null
+    done ;;
+  stop) compose stop >/dev/null 2>&1 ;;
+  start)
+    compose start >/dev/null 2>&1
+    for _ in $(seq 1 60); do curl -fsS "$LOCAL_URL/realms/master/.well-known/openid-configuration" >/dev/null 2>&1 && break; sleep 1; done
+    directory_token >/dev/null ;;
   *) usage ;;
 esac

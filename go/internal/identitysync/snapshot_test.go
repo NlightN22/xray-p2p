@@ -274,20 +274,34 @@ func TestServiceSyncAndApplyPublishesStagedCandidateAndKeepsTransactionForNextSt
 	}
 }
 
-func TestParseSCIMListReportsPartialPages(t *testing.T) {
-	_, complete, err := parseSCIMUsers([]byte(`{"totalResults":3,"startIndex":1,"itemsPerPage":2,"Resources":[{"id":"u1"},{"id":"u2"}]}`))
+func TestSnapshotKeepsProvisionedSubjectOutsideScope(t *testing.T) {
+	ref := ProviderRef{InstanceID: "corp", Kind: ProviderSCIM, Scope: []string{"staff"}}
+	current := &Generation{ProviderInstanceID: "corp", Subjects: map[string]Subject{
+		"u1": {ExternalSubject: "u1", UserLabel: "idp-one@xp2p.local", Active: true, Provisioned: true},
+		"u2": {ExternalSubject: "u2", UserLabel: "idp-two@xp2p.local", Active: true},
+	}}
+	next, _, err := ApplySnapshot(current, Snapshot{Provider: ref, Complete: true,
+		Subjects: []SnapshotSubject{{ExternalSubject: "u1"}, {ExternalSubject: "u2"}},
+		Groups:   []SnapshotGroup{{ID: "staff"}},
+	}, time.Now(), nil)
 	if err != nil {
-		t.Fatalf("parse scim users: %v", err)
+		t.Fatal(err)
 	}
-	if complete {
-		t.Fatalf("partial SCIM page was treated as complete")
+	kept := next.Subjects["u1"]
+	if kept.Active || !kept.Provisioned || kept.InactiveReason != InactiveOutOfScope {
+		t.Fatalf("provisioned subject outside scope: %+v", kept)
 	}
-	groups, complete, err := parseSCIMGroups([]byte(`{"totalResults":1,"startIndex":1,"itemsPerPage":1,"Resources":[{"id":"g1","name":"engineering"}]}`))
-	if err != nil {
-		t.Fatalf("parse scim groups: %v", err)
+	if _, ok := next.Subjects["u2"]; ok {
+		t.Fatal("unprovisioned subject outside scope was cached")
 	}
-	if !complete || len(groups) != 1 || groups[0].Name != "engineering" {
-		t.Fatalf("complete SCIM page was not parsed: groups=%+v complete=%v", groups, complete)
+}
+
+func TestSnapshotRefusesEmptyDirectory(t *testing.T) {
+	ref := ProviderRef{InstanceID: "corp", Kind: ProviderSCIM}
+	current := &Generation{ProviderInstanceID: "corp", ProviderSubjects: []string{"u1"}}
+	next, status, err := ApplySnapshot(current, Snapshot{Provider: ref, Complete: true}, time.Now(), nil)
+	if err == nil || next != current || status.State != SyncStatusError {
+		t.Fatalf("empty directory was accepted: %+v %+v %v", next, status, err)
 	}
 }
 

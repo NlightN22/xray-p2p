@@ -76,14 +76,22 @@ def test_identity_ldap_removed_group_selector_keeps_redirect_for_remaining_group
     rule = _redirect_rule(helpers.render_xray(server_host, xp2p_server_runner, "server", desired=True), domain, reverse_tag)
     assert sorted(rule.get("user") or []) == sorted([alice_label, carol_label])
 
-    desired_before = helpers.read_text(server_host, helpers.SERVER_CONFIG_FILE)
+    desired_before = helpers.read_toml(server_host, helpers.SERVER_CONFIG_FILE)
     _identity_ldap.run_ldap(aux_host, "remove-group", "engineering")
     xp2p_server_runner("server", "identity", "sync", check=True)
 
     current = _identity_state(server_host)["current"]
     assert "engineering" not in current["groups"]
     assert current["groups"]["admins"].get("direct_members", []) == ["usr-10001"]
-    assert helpers.read_text(server_host, helpers.SERVER_CONFIG_FILE) == desired_before
+    # Carol was only in the deleted group and is now outside the scope: the user
+    # is disabled, and nothing else in Desired changes.
+    carol = current["subjects"]["usr-10003"]
+    assert carol["active"] is False and carol["inactive_reason"] == "out_of_scope"
+    for user in desired_before["server"]["users"]:
+        if user["user_label"] == carol_label:
+            user["disabled"] = True
+            user["metadata"]["disabled_by"] = "identity"
+    assert helpers.read_toml(server_host, helpers.SERVER_CONFIG_FILE) == desired_before
     rule = _redirect_rule(helpers.render_xray(server_host, xp2p_server_runner, "server", desired=True), domain, reverse_tag)
     assert rule.get("user") == [alice_label]
 

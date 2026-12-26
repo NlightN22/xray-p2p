@@ -29,6 +29,8 @@ type trojanClient struct {
 	CredentialGeneration          int       `json:"-"`
 	Disabled                      bool      `json:"disabled,omitempty" toml:"disabled,omitempty"`
 	ManagedByIdentity             bool      `json:"-"`
+	DisabledByIdentity            bool      `json:"-"`
+	IdentityProvider              string    `json:"-"`
 }
 
 // LegacyTrojanUser exposes the compatibility input contract to tooling.
@@ -51,7 +53,7 @@ func decodeServerTrojanUsers(doc map[string]any) ([]trojanClient, error) {
 				return nil, fmt.Errorf("manual user label with reserved idp- prefix is not allowed")
 			}
 			active := strings.TrimSpace(tunnel.ActiveCredential(user))
-			result = append(result, trojanClient{Email: user.UserLabel, Password: active, PreviousCredentialForRotation: user.PreviousCredentialForRotation, RotationExpiresAt: user.RotationExpiresAt, CredentialGeneration: user.CredentialGeneration, Disabled: user.Disabled, ManagedByIdentity: managed})
+			result = append(result, trojanClient{Email: user.UserLabel, Password: active, PreviousCredentialForRotation: user.PreviousCredentialForRotation, RotationExpiresAt: user.RotationExpiresAt, CredentialGeneration: user.CredentialGeneration, Disabled: user.Disabled, ManagedByIdentity: managed, DisabledByIdentity: user.Metadata["disabled_by"] == "identity", IdentityProvider: user.Metadata["identity_provider"]})
 		}
 		return result, nil
 	}
@@ -98,6 +100,12 @@ func setServerUsers(doc map[string]any, users []trojanClient) {
 		metadata := map[string]string(nil)
 		if user.ManagedByIdentity {
 			metadata = map[string]string{"managed_by": "identity"}
+			if user.DisabledByIdentity {
+				metadata["disabled_by"] = "identity"
+			}
+			if user.IdentityProvider != "" {
+				metadata["identity_provider"] = user.IdentityProvider
+			}
 		}
 		stored = append(stored, tunnel.User{UserLabel: user.Email, ActiveCredential: user.Password, PreviousCredentialForRotation: user.PreviousCredentialForRotation, RotationExpiresAt: user.RotationExpiresAt, CredentialGeneration: generation, Disabled: user.Disabled, Metadata: metadata})
 	}

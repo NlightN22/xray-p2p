@@ -21,6 +21,11 @@ func ApplySnapshot(current *Generation, snapshot Snapshot, now time.Time, alloca
 	if allocate == nil {
 		allocate = deterministicManagedLabel
 	}
+	// An empty directory is far more likely a lost permission than a real state.
+	if known := compatibleCurrent(current, snapshot.Provider); len(snapshot.Subjects) == 0 && known != nil && len(known.ProviderSubjects) > 0 {
+		err := fmt.Errorf("provider returned no users; keeping the previous state")
+		return current, Status{State: SyncStatusError, Error: err.Error()}, err
+	}
 	normalized, err := normalizeSnapshot(compatibleCurrent(current, snapshot.Provider), snapshot, now, allocate)
 	if err != nil {
 		return current, Status{State: SyncStatusError, Error: err.Error()}, err
@@ -123,19 +128,27 @@ func normalizeSnapshot(current *Generation, snapshot Snapshot, now time.Time, al
 	}
 	for _, id := range sortedMapKeys(subjectsByID) {
 		raw := subjectsByID[id]
-		if !reachableSubjects[id] {
-			continue
-		}
 		label, provisioned, err := labelForSubject(current, snapshot.Provider, id, allocate)
 		if err != nil {
 			return nil, err
+		}
+		reason := raw.InactiveReason
+		if !reachableSubjects[id] {
+			// A provisioned account outside the scope is kept, so that it
+			// regains the same credential when it returns.
+			if !provisioned {
+				continue
+			}
+			reason = InactiveOutOfScope
 		}
 		groups := dedupeSorted(directSubjectGroups[id])
 		next.Subjects[id] = Subject{
 			ExternalSubject: id,
 			UserLabel:       label,
 			DisplayName:     raw.DisplayName,
-			Active:          true,
+			Email:           raw.Email,
+			Active:          reason == "",
+			InactiveReason:  reason,
 			Provisioned:     provisioned,
 			DirectGroups:    groups,
 		}

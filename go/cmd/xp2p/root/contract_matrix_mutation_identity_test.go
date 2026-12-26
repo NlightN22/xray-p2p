@@ -74,10 +74,12 @@ func newSCIMFixtureServer(t *testing.T, fail bool) *httptest.Server {
 			return
 		}
 		switch {
-		case strings.Contains(r.URL.Path, "/users"):
-			_, _ = w.Write([]byte(`{"totalResults":1,"startIndex":1,"itemsPerPage":1,"Resources":[{"id":"subject-1","userName":"matrix","firstName":"例","lastName":"User"}]}`))
-		case strings.Contains(r.URL.Path, "/groups"):
-			_, _ = w.Write([]byte(`{"totalResults":0,"startIndex":1,"itemsPerPage":0,"Resources":[]}`))
+		case strings.HasSuffix(r.URL.Path, "/token"):
+			_, _ = w.Write([]byte(`{"access_token":"fixture"}`))
+		case strings.HasSuffix(r.URL.Path, "/users"):
+			_, _ = w.Write([]byte(`[{"id":"subject-1","username":"matrix","firstName":"例","lastName":"User","email":"matrix@example.test","emailVerified":true,"enabled":true}]`))
+		case strings.HasSuffix(r.URL.Path, "/groups"):
+			_, _ = w.Write([]byte(`[]`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -141,7 +143,8 @@ kind = "scim"
 secret = "provider-auth-value"
 
 [server.identity_provider.scim]
-endpoint = "` + endpoint + `"
+endpoint = "` + endpoint + `/admin/realms/fixture"
+client_id = "xp2p"
 timeout = "2s"
 `
 	if err := os.WriteFile(serverPath, []byte(content), 0o600); err != nil {

@@ -113,13 +113,7 @@ def test_identity_ldap_sync_reports_bind_failure(server_host, xp2p_server_runner
 @pytest.mark.host
 @pytest.mark.linux
 def test_identity_keycloak_scim_sync_and_membership_change(server_host, aux_host, xp2p_server_runner, keycloak_directory):
-    token = linux_env.run_guest_script_with_env(
-        server_host,
-        "scripts/linux/identity_keycloak.sh",
-        {"KEYCLOAK_URL": f"http://{_identity_keycloak.KEYCLOAK_HOST}:8080"},
-        "token",
-    ).stdout.strip()
-    _write_server_config(server_host, _keycloak_provider_config(token))
+    _write_server_config(server_host, _keycloak_provider_config())
 
     xp2p_server_runner("server", "identity", "sync", check=True)
     first = _identity_state(server_host)
@@ -137,7 +131,7 @@ def test_identity_keycloak_scim_sync_and_membership_change(server_host, aux_host
     assert len(second_engineering) == 3
     assert set(first_engineering).issubset(set(second_engineering))
     assert second["status"]["state"] == "success"
-    assert token not in (xp2p_server_runner("server", "identity", "status", check=True).stdout or "")
+    assert "integration-directory-secret" not in (xp2p_server_runner("server", "identity", "status", check=True).stdout or "")
 
 
 @pytest.mark.host
@@ -208,16 +202,18 @@ display_name_attribute = "displayName"
 """
 
 
-def _keycloak_provider_config(token: str) -> str:
+def _keycloak_provider_config(*, groups: str | None = '["engineering", "admins"]', interval: str = "15m") -> str:
+    scope = f"group_ids = {groups}\n" if groups else ""
     return f"""
 [server.identity_provider]
 instance_id = "keycloak-e2e"
 kind = "scim"
-secret = "{token}"
-group_ids = ["engineering", "admins"]
-
+secret = "integration-directory-secret"
+interval = "{interval}"
+{scope}
 [server.identity_provider.scim]
 endpoint = "http://{_identity_keycloak.KEYCLOAK_HOST}:8080/admin/realms/xp2p-identity-test"
+client_id = "xp2p-directory"
 timeout = "20s"
 """
 

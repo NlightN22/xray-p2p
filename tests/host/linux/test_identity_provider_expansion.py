@@ -109,8 +109,7 @@ def test_identity_ldap_deleted_and_empty_groups_fail_closed_without_rewriting_de
 def test_identity_keycloak_membership_changes_and_repeated_sync_keep_labels(
     server_host, aux_host, xp2p_server_runner, keycloak_directory
 ):
-    token = _keycloak_token(server_host)
-    _write_server_config(server_host, _keycloak_provider_config(token))
+    _write_server_config(server_host, _keycloak_provider_config())
     xp2p_server_runner("server", "identity", "sync", check=True)
     first = _identity_state(server_host)
     alice_label = first["current"]["subjects"]["11111111-1111-4111-8111-111111111111"]["user_label"]
@@ -189,12 +188,3 @@ def _add_group_redirect(xp2p_server_runner, domain: str, tag: str, group: str) -
         group,
         check=True,
     )
-
-
-def _keycloak_token(server_host) -> str:
-    return linux_env.run_guest_script_with_env(
-        server_host,
-        "scripts/linux/identity_keycloak.sh",
-        {"KEYCLOAK_URL": f"http://{_identity_keycloak.KEYCLOAK_HOST}:8080"},
-        "token",
-    ).stdout.strip()

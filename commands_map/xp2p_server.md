@@ -377,7 +377,7 @@ xp2p server identity detach
 Options:
 Includes: inherited options
 
-xp2p server identity provision <label>
+xp2p server identity provision <label|email>
   Summary: Provision a cached identity as a server user
   Machine output: json
 Options:

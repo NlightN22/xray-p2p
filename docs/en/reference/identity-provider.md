@@ -13,17 +13,20 @@ Synchronization is pull-based. The xp2p server connects to the configured
 directory endpoint and reads users, groups, and memberships. The provider does
 not connect back to xp2p and does not push identity changes into xp2p.
 
-The tested SCIM-like provider is Keycloak:
+For Keycloak (`kind = "scim"`) xp2p reads users, groups, subgroups and
+memberships from the Admin API with a service account:
 
 ```text
-xp2p server -> Keycloak Admin API users
-xp2p server -> Keycloak Admin API groups
-xp2p server -> Keycloak Admin API group members
+xp2p server -> Keycloak token endpoint (client credentials)
+xp2p server -> Keycloak Admin API users, groups, members, subgroups
 ```
 
-For Keycloak, `kind = "scim"` means that xp2p reads a SCIM-like directory shape
-from the Keycloak Admin API. A normal OIDC ID token or Authorization Code flow
-is not a directory API and is not enough for synchronization.
+The running server synchronizes at start and then every
+`server.identity_provider.interval` (default `15m`). Every page of every list is
+read. If any request fails, or the directory suddenly returns no users at all,
+nothing changes; if the last account was really deleted, remove its user with
+`xp2p server user remove`. Provider settings changed in the file apply at the next
+synchronization; a new interval, or a first provider, needs a service restart.
 
 ## Core model
 
@@ -33,7 +36,7 @@ identified by a stable `instance_id` and `kind`.
 Supported provider kinds:
 
 - `ldap` for LDAP directories.
-- `scim` for Keycloak Admin API and other SCIM-like directory APIs.
+- `scim` for the Keycloak Admin API.
 
 The synchronized cache is stored under `.state/identity/state.json` in the
 configuration root. It records:
@@ -78,33 +81,52 @@ Keycloak example:
 [server.identity_provider]
 instance_id = "corp-keycloak"
 kind = "scim"
-secret = "keycloak-service-account-token"
-group_ids = ["engineering", "admins"]
+secret = "client-secret"
 
 [server.identity_provider.scim]
 endpoint = "https://keycloak.example.internal/admin/realms/corp"
+client_id = "xp2p-directory"
 ```
 
-`secret` is the LDAP bind password or Keycloak bearer token unless a
-provider-specific token is configured. Configuration export and diagnostic
-bundles include this plaintext configuration; normal CLI output, logs, audit
-events, and UI responses must not print provider secrets.
+In Keycloak, create a confidential client with **Service accounts** enabled and
+all login flows disabled, and give its service account the `view-users` and
+`query-groups` roles of `realm-management`. Access tokens are requested and
+renewed by xp2p. A preissued bearer token (`scim.token`) is no longer supported.
+
+`secret` is the LDAP bind password or the Keycloak client secret. Configuration
+export and diagnostic bundles include this plaintext configuration; normal CLI
+output, logs, audit events, and UI responses must not print provider secrets.
+
+## Account state
+
+| Account in Keycloak | Provisioned user in xp2p |
+| --- | --- |
+| Disabled | Disabled, credential and links are kept |
+| Email missing or not verified | Disabled, credential and links are kept |
+| Outside `group_ids`, or its group was deleted | Disabled, credential and links are kept |
+| Meets the requirements again | Enabled with the same credential |
+| Deleted | Removed with its credential, portal and subscription address |
+
+An account without a verified email, or a disabled account, cannot be
+provisioned. Turn on **Verify email** in the realm login settings, or mark the
+email as verified for each account. Accounts are identified by their Keycloak
+ID, so changing an email keeps the same xp2p user.
+
+Synchronization enables only users that it disabled itself. A user disabled with
+`xp2p server user disable` stays disabled.
 
 ## Scope
 
-`group_ids` is the synchronization scope.
+`group_ids` is optional and limits which accounts get access.
 
-An empty scope synchronizes the full directory. A non-empty scope synchronizes
-the selected groups, their nested groups, and all reachable members. Group IDs
-are stable provider IDs, not display names.
+Without it, every account of the directory is synchronized. With it, only the
+selected groups, their nested groups, and their members are. A Keycloak group is
+identified by its name, and a subgroup by its path, such as
+`engineering/backend`; renaming a group therefore removes it from the scope.
 
-When a successful full snapshot no longer contains a subject, group, or
-membership, or the object is no longer reachable from the configured scope,
-xp2p removes it from the current cache generation. Failed or partial snapshots
-never perform deletion.
-
-Nested groups are resolved transitively. Cycles are rejected as an invalid
-provider snapshot.
+Accounts that leave the scope and were never provisioned are dropped from the
+cache. Nested groups are resolved transitively. Cycles are rejected as an
+invalid provider snapshot.
 
 ## Normal operation
 
@@ -120,10 +142,10 @@ Inspect identity state:
 xp2p server identity status
 ```
 
-Provision a cached identity as a managed server user:
+Provision a cached identity as a managed server user, by its label or email:
 
 ```sh
-xp2p server identity provision idp-example@xp2p.local
+xp2p server identity provision user@example.com
 ```
 
 Use a provider group in a restricted redirect:
@@ -157,10 +179,9 @@ identity.
 
 A successful full provider snapshot is authoritative for objects in scope.
 
-If a previously synchronized subject is removed from the provider or leaves the
-configured scope, xp2p removes that cached identity from the current generation.
-If the subject was provisioned, xp2p may also remove identity-manager-owned
-local resources:
+If a previously synchronized subject is removed from the provider, xp2p removes
+that cached identity from the current generation. If the subject was
+provisioned, xp2p also removes identity-manager-owned local resources:
 
 - the managed Trojan user and credential;
 - the managed reverse portal;
@@ -254,6 +275,9 @@ Failed or partial snapshots leave the previous current generation unchanged.
 This prevents temporary provider errors, timeouts, size limits, pagination
 problems, or malformed membership data from deleting local access state.
 
+LDAP accounts have no state or verified-email checks; exclude disabled accounts
+with `user_filter`.
+
 LDAP membership must resolve from provider membership values to immutable
 subject or group IDs. Malformed, ambiguous, or unresolved references make the
 snapshot invalid. Keycloak/SCIM-like sync uses stable resource IDs from the
@@ -315,7 +339,8 @@ Desired inputs, including provider secrets. Treat them as secret material.
 
 ## Advanced
 
-LDAP over TLS, Keycloak HTTPS trust, insecure TLS, request timeouts, and page
+The `scim.token_url` setting overrides the token endpoint derived from
+`scim.endpoint`. LDAP over TLS, Keycloak HTTPS trust, insecure TLS, request timeouts, and page
 sizes are provider-specific controls. Use them only when the directory requires
 them:
 
@@ -330,7 +355,7 @@ insecure_tls = false
 ```toml
 [server.identity_provider.scim]
 timeout = "20s"
-page_size = 200
+page_size = 100
 insecure_tls = false
 ```
 
@@ -339,7 +364,7 @@ insecure_tls = false
 If sync fails:
 
 - verify that the provider is reachable from the server host;
-- verify LDAP bind credentials or Keycloak bearer token access;
+- verify LDAP bind credentials, or the Keycloak client ID, secret and roles;
 - verify that the Keycloak endpoint points at the Admin API realm path;
 - check that subject and membership attributes point to immutable IDs;
 - check that `group_ids` does not exclude all expected subjects;
@@ -349,7 +374,7 @@ If a restricted redirect does not include an expected user:
 
 - confirm the subject exists in `xp2p server identity status`;
 - confirm the subject is in the expected provider group;
-- confirm the subject is provisioned;
+- confirm the subject is provisioned and not marked `inactive`;
 - run config rendering to validate the effective routing document.
 
 If a redirect becomes `disabled_by_policy`:

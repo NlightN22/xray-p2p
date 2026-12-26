@@ -17,6 +17,7 @@ func TestSchemaCompatibilityV027ClientDesired(t *testing.T) {
 
 func TestSchemaCompatibilityV029ClientDesired(t *testing.T) {
 	testSchemaCompatibilityClientDesired(t, "v0.2.9")
+	testSchemaCompatibilityClientDesired(t, "v0.3.6")
 }
 
 func testSchemaCompatibilityClientDesired(t *testing.T, release string) {

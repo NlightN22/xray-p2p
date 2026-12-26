@@ -100,6 +100,9 @@
     "config_s_c_i_m_provider_config": {
       "additionalProperties": false,
       "properties": {
+        "client_id": {
+          "type": "string"
+        },
         "endpoint": {
           "type": "string"
         },
@@ -112,7 +115,7 @@
         "timeout": {
           "type": "string"
         },
-        "token": {
+        "token_url": {
           "type": "string"
         }
       },
@@ -395,6 +398,9 @@
         "certificate": {
           "type": "string"
         },
+        "communication_path": {
+          "type": "string"
+        },
         "config_dir": {
           "type": "string"
         },
@@ -446,6 +452,12 @@
         "port": {
           "type": "string"
         },
+        "previous_communication_path": {
+          "type": "string"
+        },
+        "previous_communication_port": {
+          "type": "string"
+        },
         "profile": {
           "type": "string"
         },
@@ -460,6 +472,9 @@
             "$ref": "#/definitions/redirect_rule"
           },
           "type": "array"
+        },
+        "subscription_port": {
+          "type": "string"
         },
         "trojan_port": {
           "type": "string"

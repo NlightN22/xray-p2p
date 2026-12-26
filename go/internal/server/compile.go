@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -95,7 +96,7 @@ func compileDesiredWithIdentityState(configPath string, extensionsDir string, id
 		keyPath = ""
 	}
 
-	if err := enforceIdentityCacheAge(cfg, identityState); err != nil {
+	if err := enforceIdentityCacheAge(cfg, identityState, desired.Redirects); err != nil {
 		return compiledArtifacts{}, err
 	}
 	effectiveRedirects, err := resolveServerRedirectAccess(desired.Redirects, effectiveIdentityGeneration(identityState))
@@ -202,7 +203,11 @@ func resolveServerRedirectAccess(rules []redirect.Rule, generation *identitysync
 	return resolved, nil
 }
 
-func enforceIdentityCacheAge(cfg config.Config, state identitysync.State) error {
+// enforceIdentityCacheAge applies only to configurations that resolve groups.
+func enforceIdentityCacheAge(cfg config.Config, state identitysync.State, redirects []redirect.Rule) error {
+	if !slices.ContainsFunc(redirects, func(rule redirect.Rule) bool { return len(rule.Groups) > 0 }) {
+		return nil
+	}
 	providerKind := strings.TrimSpace(cfg.Server.IdentityProvider.Kind)
 	providerID := strings.TrimSpace(cfg.Server.IdentityProvider.InstanceID)
 	if providerKind == "" && providerID == "" {
