@@ -148,6 +148,12 @@ Provision a cached identity as a managed server user, by its label or email:
 xp2p server identity provision user@example.com
 ```
 
+Show the subscription address to send to the user:
+
+```sh
+xp2p server subscription rotate idp-example@xp2p.local
+```
+
 Use a provider group in a restricted redirect:
 
 ```sh
@@ -207,6 +213,12 @@ Detach the selected provider:
 ```sh
 xp2p server identity detach
 ```
+
+While the provider stays in the configuration file, a running server connects it
+again at the next synchronization, and users come back as not provisioned, so
+group redirects stop admitting them. Run `identity select` before that
+synchronization to keep them, or remove the provider from the file and restart
+the service to disconnect it for good.
 
 Reattach or select a provider:
 

@@ -41,6 +41,7 @@ plugins:
             CLI Docs Generation: Генерация CLI-документации
             Reference: Справочник
             Configuration: Конфигурация
+            Identity Provider: Провайдер учётных записей
             CLI Workflows: CLI-сценарии
 
 nav:
