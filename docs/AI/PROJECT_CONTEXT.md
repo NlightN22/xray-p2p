@@ -1,25 +1,24 @@
 # XP2P release handoff
 
-Updated 2026-12-23. Chat Russian; repository artifacts English/LF. User authorized
-publication of 0.3.6. No real node was touched.
+Updated 2026-12-27. Chat Russian; repository artifacts English/LF. User authorized
+publication of 0.3.7. No real node was touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.6
-Release commit: b3586256 (main, tag v0.3.6). See
-`docs/en/operations/upgrade-0.3.6.md`. OpenWrt packages are on `artifacts`
-(ac3539dd): ipk and apk for x86_64, i386_pentium4, aarch64_generic,
-arm_cortex-a15_neon-vfpv4, mips_24kc and mipsel_24kc (soft float on both MIPS).
-The opkg and apk feeds are deployed.
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.7
+Release commit: 7a5e9c6a (tag v0.3.7); main also has the apk-tools mirror
+fallback d6de8b10. See `docs/en/operations/upgrade-0.3.7.md`. OpenWrt ipk and
+apk packages for six architectures are on `artifacts`; feeds and docs are
+deployed.
 
-0.3.6 gates: Go tests on Windows and WSL and a background audit. Debian full
-host run 170 of 175, the five failures fixed and rerun alone; selected Windows
-and OpenWrt x86_64 tests. v2rayN, Happ and Hiddify on Windows passed traffic
-with a self-signed certificate; phones were not tried.
+0.3.7 gates: Go tests on Windows and WSL, two background audits, Debian full
+host run 177 of 178 with the failing tunnel file passing on rerun. OpenWrt and
+Windows hosts were not tested; scheduled LDAP sync was not run.
 
-Known: the control port serves a replaced certificate after restart only.
-Third-party notices cover go-qrcode only. Windows test VMs freeze for minutes on
-this host, and `tests/host/common.py` reports the lost SSH as a skip.
+Open: GitHub CI Linux job fails on three server install tests that need root and
+on the nethttp descriptor count test. After `identity detach` with the provider
+still configured, the next sync drops `provisioned` flags and the empty
+directory guard is off.
 
 On Windows, Xray re-reads multicast it forwarded from the TUN and loops; xp2p
 blocks all outbound UDP multicast on the TUN with WFP filters. No Xray-core
