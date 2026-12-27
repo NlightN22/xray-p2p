@@ -77,6 +77,10 @@ func applyPendingIfRequestedLocked(role string) (*apply.Rollback, bool, apply.Re
 	if err != nil {
 		return nil, false, req, err
 	}
+	previousDir, err := config.PreviousRoleDir(role)
+	if err != nil {
+		return nil, false, req, err
+	}
 	artifacts, err := compileDesired(desiredConfig, extensionsDir)
 	if err != nil {
 		_ = apply.WriteError(errorPath, apply.ErrorMarker{
@@ -102,7 +106,7 @@ func applyPendingIfRequestedLocked(role string) (*apply.Rollback, bool, apply.Re
 	for name, data := range liveSelectorExtras(liveDir) {
 		files[name] = data
 	}
-	if err := apply.ReplaceRoleLiveDir(liveDir, lkgDir, files); err != nil {
+	if err := apply.ReplaceRoleLiveDir(liveDir, previousDir, files); err != nil {
 		_ = apply.WriteError(errorPath, apply.ErrorMarker{
 			RequestID: req.ID,
 			Role:      role,
@@ -149,7 +153,7 @@ func tryRuntimeApplyPendingLocked(ctx context.Context, role string) (xraylive.Ru
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
-	lkgDir, err := config.LkgRoleDir(role)
+	lkgDir, err := config.PreviousRoleDir(role)
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
@@ -161,7 +165,7 @@ func tryRuntimeApplyPendingLocked(ctx context.Context, role string) (xraylive.Ru
 		DesiredConfig: desiredConfig,
 		ExtensionsDir: extensionsDir,
 		LiveDir:       liveDir,
-		LkgDir:        lkgDir,
+		PreviousDir:   lkgDir,
 		SourceDigest:  apply.SourceDigest,
 		Compile: func(configPath, extensionsDir string) (xraylive.Artifacts, error) {
 			artifacts, err := compileDesired(configPath, extensionsDir)

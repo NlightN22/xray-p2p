@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/NlightN22/xray-p2p/go/internal/apply"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
 	"github.com/NlightN22/xray-p2p/go/internal/xray"
 	"github.com/NlightN22/xray-p2p/go/internal/xrayguard"
@@ -202,13 +203,13 @@ func runXrayWithConfig(
 				event := guardEvent
 				guardMu.Unlock()
 				if event != nil {
-					return *event
+					return apply.AsConfigError(*event)
 				}
 				tail := strings.TrimSpace(stderrTail.String())
 				if tail != "" {
-					return fmt.Errorf("xray-core exited before ready: %w (stderr tail: %s)", waitErr, tail)
+					return apply.AsConfigError(fmt.Errorf("xray-core exited before ready: %w (stderr tail: %s)", waitErr, tail))
 				}
-				return fmt.Errorf("xray-core exited before ready: %w", waitErr)
+				return apply.AsConfigError(fmt.Errorf("xray-core exited before ready: %w", waitErr))
 			}
 
 			if cmd.Process != nil {
@@ -216,7 +217,7 @@ func runXrayWithConfig(
 			}
 			<-procExit
 			wg.Wait()
-			return fmt.Errorf("xray-core health check failed: %w", err)
+			return apply.AsConfigError(fmt.Errorf("xray-core health check failed: %w", err))
 		}
 	}
 	if onStart != nil {
@@ -226,7 +227,7 @@ func runXrayWithConfig(
 			}
 			<-procExit
 			wg.Wait()
-			return err
+			return apply.AsConfigError(err)
 		}
 	}
 
@@ -243,13 +244,13 @@ func runXrayWithConfig(
 		event := guardEvent
 		guardMu.Unlock()
 		if event != nil {
-			return *event
+			return apply.AsConfigError(*event)
 		}
 		tail := strings.TrimSpace(stderrTail.String())
 		if tail != "" {
-			return fmt.Errorf("xray-core exited: %w (stderr tail: %s)", waitErr, tail)
+			return apply.AsConfigError(fmt.Errorf("xray-core exited: %w (stderr tail: %s)", waitErr, tail))
 		}
-		return fmt.Errorf("xray-core exited: %w", waitErr)
+		return apply.AsConfigError(fmt.Errorf("xray-core exited: %w", waitErr))
 	}
 	return nil
 }

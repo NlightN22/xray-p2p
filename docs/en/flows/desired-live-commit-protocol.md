@@ -37,7 +37,8 @@ mutations, service compilation, watcher applies, and runtime API applies.
 4. Artifacts compiled from a changing Desired input set are not published.
 5. A runtime candidate does not consume a service apply request.
 6. Live publication replaces the complete role directory atomically and keeps
-   the previous directory as LKG.
+   the previous directory beside LKG for undoing a failed commit. LKG itself is
+   written only when a configuration is confirmed.
 7. Runtime API success is not complete until matching Live and Desired state is
    persisted. Failure leaves the previously committed state authoritative.
 8. A stopped service may commit Desired and queue a new request, but it must not
@@ -74,7 +75,7 @@ generations before either role applies it.
 4. Compile a candidate without changing Live.
 5. Recalculate the source digest. If it changed, retain the request and retry
    from a fresh snapshot.
-6. Replace the Live role directory and preserve LKG.
+6. Replace the Live role directory and preserve the previous one.
 7. Acknowledge the exact request ID. If a newer request exists, leave it queued.
 8. Release the role lock and start or continue runtime reconciliation from Live.
 
@@ -98,7 +99,7 @@ changing input set from publishing it.
 - A process exit releases the operating-system role lock automatically.
 - Shared request-document updates use a separate operating-system lock so
   concurrent client and server writers cannot overwrite each other.
-- An interrupted Live replacement is recovered from the role LKG directory.
+- An interrupted Live replacement is recovered from the previous role directory.
 - An interrupted apply cannot acknowledge a request unless it reaches the exact
   request completion step.
 - A request left after successful publication is safe: it causes an idempotent

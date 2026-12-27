@@ -38,6 +38,18 @@ func Seed(role, liveConfigDir, desiredExtensionsDir string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	// The restored configuration may come from an older build; recompiling it
+	// here would undo the rollback before the next service start.
+	boot, err := Boot(role)
+	if err != nil {
+		return false, err
+	}
+	if boot.Rejected() {
+		compilerChanged = false
+		if liveMetaInfo == nil {
+			return false, nil
+		}
+	}
 	requestExists, err := pathExists(config.ApplyRequestPath())
 	if err != nil {
 		return false, err

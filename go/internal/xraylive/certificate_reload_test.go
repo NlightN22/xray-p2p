@@ -95,7 +95,7 @@ func TestReloadCertificate(t *testing.T) {
 			applier := &reloadApplier{present: map[string]bool{"tunnel": true, "local": true}, addErr: tc.addErr}
 			restored := false
 			opts := Options{
-				Role: apply.RoleServer, LiveDir: live, LkgDir: filepath.Join(dir, "lkg"),
+				Role: apply.RoleServer, LiveDir: live, PreviousDir: filepath.Join(dir, "lkg"),
 				RequestPath: filepath.Join(dir, "apply.request"), ErrorPath: filepath.Join(dir, "apply.error"),
 				NewInbound: func(context.Context, string) (runtimeapply.InboundApplier, func() error, error) {
 					return applier, nil, nil

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/NlightN22/xray-p2p/go/internal/apply"
+	"github.com/NlightN22/xray-p2p/go/internal/bootstrapapply"
 	"github.com/NlightN22/xray-p2p/go/internal/cli/modemgr"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/health"
@@ -47,47 +48,30 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 	}
 
 	appliedStatePath := filepath.Clean(config.ConfigPath(layout.ServerAppliedStateFileName))
-	hasAppliedState := false
-	if info, err := os.Stat(appliedStatePath); err == nil {
-		if info.IsDir() {
-			return fmt.Errorf("%s is a directory, expected server applied state file", appliedStatePath)
-		}
-		hasAppliedState = true
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("inspect server applied state %s: %w", appliedStatePath, err)
-	}
 
 	if err := seedApplyRequestOnServiceStart(apply.RoleServer, liveConfigDir, desiredExtensionsDir); err != nil {
 		return err
 	}
-	rollback, pendingApplied, request, err := applyPendingIfRequested(apply.RoleServer)
+	_, pendingApplied, request, err := applyPendingIfRequested(apply.RoleServer)
 	if err != nil {
 		return err
 	}
+	boot, err := bootstrapapply.Boot(apply.RoleServer)
+	if err != nil {
+		return err
+	}
+	stopConfirm := func() {}
 	defer func() {
-		if retErr == nil || !pendingApplied || rollback == nil {
+		stopConfirm()
+		// A shutdown kills child commands; that is not a failure.
+		if ctx.Err() != nil {
 			return
 		}
-		if errors.Is(retErr, context.Canceled) || errors.Is(retErr, context.DeadlineExceeded) {
-			return
+		requestID := ""
+		if pendingApplied {
+			requestID = request.ID
 		}
-		logging.Warn("server run failed after apply", "err", retErr)
-		if hasAppliedState {
-			if restoreErr := rollback.Restore(config.AuditLogPath()); restoreErr != nil {
-				logging.Warn("rollback failed after apply", "err", restoreErr)
-			} else {
-				logging.Warn("rollback completed after apply failure")
-			}
-		} else {
-			logging.Warn("rollback skipped; no applied state yet")
-		}
-		if request.ID != "" {
-			_ = apply.WriteError(config.ApplyErrorPath(), apply.ErrorMarker{
-				RequestID: request.ID,
-				Role:      apply.RoleServer,
-				Reason:    retErr.Error(),
-			}, config.AuditLogPath())
-		}
+		boot.Finish(requestID, retErr)
 	}()
 	meta, metaErr := loadLiveRuntimeMeta(liveConfigDir)
 	if metaErr != nil {
@@ -134,7 +118,7 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 			return err
 		}
 		if err := ensureServerTunSetup(ctx, opts); err != nil {
-			return tunSetupErrorWithHint("server run", err)
+			return apply.AsConfigError(tunSetupErrorWithHint("server run", err))
 		}
 	} else {
 		if err := openwrt.RemoveTunInterfaceIfManagedContext(ctx, opts.TunName); err != nil {
@@ -180,6 +164,7 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 			if err := health.WaitForSocksProxy(readyCtx, addr, socksHealthTimeout, socksHealthInterval); err != nil {
 				return err
 			}
+			stopConfirm = boot.Watch(readyCtx)
 			return nil
 		},
 	)

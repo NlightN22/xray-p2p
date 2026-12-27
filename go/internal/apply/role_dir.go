@@ -25,7 +25,8 @@ func RestoreRoleLiveFromLkg(liveDir, lkgDir string) error {
 	return replaceSnapshot(lkgDir, liveDir)
 }
 
-func ReplaceRoleLiveDir(liveDir, lkgDir string, files map[string][]byte) error {
+// ReplaceRoleLiveDir swaps the Live directory and keeps the replaced one in previousDir.
+func ReplaceRoleLiveDir(liveDir, previousDir string, files map[string][]byte) error {
 	if liveDir == "" {
 		return fmt.Errorf("apply: live dir is empty")
 	}
@@ -50,7 +51,7 @@ func ReplaceRoleLiveDir(liveDir, lkgDir string, files map[string][]byte) error {
 		}
 	}
 
-	if err := UpdateRoleLastKnownGood(liveDir, lkgDir); err != nil {
+	if err := UpdateRoleLastKnownGood(liveDir, previousDir); err != nil {
 		_ = os.RemoveAll(tempDir)
 		return err
 	}
@@ -77,7 +78,7 @@ func ReplaceRoleLiveDir(liveDir, lkgDir string, files map[string][]byte) error {
 		if backupCreated {
 			_ = os.Rename(backupDir, liveDir)
 		}
-		_ = RestoreRoleLiveFromLkg(liveDir, lkgDir)
+		_ = RestoreRoleLiveFromLkg(liveDir, previousDir)
 		return fmt.Errorf("apply: activate live dir %s: %w", liveDir, err)
 	}
 	if backupCreated {

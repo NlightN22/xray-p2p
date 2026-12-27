@@ -102,6 +102,15 @@ func LiveXrayPath(role string) (string, error) {
 	return filepath.Join(dir, layout.XrayConfigFileName), nil
 }
 
+// PreviousRoleDir holds the Live directory replaced by the last apply.
+func PreviousRoleDir(role string) (string, error) {
+	dir, err := LkgRoleDir(role)
+	if err != nil {
+		return "", err
+	}
+	return dir + ".previous", nil
+}
+
 func LkgXrayPath(role string) (string, error) {
 	dir, err := LkgRoleDir(role)
 	if err != nil {

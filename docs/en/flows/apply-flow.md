@@ -21,6 +21,7 @@ services without relying on CLI flags.
 - `CONFIG_ROOT/.state/`
 - `CONFIG_ROOT/.state/live/`
 - `CONFIG_ROOT/.state/lkg/`
+- `CONFIG_ROOT/.state/lkg/<role>.previous/`
 - `CONFIG_ROOT/.state/apply.request`
 - `CONFIG_ROOT/.state/apply.error`
 - `CONFIG_ROOT/xp2p-client.toml`
@@ -131,7 +132,6 @@ Live and LKG store compiled runtime artifacts (for example `xray.json`) together
 2. Watchers debounce bursts of writes.
 3. `apply.request` is created after edits settle to trigger service apply.
 4. Service compiles Desired inputs and writes live runtime artifacts atomically.
-5. On success, the previous live artifact set is stored as LKG (optional).
 
 ### Runtime-Capable CLI Edit Flow
 
@@ -150,16 +150,26 @@ Live and LKG store compiled runtime artifacts (for example `xray.json`) together
 1. CLI or UI writes updates into Desired for changes that are not runtime-capable.
 2. `apply.request` is created to trigger service apply.
 3. Service compiles Desired inputs into live runtime artifacts.
-4. On success, the previous live artifact set is stored as LKG (optional).
 
-### Rollback Flow
+### Last Known Good And Rollback
 
-1. Apply fails (service/xray/health checks).
-2. Service restores live runtime artifacts from LKG (when available).
-3. `apply.error` is written with the request ID and failure reason.
-4. `apply.request` remains so operators can see the requested change, but the service
-   skips repeated apply attempts for the same request ID.
-5. Service restarts using restored live artifacts and logs the failure.
+LKG holds confirmed configuration only. Live becomes LKG after xray has run it
+unchanged for 5 minutes following a passed readiness check. Reachability of the
+remote peer is not part of the check: a dead endpoint is handled by failover.
+
+1. A configuration that is not confirmed yet is rolled back after its third
+   failure. Failures are counted across service restarts and reboots until it
+   is confirmed or replaced.
+2. Only failures the configuration may cause are counted: TUN setup, xray start,
+   readiness, routes, and xray exit. A failed TUN availability check, a missing or wrong xray binary and failed
+   asset downloads never roll back.
+3. A confirmed configuration is never rolled back. After a crash the service
+   restarts it.
+4. After a rollback the service runs the restored configuration and writes
+   `apply.error`. Desired is not changed, so it differs from Live.
+5. The next service start, or an edit of Desired, applies Desired again.
+6. Without a confirmed configuration, for example right after installation,
+   nothing is rolled back.
 
 ## Deploy Flow
 
@@ -186,7 +196,6 @@ On service/run start (or restart), the service layer:
    newer than Live artifacts.
 2. Compiles Desired inputs into live runtime artifacts.
 3. Removes `apply.request`.
-4. Writes LKG metadata on success (optional).
 
 If apply fails, the service logs the error and keeps `apply.request` so the
 operator can investigate or retry. The service will not retry the same

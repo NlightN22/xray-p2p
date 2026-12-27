@@ -26,7 +26,7 @@ func applyClientRuntimeCandidateVerified(ctx context.Context, artifacts xraylive
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
-	lkgDir, err := config.LkgRoleDir(apply.RoleClient)
+	lkgDir, err := config.PreviousRoleDir(apply.RoleClient)
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
@@ -35,7 +35,7 @@ func applyClientRuntimeCandidateVerified(ctx context.Context, artifacts xraylive
 		ErrorPath:     config.ApplyErrorPath(),
 		AuditPath:     config.AuditLogPath(),
 		LiveDir:       liveDir,
-		LkgDir:        lkgDir,
+		PreviousDir:   lkgDir,
 		CommitDesired: commitDesired,
 		VerifyRuntime: verify,
 	}, artifacts)

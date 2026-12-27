@@ -610,7 +610,7 @@ func testOptions(t *testing.T, root, role string) Options {
 		RequestPath: requestPath,
 		ErrorPath:   filepath.Join(stateDir, layout.ApplyErrorFileName),
 		LiveDir:     liveDir,
-		LkgDir:      lkgDir,
+		PreviousDir: lkgDir,
 	}
 }
 

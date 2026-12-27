@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/NlightN22/xray-p2p/go/internal/apply"
+	"github.com/NlightN22/xray-p2p/go/internal/bootstrapapply"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/health"
 	"github.com/NlightN22/xray-p2p/go/internal/layout"
@@ -42,15 +43,6 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 	}
 
 	appliedStatePath := filepath.Clean(config.ConfigPath(layout.ServerAppliedStateFileName))
-	hasAppliedState := false
-	if info, err := os.Stat(appliedStatePath); err == nil {
-		if info.IsDir() {
-			return fmt.Errorf("%s is a directory, expected server applied state file", appliedStatePath)
-		}
-		hasAppliedState = true
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("inspect server applied state %s: %w", appliedStatePath, err)
-	}
 
 	xrayPath := filepath.Join(installDir, layout.BinDirName, "xray.exe")
 	if _, err := os.Stat(xrayPath); err != nil {
@@ -60,36 +52,29 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 	if err := seedApplyRequestOnServiceStart(apply.RoleServer, liveConfigDir, desiredExtensionsDir); err != nil {
 		return err
 	}
-	rollback, pendingApplied, request, err := applyPendingIfRequested(apply.RoleServer)
+	_, pendingApplied, request, err := applyPendingIfRequested(apply.RoleServer)
 	if err != nil {
 		return err
 	}
+	boot, err := bootstrapapply.Boot(apply.RoleServer)
+	if err != nil {
+		return err
+	}
+	stopConfirm := func() {}
 	defer func() {
-		if retErr == nil || !pendingApplied || rollback == nil {
-			return
-		}
-		if errors.Is(retErr, context.Canceled) || errors.Is(retErr, context.DeadlineExceeded) {
+		stopConfirm()
+		// A shutdown kills child commands; that is not a failure.
+		if ctx.Err() != nil {
 			return
 		}
 		if errors.Is(retErr, winnet.ErrTunIPv4TentativeTimeout) {
 			return
 		}
-		if hasAppliedState {
-			if restoreErr := rollback.Restore(config.AuditLogPath()); restoreErr != nil {
-				logging.Warn("rollback failed after apply", "err", restoreErr)
-			} else {
-				logging.Warn("rollback completed after apply failure")
-			}
-		} else {
-			logging.Warn("rollback skipped; no applied state yet")
+		requestID := ""
+		if pendingApplied {
+			requestID = request.ID
 		}
-		if request.ID != "" {
-			_ = apply.WriteError(config.ApplyErrorPath(), apply.ErrorMarker{
-				RequestID: request.ID,
-				Role:      apply.RoleServer,
-				Reason:    retErr.Error(),
-			}, config.AuditLogPath())
-		}
+		boot.Finish(requestID, retErr)
 	}()
 	meta, metaErr := loadLiveRuntimeMeta(liveConfigDir)
 	if metaErr != nil {
@@ -200,6 +185,7 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 		if err := health.WaitForSocksProxy(readyCtx, addr, socksHealthTimeout, socksHealthInterval); err != nil {
 			return err
 		}
+		stopConfirm = boot.Watch(readyCtx)
 		return nil
 	}
 

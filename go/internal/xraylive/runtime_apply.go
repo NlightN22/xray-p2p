@@ -52,7 +52,7 @@ type Options struct {
 	DesiredConfig  string
 	ExtensionsDir  string
 	LiveDir        string
-	LkgDir         string
+	PreviousDir    string
 	Compile        CompileFunc
 	SourceDigest   SourceDigestFunc
 	CommitDesired  func() error
@@ -379,7 +379,7 @@ func publishLiveArtifacts(opts Options, artifacts Artifacts) error {
 	for name, data := range artifacts.Extra {
 		files[name] = data
 	}
-	return apply.ReplaceRoleLiveDir(opts.LiveDir, opts.LkgDir, files)
+	return apply.ReplaceRoleLiveDir(opts.LiveDir, opts.PreviousDir, files)
 }
 
 func commitDesiredOrRestoreLive(opts Options) error {
@@ -387,7 +387,7 @@ func commitDesiredOrRestoreLive(opts Options) error {
 		return nil
 	}
 	if err := opts.CommitDesired(); err != nil {
-		restoreErr := apply.NewRollback(opts.LiveDir, opts.LkgDir).Restore(opts.AuditPath)
+		restoreErr := apply.NewRollback(opts.LiveDir, opts.PreviousDir).Restore(opts.AuditPath)
 		if restoreErr != nil {
 			return fmt.Errorf("commit Desired: %w; restore Live failed: %v", err, restoreErr)
 		}

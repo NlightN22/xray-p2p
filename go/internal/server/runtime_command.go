@@ -21,7 +21,7 @@ func applyServerRuntimeCandidate(ctx context.Context, artifacts xraylive.Artifac
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
-	lkgDir, err := config.LkgRoleDir(apply.RoleServer)
+	lkgDir, err := config.PreviousRoleDir(apply.RoleServer)
 	if err != nil {
 		return xraylive.RuntimeApplySkipped, err
 	}
@@ -30,7 +30,7 @@ func applyServerRuntimeCandidate(ctx context.Context, artifacts xraylive.Artifac
 		ErrorPath:     config.ApplyErrorPath(),
 		AuditPath:     config.AuditLogPath(),
 		LiveDir:       liveDir,
-		LkgDir:        lkgDir,
+		PreviousDir:   lkgDir,
 		CommitDesired: commitDesired,
 	}, artifacts)
 	if result == xraylive.RuntimeApplyServiceLayerRequired && !serverLiveRuntimeAvailable(liveDir) {

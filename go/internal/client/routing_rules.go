@@ -3,6 +3,7 @@ package client
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 
 	"github.com/NlightN22/xray-p2p/go/internal/xrayrule"
@@ -43,7 +44,9 @@ func endpointBypassRules(endpoints []clientEndpointRecord, endpointIPs map[strin
 			return nil, fmt.Errorf("endpoint host is required for full-tunnel routing")
 		}
 		entry := endpointIPs[strings.ToLower(host)]
-		ips := uniqueEndpointIPs(entry)
+		// Sorted, so that DNS rotating the answers does not change the rule. A
+		// copy keeps the order the outbound address is chosen from.
+		ips := slices.Sorted(slices.Values(uniqueEndpointIPs(entry)))
 		if len(ips) == 0 {
 			if requireIPs {
 				return nil, fmt.Errorf("endpoint %s has no resolved IPs", host)

@@ -144,6 +144,9 @@ func runClientServiceCommon(ctx context.Context, opts ServiceOptions) error {
 		}
 	}()
 
+	if err := bootstrapapply.Retry(apply.RoleClient); err != nil {
+		return err
+	}
 	if err := seedApplyRequestOnServiceStart(apply.RoleClient, liveConfigDir, desiredConfigDir); err != nil {
 		return err
 	}

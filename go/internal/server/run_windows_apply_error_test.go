@@ -14,7 +14,7 @@ import (
 	"github.com/NlightN22/xray-p2p/go/internal/layout"
 )
 
-func TestRun_RollbackAndApplyErrorOnEarlyFailureAfterPendingApply(t *testing.T) {
+func TestRun_ApplyErrorWithoutRollbackOnEnvironmentFailure(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XP2P_CONFIG_ROOT", root)
 	t.Setenv("XP2P_LOG_ROOT", filepath.Join(root, "logs"))
@@ -102,7 +102,9 @@ func TestRun_RollbackAndApplyErrorOnEarlyFailureAfterPendingApply(t *testing.T) 
 	if err != nil {
 		t.Fatalf("read live xray: %v", err)
 	}
-	if string(gotXray) != string(baselineXray) {
-		t.Fatalf("expected live xray to be restored from lkg")
+	// An unusable xray binary is not a configuration failure: the compiled
+	// configuration stays.
+	if string(gotXray) == string(baselineXray) {
+		t.Fatalf("expected the applied configuration to stay live")
 	}
 }

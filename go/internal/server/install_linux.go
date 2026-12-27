@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/NlightN22/xray-p2p/go/internal/apply"
+	"github.com/NlightN22/xray-p2p/go/internal/bootstrapapply"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/installstate"
 	"github.com/NlightN22/xray-p2p/go/internal/layout"
@@ -158,6 +159,9 @@ func Remove(ctx context.Context, opts RemoveOptions) error {
 	}
 	if err := os.RemoveAll(lkgDir); err != nil {
 		return fmt.Errorf("remove server lkg dir: %w", err)
+	}
+	if err := bootstrapapply.Forget(apply.RoleServer); err != nil {
+		return fmt.Errorf("remove server confirmation state: %w", err)
 	}
 
 	configPath := filepath.Clean(config.ConfigPath(layout.ServerConfigFileName))

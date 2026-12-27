@@ -16,6 +16,12 @@ build VM mounts the working tree: build packages from an exported tag.
 0.3.7 gates: Go tests on Windows and WSL, two background audits, Debian full
 host run 177 of 178 with the failing tunnel file passing on rerun.
 
+Unreleased on main: LKG holds confirmed configuration only (see "Last Known
+Good And Rollback" in `docs/en/flows/apply-flow.md`). Checked by Go tests, one
+audit and the Debian rollback tests; not on OpenWrt. The user expects more
+changes before 0.3.9; do not release it yet. Known gaps: direct `run` does not
+retry a rejected configuration, and `replaceSnapshot` is not crash-atomic.
+
 On Windows, Xray re-reads multicast it forwarded from the TUN and loops; xp2p
 blocks all outbound UDP multicast on the TUN with WFP filters. No Xray-core
 issue is needed: `autoOutboundsInterface` prevents it there, but xp2p cannot use

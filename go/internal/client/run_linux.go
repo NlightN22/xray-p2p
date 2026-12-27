@@ -4,7 +4,6 @@ package client
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"github.com/NlightN22/xray-p2p/go/internal/apply"
+	"github.com/NlightN22/xray-p2p/go/internal/bootstrapapply"
 	"github.com/NlightN22/xray-p2p/go/internal/cli/modemgr"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/health"
@@ -47,47 +47,29 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 		return err
 	}
 
-	appliedStatePath := filepath.Clean(config.ConfigPath(layout.ClientAppliedStateFileName))
-	hasAppliedState := false
-	if info, err := os.Stat(appliedStatePath); err == nil {
-		if info.IsDir() {
-			return fmt.Errorf("%s is a directory, expected client applied state file", appliedStatePath)
-		}
-		hasAppliedState = true
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("inspect client applied state %s: %w", appliedStatePath, err)
-	}
-
 	if err := seedApplyRequestOnServiceStart(apply.RoleClient, liveConfigDir, desiredExtensionsDir); err != nil {
 		return err
 	}
-	rollback, pendingApplied, request, err := applyPendingIfRequested(apply.RoleClient)
+	_, pendingApplied, request, err := applyPendingIfRequested(apply.RoleClient)
 	if err != nil {
 		return err
 	}
+	boot, err := bootstrapapply.Boot(apply.RoleClient)
+	if err != nil {
+		return err
+	}
+	stopConfirm := func() {}
 	defer func() {
-		if retErr == nil || !pendingApplied || rollback == nil {
+		stopConfirm()
+		// A shutdown kills child commands; that is not a failure.
+		if ctx.Err() != nil {
 			return
 		}
-		if errors.Is(retErr, context.Canceled) || errors.Is(retErr, context.DeadlineExceeded) {
-			return
+		requestID := ""
+		if pendingApplied {
+			requestID = request.ID
 		}
-		if hasAppliedState {
-			if restoreErr := rollback.Restore(config.AuditLogPath()); restoreErr != nil {
-				logging.Warn("rollback failed after apply", "err", restoreErr)
-			} else {
-				logging.Warn("rollback completed after apply failure")
-			}
-		} else {
-			logging.Warn("rollback skipped; no applied state yet")
-		}
-		if request.ID != "" {
-			_ = apply.WriteError(config.ApplyErrorPath(), apply.ErrorMarker{
-				RequestID: request.ID,
-				Role:      apply.RoleClient,
-				Reason:    retErr.Error(),
-			}, config.AuditLogPath())
-		}
+		boot.Finish(requestID, retErr)
 	}()
 	meta, metaErr := loadLiveRuntimeMeta(liveConfigDir)
 	if metaErr != nil {
@@ -147,7 +129,7 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 	}
 	if tunEnabled {
 		if err := ensureClientTunSetup(ctx, opts); err != nil {
-			return tunSetupErrorWithHint("client run", err)
+			return apply.AsConfigError(tunSetupErrorWithHint("client run", err))
 		}
 	} else {
 		if err := openwrt.RemoveTunInterfaceIfManagedContext(ctx, opts.TunName); err != nil {
@@ -232,6 +214,7 @@ func Run(ctx context.Context, opts RunOptions) (retErr error) {
 			if opts.TunEnabled {
 				refreshClientLiveTunRoutes(readyCtx, configDir, opts)
 			}
+			stopConfirm = boot.Watch(readyCtx)
 			return nil
 		},
 		func(event xrayguard.Event) {
