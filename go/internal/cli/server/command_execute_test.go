@@ -12,6 +12,7 @@ import (
 )
 
 func TestServerCommandsExecute(t *testing.T) {
+	t.Setenv("XP2P_CONFIG_ROOT", t.TempDir())
 	tempInstall := func(t *testing.T) string {
 		t.Helper()
 		dir := t.TempDir()

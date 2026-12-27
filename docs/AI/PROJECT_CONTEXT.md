@@ -15,10 +15,10 @@ deployed.
 host run 177 of 178 with the failing tunnel file passing on rerun. OpenWrt and
 Windows hosts were not tested; scheduled LDAP sync was not run.
 
-Open: GitHub CI Linux job fails on three server install tests that need root and
-on the nethttp descriptor count test. After `identity detach` with the provider
-still configured, the next sync drops `provisioned` flags and the empty
-directory guard is off.
+Fixed after 0.3.7, not released: a sync after `identity detach` continues the
+detached cache of the same `instance_id`, keeping `provisioned` flags and the
+empty directory guard. The CI Linux failures are fixed in tests and pass
+locally as non-root; not confirmed on GitHub until pushed.
 
 On Windows, Xray re-reads multicast it forwarded from the TUN and loops; xp2p
 blocks all outbound UDP multicast on the TUN with WFP filters. No Xray-core

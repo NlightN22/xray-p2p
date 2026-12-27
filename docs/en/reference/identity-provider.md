@@ -215,10 +215,9 @@ xp2p server identity detach
 ```
 
 While the provider stays in the configuration file, a running server connects it
-again at the next synchronization, and users come back as not provisioned, so
-group redirects stop admitting them. Run `identity select` before that
-synchronization to keep them, or remove the provider from the file and restart
-the service to disconnect it for good.
+again at the next synchronization. The same `instance_id` continues the detached
+cache, so users stay provisioned. To disconnect the provider for good, remove it
+from the file and restart the service.
 
 Reattach or select a provider:
 

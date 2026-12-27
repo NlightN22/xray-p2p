@@ -12,6 +12,7 @@ import (
 )
 
 func TestRunServerInstall(t *testing.T) {
+	t.Setenv("XP2P_CONFIG_ROOT", t.TempDir())
 	tests := []struct {
 		name       string
 		cfg        config.Config
@@ -117,6 +118,7 @@ func execInstall(cfg config.Config, opts serverInstallCommandOptions, host strin
 }
 
 func TestRunServerInstallGeneratesCredentialWhenMissing(t *testing.T) {
+	t.Setenv("XP2P_CONFIG_ROOT", t.TempDir())
 	cfg := serverCfg(`C:\xp2p`, "config-server", "198.51.100.10")
 	restoreInstall := stubServerInstall(func(context.Context, server.InstallOptions) error { return nil })
 	defer restoreInstall()

@@ -85,7 +85,13 @@ func TestServerMassIdleConnectionsReturnResourcesToBaseline(t *testing.T) {
 	for server.Metrics().Current != 0 && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)
 	}
+	// Client sockets close asynchronously after the server drops them.
 	after, err := collector.Sample(context.Background(), os.Getpid())
+	for err == nil && time.Now().Before(deadline) &&
+		(after.FDCount > baseline.FDCount+4 || after.EstablishedTCPCount > baseline.EstablishedTCPCount+2) {
+		time.Sleep(20 * time.Millisecond)
+		after, err = collector.Sample(context.Background(), os.Getpid())
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

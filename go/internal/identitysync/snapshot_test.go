@@ -196,6 +196,42 @@ func TestServiceSyncAndProviderDetach(t *testing.T) {
 	}
 }
 
+func TestApplySnapshotContinuesDetachedCacheOfSameProvider(t *testing.T) {
+	current := &Generation{
+		ProviderInstanceID: provider().InstanceID,
+		Detached:           true,
+		ProviderSubjects:   []string{"u1"},
+		Subjects: map[string]Subject{
+			"u1": {ExternalSubject: "u1", UserLabel: "idp-one@xp2p.local", Active: true, Provisioned: true},
+		},
+		Groups: map[string]Group{},
+	}
+	snapshot := Snapshot{Provider: provider(), Complete: true, Subjects: []SnapshotSubject{{ExternalSubject: "u1"}}}
+	next, _, err := ApplySnapshot(current, snapshot, time.Now(), labelSequence("idp-two@xp2p.local"))
+	if err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if subject := next.Subjects["u1"]; !subject.Provisioned || subject.UserLabel != "idp-one@xp2p.local" || next.Detached {
+		t.Fatalf("reattached cache lost state: %+v", next)
+	}
+
+	snapshot.Subjects = nil
+	kept, status, err := ApplySnapshot(current, snapshot, time.Now(), nil)
+	if err == nil || status.State != SyncStatusError || kept != current {
+		t.Fatalf("empty reply replaced detached cache: status=%+v err=%v", status, err)
+	}
+
+	snapshot.Provider.InstanceID = "other"
+	snapshot.Subjects = []SnapshotSubject{{ExternalSubject: "u1"}}
+	replaced, _, err := ApplySnapshot(current, snapshot, time.Now(), labelSequence("idp-two@xp2p.local"))
+	if err != nil {
+		t.Fatalf("apply replacement: %v", err)
+	}
+	if subject, ok := replaced.Subjects["u1"]; !ok || subject.Provisioned {
+		t.Fatalf("another provider inherited provisioning: %+v", subject)
+	}
+}
+
 func TestServiceSyncAndApplyKeepsCurrentWhenRuntimeApplyFails(t *testing.T) {
 	t.Setenv("XP2P_CONFIG_ROOT", t.TempDir())
 	path := filepath.Join(t.TempDir(), "state.json")

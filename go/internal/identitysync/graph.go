@@ -86,11 +86,16 @@ func labelForSubject(current *Generation, provider ProviderRef, id string, alloc
 	return label, false, nil
 }
 
+// compatibleCurrent returns the cache that a sync of this provider continues.
+// A detached cache of the same instance counts: syncing it reattaches it.
 func compatibleCurrent(current *Generation, provider ProviderRef) *Generation {
-	if current == nil || current.Detached {
+	if current == nil {
 		return nil
 	}
 	if current.ProviderInstanceID == "" {
+		if current.Detached {
+			return nil
+		}
 		return current
 	}
 	if current.ProviderInstanceID != provider.InstanceID {
