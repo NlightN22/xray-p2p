@@ -5,20 +5,16 @@ publication of 0.3.7. No real node was touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.7
-Release commit: 7a5e9c6a (tag v0.3.7); main also has the apk-tools mirror
-fallback d6de8b10. See `docs/en/operations/upgrade-0.3.7.md`. OpenWrt ipk and
-apk packages for six architectures are on `artifacts`; feeds and docs are
-deployed.
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.8
+Release commit: 9250ebb6 (tag v0.3.8). OpenWrt ipk and apk packages for six
+architectures are on `artifacts`; feeds and docs are deployed.
+
+0.3.8 gates: GitHub CI green on Linux and Windows, Go tests on Windows and WSL,
+one background audit. Debian, OpenWrt and Windows host tests were not run. The
+build VM mounts the working tree: build packages from an exported tag.
 
 0.3.7 gates: Go tests on Windows and WSL, two background audits, Debian full
-host run 177 of 178 with the failing tunnel file passing on rerun. OpenWrt and
-Windows hosts were not tested; scheduled LDAP sync was not run.
-
-Fixed after 0.3.7, not released: a sync after `identity detach` continues the
-detached cache of the same `instance_id`, keeping `provisioned` flags and the
-empty directory guard. The CI Linux failures are fixed in tests and pass
-locally as non-root; not confirmed on GitHub until pushed.
+host run 177 of 178 with the failing tunnel file passing on rerun.
 
 On Windows, Xray re-reads multicast it forwarded from the TUN and loops; xp2p
 blocks all outbound UDP multicast on the TUN with WFP filters. No Xray-core
