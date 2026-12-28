@@ -9,6 +9,7 @@ import (
 
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
+	"github.com/NlightN22/xray-p2p/go/internal/identitysync"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
 )
 
@@ -81,7 +82,7 @@ func subscriptionTokenDigest(token string) string {
 }
 
 // buildSubscriptionAccess renders the Live view from the current server profile.
-func buildSubscriptionAccess(cfg config.Config, users []trojanClient, tokens []subscriptionToken, certPath, keyPath string) (*controlplane.SubscriptionAccess, error) {
+func buildSubscriptionAccess(cfg config.Config, users []trojanClient, tokens []subscriptionToken, certPath, keyPath string, directory *identitysync.Generation) (*controlplane.SubscriptionAccess, error) {
 	port := parsePortOrDefault(cfg.Server.SubscriptionPort, 0)
 	if port == 0 {
 		return nil, nil
@@ -91,6 +92,11 @@ func buildSubscriptionAccess(cfg config.Config, users []trojanClient, tokens []s
 		return nil, err
 	}
 	access := &controlplane.SubscriptionAccess{Host: params.host, Port: port}
+	serverName := strings.TrimSpace(cfg.Server.SubscriptionName)
+	var names map[string]string
+	if serverName != "" {
+		names = directoryNames(directory)
+	}
 	for _, user := range users {
 		idx := findSubscriptionToken(tokens, user.Email)
 		if user.Disabled || idx < 0 || strings.TrimSpace(tokens[idx].Token) == "" {
@@ -102,7 +108,15 @@ func buildSubscriptionAccess(cfg config.Config, users []trojanClient, tokens []s
 			logging.Warn("subscription link skipped", "user", user.Email, "err", err)
 			continue
 		}
+		title, appLink := "", ""
+		if serverName != "" {
+			// Link stays as is: xp2p takes the user label from its name, and the
+			// page offers it for pasting into xp2p.
+			title = subscriptionTitle(personName(names, user.Email), serverName)
+			appLink = renameLink(full, title)
+		}
 		access.Users = append(access.Users, controlplane.SubscriptionUser{
+			Title: title, AppLink: appLink,
 			TokenSHA256: subscriptionTokenDigest(tokens[idx].Token), UserLabel: user.Email, Link: full, PlainLink: plain,
 		})
 	}

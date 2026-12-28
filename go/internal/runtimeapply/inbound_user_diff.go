@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -96,15 +97,23 @@ func classifyInboundUsers(currentInbounds, candidateInbounds []map[string]any) (
 
 func detachTrojanClients(inbound map[string]any) ([]map[string]any, bool, error) {
 	protocol, _ := inbound["protocol"].(string)
-	if !strings.EqualFold(strings.TrimSpace(protocol), "trojan") {
+	protocol = strings.TrimSpace(protocol)
+	vless := strings.EqualFold(protocol, "vless")
+	if !vless && !strings.EqualFold(protocol, "trojan") {
 		return nil, false, nil
 	}
 	settings, ok := inbound["settings"].(map[string]any)
 	if !ok {
+		if vless {
+			return nil, false, nil
+		}
 		return nil, false, errors.New("trojan inbound settings are missing")
 	}
 	rawClients, ok := settings["clients"].([]any)
 	if !ok {
+		if vless {
+			return nil, false, nil
+		}
 		return nil, false, errors.New("trojan inbound clients are missing")
 	}
 	clients := make([]map[string]any, 0, len(rawClients))
@@ -112,6 +121,10 @@ func detachTrojanClients(inbound map[string]any) ([]map[string]any, bool, error)
 		client, ok := raw.(map[string]any)
 		if !ok {
 			return nil, false, errors.New("trojan client is not an object")
+		}
+		// VLESS clients without an email or id cannot be addressed one by one.
+		if vless && (stringField(client, "email") == "" || stringField(client, "id") == "") {
+			return nil, false, nil
 		}
 		clients = append(clients, client)
 	}
@@ -128,6 +141,8 @@ func classifyTrojanUsers(tag string, currentUsers, candidateUsers []map[string]a
 	if err != nil {
 		return Diff{}, err
 	}
+	// Removing any holder of a reverse tag removes its outbound for all of them.
+	shared := sharedReverseTags(currentUsers, candidateUsers)
 	diff := Diff{Kind: DiffInboundUsers}
 	for email, current := range currentByEmail {
 		candidate, exists := candidateByEmail[email]
@@ -166,6 +181,11 @@ func classifyTrojanUsers(tag string, currentUsers, candidateUsers []map[string]a
 			User:       candidate,
 		})
 	}
+	for _, change := range slices.Concat(diff.RemovedInboundUsers, diff.AddedInboundUsers) {
+		if tag := reverseTag(change.User); shared[tag] {
+			return Diff{}, fmt.Errorf("reverse tunnel %s is held by several users", tag)
+		}
+	}
 	return diff, nil
 }
 
@@ -176,7 +196,7 @@ func usersByEmail(users []map[string]any) (map[string]map[string]any, error) {
 		if email == "" {
 			return nil, errors.New("trojan user without email")
 		}
-		if stringField(user, "password") == "" {
+		if stringField(user, "password") == "" && stringField(user, "id") == "" {
 			return nil, fmt.Errorf("trojan user %s without password", email)
 		}
 		key := strings.ToLower(email)

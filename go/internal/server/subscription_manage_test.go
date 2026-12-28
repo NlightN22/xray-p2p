@@ -36,7 +36,7 @@ func TestSubscriptionLifecycle(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		value, err := buildSubscriptionAccess(load(), activeServerUsers(desired.Users), desired.Subscriptions, "", "")
+		value, err := buildSubscriptionAccess(load(), activeServerUsers(desired.Users), desired.Subscriptions, "", "", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +111,7 @@ func TestSubscriptionXHTTPLinks(t *testing.T) {
 	cfg.Server.XHTTP.Path = "/p"
 	users := []trojanClient{{Email: "anna", Password: "550e8400-e29b-41d4-a716-446655440000"}, {Email: "off", Password: "550e8400-e29b-41d4-a716-446655440001", Disabled: true}}
 	tokens := []subscriptionToken{{User: "anna", Token: "a"}, {User: "off", Token: "b"}}
-	access, err := buildSubscriptionAccess(cfg, users, tokens, "", "")
+	access, err := buildSubscriptionAccess(cfg, users, tokens, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -32,6 +32,16 @@ func unsupportedResources(diff runtimeapply.Diff) error {
 			failures = append(failures, fmt.Errorf("inbound %s: %w", change.Tag, err))
 		}
 	}
+	// An inbound removed for good takes its reverse tunnels with it on purpose.
+	kept := make(map[string]bool, len(diff.AddedInbounds))
+	for _, change := range diff.AddedInbounds {
+		kept[change.Tag] = runtimeapply.HasReverseUsers(change.Inbound)
+	}
+	for _, change := range diff.RemovedInbounds {
+		if kept[change.Tag] && runtimeapply.HasReverseUsers(change.Inbound) {
+			failures = append(failures, fmt.Errorf("inbound %s: replacing it would drop reverse tunnels", change.Tag))
+		}
+	}
 	var rules []map[string]any
 	for _, change := range slices.Concat(diff.AddedRules, diff.RemovedRules) {
 		if change.Rule != nil {

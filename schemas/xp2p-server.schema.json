@@ -479,6 +479,9 @@
           },
           "type": "array"
         },
+        "subscription_name": {
+          "type": "string"
+        },
         "subscription_port": {
           "type": "string"
         },

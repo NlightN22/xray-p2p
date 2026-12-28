@@ -1,6 +1,9 @@
 package runtimeapply
 
-import "reflect"
+import (
+	"maps"
+	"reflect"
+)
 
 // Native reverse registration may change listeners and their routing together.
 func classifyManagedResourcesDiff(current, candidate []byte) (Diff, bool, error) {
@@ -43,7 +46,12 @@ func classifyManagedResourcesDiff(current, candidate []byte) (Diff, bool, error)
 	if err != nil || routes.Kind == DiffUnsupported {
 		return routes, true, err
 	}
-	inbounds, err := classifyInbounds(beforeIn, afterIn)
+	// Changed clients are applied one by one: a replaced inbound loses its
+	// reverse tunnels.
+	inbounds, usersOnly, err := classifyInboundUsers(cloneObjects(beforeIn), cloneObjects(afterIn))
+	if err == nil && !usersOnly {
+		inbounds, err = classifyInbounds(beforeIn, afterIn)
+	}
 	if err != nil || inbounds.Kind == DiffUnsupported {
 		return inbounds, true, err
 	}
@@ -52,4 +60,17 @@ func classifyManagedResourcesDiff(current, candidate []byte) (Diff, bool, error)
 		return outbounds, true, err
 	}
 	return mergeDiffs(routes, inbounds, outbounds), true, nil
+}
+
+// cloneObjects keeps the originals intact while clients are detached.
+func cloneObjects(items []map[string]any) []map[string]any {
+	out := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		copied := maps.Clone(item)
+		if settings, ok := item["settings"].(map[string]any); ok {
+			copied["settings"] = maps.Clone(settings)
+		}
+		out = append(out, copied)
+	}
+	return out
 }

@@ -60,7 +60,7 @@ def test_xhttp_behind_nginx_with_sniffing_and_reverse(
         server("server", "install", *common, helpers.SERVER_CONFIG_DIR_NAME, "--host", server_ip,
                "--profile", "vless-xhttp-tls", "--force", check=True)
         toml = helpers.read_text(server_host, TOML)
-        toml, count = re.subn(r"(?m)^\[server\]\n", '[server]\nlisten = "127.0.0.1"\npublic_port = "443"\n', toml)
+        toml, count = re.subn(r"(?m)^\[server\]\n", '[server]\nlisten = "127.0.0.1"\npublic_port = "443"\nsubscription_name = "Hub"\n', toml)
         assert count == 1, toml
         helpers.write_text(server_host, TOML, toml)
         added = server(
@@ -101,18 +101,27 @@ def test_xhttp_behind_nginx_with_sniffing_and_reverse(
                         f"-A v2rayN {shlex.quote(subscription)}").strip()
         published = base64.b64decode(body + "=" * (-len(body) % 4)).decode()
         assert f"@{server_ip}:443?" in published and "path=%2Fxp2p" in published, published
+        assert "#front%20%C2%B7%20Hub" in published, published
+        headers = _checked(client_host, f"curl -sk --fail -D - -o /dev/null -A v2rayN {shlex.quote(subscription)}")
+        title = re.search(r"(?im)^profile-title: base64:(\S+)", headers).group(1)
+        assert base64.b64decode(title).decode() == "front · Hub", headers
         blocked = client_host.run(
             f"curl -s --fail --max-time 5 --socks5 127.0.0.1:51180 -H 'Host: {BLOCKED}' {url}")
         assert blocked.rc != 0, "the sniffed domain did not reach the domain rule"
         assert_fetch(server_host, "127.0.0.1:51080", f"http://{REVERSE_IP}:{PORT}/", "reverse-ok")
 
-        # A user change replaces the inbound through the API; sniffing must survive it.
+        # User changes must reach the running inbound without dropping reverse tunnels.
+        reverse_url = f"http://{REVERSE_IP}:{PORT}/"
         server("server", "user", "add", *common, helpers.SERVER_CONFIG_DIR_NAME, "--id", "second@example.test",
                "--password", "550e8400-e29b-41d4-a716-446655440052", "--host", server_ip, check=True)
+        assert_fetch(server_host, "127.0.0.1:51080", reverse_url, "reverse-ok")
         assert_fetch(client_host, "127.0.0.1:51180", url, "forward-ok")
         blocked = client_host.run(
             f"curl -s --fail --max-time 5 --socks5 127.0.0.1:51180 -H 'Host: {BLOCKED}' {url}")
-        assert blocked.rc != 0, "sniffing was lost after the runtime inbound replacement"
+        assert blocked.rc != 0, "sniffing was lost after the runtime user change"
+        server("server", "user", "remove", *common, helpers.SERVER_CONFIG_DIR_NAME, "--id",
+               "second@example.test", "--host", server_ip, check=True)
+        assert_fetch(server_host, "127.0.0.1:51080", reverse_url, "reverse-ok")
     except Exception:
         helpers.dump_failure_state(server_host, "fronting-server")
         helpers.dump_failure_state(client_host, "fronting-client")

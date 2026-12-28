@@ -35,7 +35,7 @@ func ApplyInboundUserDiff(ctx context.Context, applier InboundUserApplier, diff 
 
 	added := make([]InboundUserChange, 0, len(diff.AddedInboundUsers))
 	for _, change := range diff.AddedInboundUsers {
-		if err := applier.AddInboundUser(ctx, change.InboundTag, change.Email, change.Password); err != nil {
+		if err := addInboundUser(ctx, applier, change); err != nil {
 			rollbackErr := errors.Join(rollbackAddedInboundUsers(ctx, applier, added), rollbackRemovedInboundUsers(ctx, applier, removed))
 			if rollbackErr != nil {
 				return fmt.Errorf("add inbound user %s/%s: %w; rollback: %v", change.InboundTag, change.Email, err, rollbackErr)
@@ -104,7 +104,7 @@ func rollbackAddedInboundUsers(ctx context.Context, applier InboundUserApplier, 
 func rollbackRemovedInboundUsers(ctx context.Context, applier InboundUserApplier, removed []InboundUserChange) error {
 	var result error
 	for i := len(removed) - 1; i >= 0; i-- {
-		if err := applier.AddInboundUser(ctx, removed[i].InboundTag, removed[i].Email, removed[i].Password); err != nil {
+		if err := addInboundUser(ctx, applier, removed[i]); err != nil {
 			result = errors.Join(result, err)
 		}
 	}

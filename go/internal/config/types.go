@@ -14,6 +14,7 @@ var defaultValues = map[string]any{
 	"server.trojan_port":                     "58443",
 	"server.listen":                          "",
 	"server.public_port":                     "",
+	"server.subscription_name":               "",
 	"server.profile":                         "trojan-tls",
 	"server.install_dir":                     "",
 	"server.config_dir":                      "config-server",
@@ -74,6 +75,9 @@ type ServerConfig struct {
 	// SubscriptionPort serves per-user subscription URLs; empty disables them.
 	SubscriptionPort string `koanf:"subscription_port"`
 	TrojanPort       string `koanf:"trojan_port"`
+	// SubscriptionName is a short server name; when set, subscriptions show
+	// "Person · name" instead of the user label.
+	SubscriptionName string `koanf:"subscription_name"`
 	// Listen and PublicPort support a fronting proxy: the address of the tunnel
 	// inbound and the port published to clients. Empty keeps the defaults.
 	Listen           string                 `koanf:"listen"`

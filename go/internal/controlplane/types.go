@@ -45,6 +45,9 @@ type SubscriptionAccess struct {
 type SubscriptionUser struct {
 	TokenSHA256 string `json:"token_sha256"`
 	UserLabel   string `json:"user_label"`
+	// Title is the profile name client applications show; empty keeps the default.
+	Title   string `json:"title,omitempty"`
+	AppLink string `json:"app_link,omitempty"`
 	// Link is for third-party clients; PlainLink omits settings that
 	// earlier xp2p releases cannot parse.
 	Link      string `json:"link"`

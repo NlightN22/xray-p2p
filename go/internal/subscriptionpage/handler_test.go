@@ -121,3 +121,16 @@ func TestHandlerTitlesTheProfileWithoutTheToken(t *testing.T) {
 		}
 	}
 }
+
+func TestHandlerNamesProfilesForApplicationsOnly(t *testing.T) {
+	access := testAccess()
+	access.Users[0].AppLink = "vless://full#Anna"
+	got := request(access, http.MethodGet, "/s/"+goodToken, map[string]string{"User-Agent": "v2rayN/7.0"})
+	if data, err := base64.StdEncoding.DecodeString(got.Body.String()); err != nil || string(data) != "vless://full#Anna\n" {
+		t.Errorf("application body %q, err %v", data, err)
+	}
+	browser := map[string]string{"User-Agent": "Mozilla/5.0", "Accept": "text/html"}
+	if page := request(access, http.MethodGet, "/s/"+goodToken, browser).Body.String(); strings.Contains(page, "vless://full#Anna") {
+		t.Error("the page must offer the link that keeps the user label")
+	}
+}

@@ -74,6 +74,10 @@ func (a xrayInboundUserApplier) AddInboundUser(ctx context.Context, inboundTag, 
 	return a.client.AddInboundUser(ctx, inboundTag, email, password)
 }
 
+func (a xrayInboundUserApplier) AddVLESSInboundUser(ctx context.Context, inboundTag string, client map[string]any) error {
+	return a.client.AddVLESSInboundUser(ctx, inboundTag, client)
+}
+
 func (a xrayInboundUserApplier) RemoveInboundUser(ctx context.Context, inboundTag, email string) error {
 	return a.client.RemoveInboundUser(ctx, inboundTag, email)
 }

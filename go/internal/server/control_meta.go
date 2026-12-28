@@ -7,11 +7,12 @@ import (
 
 	"github.com/NlightN22/xray-p2p/go/internal/config"
 	"github.com/NlightN22/xray-p2p/go/internal/controlplane"
+	"github.com/NlightN22/xray-p2p/go/internal/identitysync"
 	"github.com/NlightN22/xray-p2p/go/internal/logging"
 	"github.com/NlightN22/xray-p2p/go/internal/tunnel"
 )
 
-func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPath, keyPath, statePath string) (controlplane.Runtime, error) {
+func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPath, keyPath, statePath string, directory *identitysync.Generation) (controlplane.Runtime, error) {
 	communication, err := CurrentCommunication(cfg.Server)
 	if err != nil {
 		return controlplane.Runtime{}, err
@@ -71,7 +72,7 @@ func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPat
 		}
 		runtime.Previous = &controlplane.Endpoint{Scheme: "https", Host: host, Port: parsePortOrDefault(raw, communication.Port), Path: path}
 	}
-	runtime.Subscriptions, err = buildSubscriptionAccess(cfg, activeServerUsers(desired.Users), desired.Subscriptions, certPath, keyPath)
+	runtime.Subscriptions, err = buildSubscriptionAccess(cfg, activeServerUsers(desired.Users), desired.Subscriptions, certPath, keyPath, directory)
 	if err != nil {
 		return controlplane.Runtime{}, err
 	}

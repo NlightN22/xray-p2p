@@ -76,3 +76,19 @@ On every profile, the links for the page and for other applications repeat the
 certificate pin of a self-signed certificate as `pcs` and `vcn`. xp2p 0.3.2 and
 earlier reject these names, so give such clients the link that xp2p commands
 print.
+
+## Advanced: readable profile names
+
+By default client applications show the user label. To show a person's name and
+a short server name instead, set in `xp2p-server.toml`:
+
+```toml
+[server]
+subscription_name = "Office"
+```
+
+The profile and node are then named `Anna Petrova · Office`, cut to 25
+characters. The name comes from the identity directory, or else from the part of
+the email or label before `@`. This puts names into the subscription, so it is
+off by default. Tokens, credentials and the links xp2p clients receive do not
+change.

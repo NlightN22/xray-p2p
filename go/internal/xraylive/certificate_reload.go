@@ -75,6 +75,9 @@ func ReloadCertificate(ctx context.Context, opts Options, reload CertificateRelo
 		if _, err := xrayapi.InboundFromMap(inbound); err != nil {
 			return failed(fmt.Errorf("inbound cannot be replaced through the API: %w", err))
 		}
+		if runtimeapply.HasReverseUsers(inbound) {
+			return RuntimeApplyServiceLayerRequired, nil
+		}
 		tag, _ := inbound["tag"].(string)
 		change := runtimeapply.InboundChange{Tag: tag, Inbound: inbound}
 		replace.RemovedInbounds = append(replace.RemovedInbounds, change)
