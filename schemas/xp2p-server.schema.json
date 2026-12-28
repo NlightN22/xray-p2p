@@ -121,6 +121,48 @@
       },
       "type": "object"
     },
+    "config_server_d_n_s_config": {
+      "additionalProperties": false,
+      "properties": {
+        "servers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "users": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "zones": {
+          "items": {
+            "$ref": "#/definitions/config_server_d_n_s_zone"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "config_server_d_n_s_zone": {
+      "additionalProperties": false,
+      "properties": {
+        "domains": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "server": {
+          "type": "string"
+        },
+        "via": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "config_server_x_h_t_t_p_config": {
       "additionalProperties": false,
       "properties": {
@@ -403,6 +445,9 @@
         },
         "config_dir": {
           "type": "string"
+        },
+        "dns": {
+          "$ref": "#/definitions/config_server_d_n_s_config"
         },
         "forward_rules": {
           "items": {

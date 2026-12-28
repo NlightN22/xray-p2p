@@ -68,6 +68,7 @@ nav:
       - Diagnostics & NAT helpers: operations/diagnostics.md
       - Communication port and path: operations/communication-port.md
       - User subscriptions: operations/subscriptions.md
+      - Server split DNS: operations/server-split-dns.md
       - Service Control: operations/service-control.md
       - Backup & Migration: operations/backup-and-migration.md
       - Xray 26.11.9 Upgrade: operations/xray-26.11.9-upgrade-preparation.md

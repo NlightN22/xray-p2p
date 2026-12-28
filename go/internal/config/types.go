@@ -78,6 +78,8 @@ type ServerConfig struct {
 	// SubscriptionName is a short server name; when set, subscriptions show
 	// "Person · name" instead of the user label.
 	SubscriptionName string `koanf:"subscription_name"`
+	// DNS resolves port 53 traffic of tunnel users on the server.
+	DNS ServerDNSConfig `koanf:"dns"`
 	// Listen and PublicPort support a fronting proxy: the address of the tunnel
 	// inbound and the port published to clients. Empty keeps the defaults.
 	Listen           string                 `koanf:"listen"`
@@ -96,6 +98,23 @@ type ServerConfig struct {
 	TunMTU           int                    `koanf:"tun_mtu"`
 	TunAddr          string                 `koanf:"tun_addr"`
 	IdentityProvider IdentityProviderConfig `koanf:"identity_provider"`
+}
+
+// ServerDNSConfig enables split DNS when Servers is not empty.
+type ServerDNSConfig struct {
+	// Servers resolve every name outside the zones.
+	Servers []string `koanf:"servers" json:"servers,omitempty"`
+	// Users limits interception to these user labels; empty covers all users.
+	Users []string        `koanf:"users" json:"users,omitempty"`
+	Zones []ServerDNSZone `koanf:"zones" json:"zones,omitempty"`
+}
+
+// ServerDNSZone resolves its domains by one server, reached through an outbound.
+type ServerDNSZone struct {
+	Domains []string `koanf:"domains" json:"domains,omitempty"`
+	Server  string   `koanf:"server" json:"server,omitempty"`
+	// Via is an outbound tag, such as a reverse tunnel; empty dials directly.
+	Via string `koanf:"via" json:"via,omitempty"`
 }
 
 // IdentityProviderConfig holds optional server directory provider settings.

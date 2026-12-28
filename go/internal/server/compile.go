@@ -298,6 +298,16 @@ func buildServerXrayDoc(xrayCfg xrayconfig.ServerXrayConfig, desired desiredServ
 	if err := provisionNativeReverse(doc, desired, xrayCfg); err != nil {
 		return nil, err
 	}
+	reverseTags := make([]string, 0, len(activeReverseTags))
+	for tag := range activeReverseTags {
+		reverseTags = append(reverseTags, tag)
+	}
+	if err := applySplitDNS(doc, cfg.Server.DNS, splitDNSScope{
+		inboundTag: xrayCfg.Inbounds.Trojan.Tag, directTag: collectFirstTag(outbounds), reverseTags: reverseTags,
+		afterSystem: snips.RoutingAfterSystem, users: activeServerUsers(desired.Users),
+	}); err != nil {
+		return nil, err
+	}
 	if err := extensions.PreserveManagedEgress(doc, xrayCfg.DirectOutbound.Tag, directRandomTagWindows, directUDPTagWindows); err != nil {
 		return nil, err
 	}
