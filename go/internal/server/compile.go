@@ -81,6 +81,9 @@ func compileDesiredWithIdentityState(configPath string, extensionsDir string, id
 	if err != nil {
 		return compiledArtifacts{}, err
 	}
+	if err := validateFronting(cfg.Server); err != nil {
+		return compiledArtifacts{}, err
+	}
 	if _, err := xrayassets.FromConfig(cfg.XrayAssets); err != nil {
 		return compiledArtifacts{}, err
 	}
@@ -252,6 +255,9 @@ func buildServerXrayDoc(xrayCfg xrayconfig.ServerXrayConfig, desired desiredServ
 	}
 	if (profile == tunnel.ProfileVLESSTLSVision || profile == tunnel.ProfileVLESSXHTTPTLS) && (certPath == "" || keyPath == "") {
 		return nil, fmt.Errorf("VLESS TLS profile requires a server certificate and key")
+	}
+	if cfg.Server.Listen != "" {
+		xrayCfg.Inbounds.Trojan.Listen = cfg.Server.Listen
 	}
 	inboundsDoc := buildServerInbounds(xrayCfg, profile, cfg.Server.TunEnabled, cfg.Server.TunName, cfg.Server.TunMTU, parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort), certPath, keyPath, xrayCfg.Inbounds.Trojan.AllowInsecure, desired.Forwards, activeServerUsers(desired.Users))
 	inbounds, _ := inboundsDoc["inbounds"].([]any)

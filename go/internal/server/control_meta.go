@@ -16,7 +16,7 @@ func buildControlRuntime(cfg config.Config, desired desiredServerConfig, certPat
 	if err != nil {
 		return controlplane.Runtime{}, err
 	}
-	trojanPort := parsePortOrDefault(cfg.Server.TrojanPort, DefaultTrojanPort)
+	trojanPort := publicTunnelPort(cfg.Server)
 	host := controlHost(cfg, certPath)
 	tlsMeta := controlTLSMetadata(host, certPath, keyPath)
 	endpoint, err := serverTunnelEndpoint(cfg.Server)

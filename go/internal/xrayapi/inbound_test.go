@@ -129,6 +129,10 @@ func TestInboundFromMapConvertsTrojanTLSInbound(t *testing.T) {
 		"listen":   "0.0.0.0",
 		"port":     float64(443),
 		"protocol": "trojan",
+		"sniffing": map[string]any{
+			"enabled": true, "destOverride": []any{"http", "tls", "quic"},
+			"metadataOnly": false, "routeOnly": true,
+		},
 		"settings": map[string]any{"clients": []any{map[string]any{
 			"email": "alice@example.com", "password": "secret",
 		}}},
@@ -143,6 +147,14 @@ func TestInboundFromMapConvertsTrojanTLSInbound(t *testing.T) {
 	}
 	if inbound.GetProxySettings().GetType() != "xray.proxy.trojan.ServerConfig" {
 		t.Fatalf("proxy type = %q", inbound.GetProxySettings().GetType())
+	}
+	front := &proxymanconfig.ReceiverConfig{}
+	if err := proto.Unmarshal(inbound.GetReceiverSettings().GetValue(), front); err != nil {
+		t.Fatalf("unmarshal receiver: %v", err)
+	}
+	sniffing := front.GetSniffingSettings()
+	if !sniffing.GetEnabled() || !sniffing.GetRouteOnly() || sniffing.GetMetadataOnly() || len(sniffing.GetDestinationOverride()) != 3 {
+		t.Fatalf("sniffing = %v", sniffing)
 	}
 	proxy := &trojanconfig.ServerConfig{}
 	if err := proto.Unmarshal(inbound.GetProxySettings().GetValue(), proxy); err != nil {

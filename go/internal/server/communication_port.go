@@ -22,6 +22,7 @@ func reservedCommunicationPorts(cfg config.ServerConfig) []int {
 		parsePortOrDefault(cfg.SubscriptionPort, 0),
 		DefaultTrojanPort,
 		parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort),
+		publicTunnelPort(cfg),
 		tunnel.DefaultCommunicationPort,
 		DiagnosticsMarkerPort,
 		tunnel.DefaultCommunicationPort + 2,

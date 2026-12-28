@@ -22,6 +22,7 @@ func PlanSubscriptionPort(cfg config.ServerConfig, requested string, communicati
 	}
 	taken := []int{
 		parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort),
+		publicTunnelPort(cfg),
 		parsePortOrDefault(communication.Port, parsePortOrDefault(cfg.Port, 0)),
 		parsePortOrDefault(cfg.PreviousCommunicationPort, 0),
 	}

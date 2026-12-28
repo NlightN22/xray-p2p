@@ -49,12 +49,25 @@ func buildServerInbounds(cfg xrayconfig.ServerXrayConfig, profile tunnel.Profile
 			},
 		},
 	)
-	inbounds = append(inbounds, buildTunnelInbound(cfg, profile, trojanPort, certPath, keyPath, forceAllowInsecure, clients))
+	public := buildTunnelInbound(cfg, profile, trojanPort, certPath, keyPath, forceAllowInsecure, clients)
+	public["sniffing"] = tunnelSniffing()
+	inbounds = append(inbounds, public)
 	for _, rule := range forwards {
 		inbounds = append(inbounds, rule.InboundMap())
 	}
 	return map[string]any{
 		"inbounds": inbounds,
+	}
+}
+
+// tunnelSniffing lets domain rules match clients that send only addresses.
+// routeOnly keeps the requested destination unchanged.
+func tunnelSniffing() map[string]any {
+	return map[string]any{
+		"enabled":      true,
+		"destOverride": []any{"http", "tls", "quic"},
+		"metadataOnly": false,
+		"routeOnly":    true,
 	}
 }
 

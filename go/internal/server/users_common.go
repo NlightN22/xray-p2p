@@ -309,7 +309,7 @@ func resolveTrojanLinkParams(configPath string, configDir string, hostOverride s
 
 // linkParamsFor resolves link settings; an empty host comes from the certificate.
 func linkParamsFor(cfg config.ServerConfig, host, certPath, keyPath string) (trojanLinkParams, error) {
-	port := parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort)
+	port := publicTunnelPort(cfg)
 	endpoint, err := serverTunnelEndpoint(cfg)
 	profile := endpoint.Profile
 	if err != nil {

@@ -98,7 +98,7 @@ func PlanCommunication(cfg config.ServerConfig, req CommunicationRequest, instal
 			}
 		}
 	}
-	if value.Port == parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort) {
+	if usedByTunnel(cfg, value.Port) {
 		return CommunicationRequest{}, fmt.Errorf("communication port %d is used by the tunnel", value.Port)
 	}
 	if installed && value != current && strings.TrimSpace(cfg.PreviousCommunicationPort) != "" {
@@ -121,7 +121,6 @@ func InitCommunication(cfg config.ServerConfig, req CommunicationRequest) (Commu
 	if err != nil {
 		return Communication{}, err
 	}
-	trojanPort := parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort)
 	if strings.TrimSpace(req.Port) == "" && value.Port == tunnel.DefaultCommunicationPort {
 		if value.Port, err = newCommunicationPort(cfg); err != nil {
 			return Communication{}, err
@@ -135,7 +134,7 @@ func InitCommunication(cfg config.ServerConfig, req CommunicationRequest) (Commu
 	if value, err = parseCommunicationRequest(value, req); err != nil {
 		return Communication{}, err
 	}
-	if value.Port == trojanPort {
+	if usedByTunnel(cfg, value.Port) {
 		return Communication{}, fmt.Errorf("communication port %d is used by the tunnel", value.Port)
 	}
 	return value, persistCommunication(config.ServerCommunication{Port: strconv.Itoa(value.Port), Path: value.Path})
@@ -157,7 +156,7 @@ func ChangeCommunication(cfg config.ServerConfig, req CommunicationRequest) (Com
 	if strings.TrimSpace(cfg.PreviousCommunicationPort) != "" {
 		return Communication{}, errPreviousStillServed
 	}
-	if value.Port == parsePortOrDefault(cfg.TrojanPort, DefaultTrojanPort) {
+	if usedByTunnel(cfg, value.Port) {
 		return Communication{}, fmt.Errorf("communication port %d is used by the tunnel", value.Port)
 	}
 	if value.Port != current.Port && !communicationPortFree(value.Port) {

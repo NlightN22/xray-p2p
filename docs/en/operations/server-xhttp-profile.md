@@ -33,6 +33,43 @@ The profile command validates the candidate and uses the existing runtime apply
 transaction. A failure must leave Desired and Live unchanged. Manual Desired
 edits follow the watcher/service apply flow.
 
+## Domain rules and sniffing
+
+The managed public inbound (all server profiles) sniffs HTTP, TLS and QUIC with
+`routeOnly`, so server routing rules with `domain` or `geosite` values also match
+clients that send only IP addresses, such as TUN clients. The requested
+destination is not rewritten. A server `redirect add --domain` rule therefore
+applies to such traffic too.
+
+## Advanced: running behind a fronting web server
+
+Use this only when a web server must own the public port, for example to serve
+a normal web page on port 443. Set in the server Desired TOML:
+
+```toml
+[server]
+listen = "127.0.0.1"   # address of the tunnel inbound
+public_port = "443"    # port written into links and subscriptions
+```
+
+`trojan_port` stays the port Xray listens on. Give the web server the same
+certificate and key as `server cert set` (reload the web server after every
+certificate change), and forward the XHTTP path over TLS with HTTP/2. Nginx example:
+
+```nginx
+location /xp2p {
+    client_max_body_size 0;
+    client_body_timeout 1h;
+    grpc_read_timeout 1h;
+    grpc_send_timeout 1h;
+    grpc_pass grpcs://127.0.0.1:58443;
+}
+```
+
+The control and subscription ports are not proxied; clients reach them directly.
+Links issued before `public_port` was set keep the old port and must be issued
+again.
+
 ## Behavior and compatibility notes
 
 On a running server, adding, removing or rotating a VLESS user replaces the

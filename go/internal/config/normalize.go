@@ -20,6 +20,8 @@ func normalize(cfg *Config) {
 		cfg.Server.Port = defaultValues["server.port"].(string)
 	}
 	cfg.Server.TrojanPort = strings.TrimSpace(cfg.Server.TrojanPort)
+	cfg.Server.Listen = strings.TrimSpace(cfg.Server.Listen)
+	cfg.Server.PublicPort = strings.TrimSpace(cfg.Server.PublicPort)
 	if cfg.Server.TrojanPort == "" {
 		cfg.Server.TrojanPort = defaultValues["server.trojan_port"].(string)
 	}

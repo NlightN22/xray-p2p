@@ -476,6 +476,12 @@
         "subscription_port": {
           "type": "string"
         },
+        "listen": {
+          "type": "string"
+        },
+        "public_port": {
+          "type": "string"
+        },
         "trojan_port": {
           "type": "string"
         },

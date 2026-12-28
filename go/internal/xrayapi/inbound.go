@@ -53,11 +53,15 @@ var allowedInboundCertificateFields = map[string]struct{}{
 }
 
 func InboundFromMap(inbound map[string]any) (*coreconfig.InboundHandlerConfig, error) {
-	if err := rejectUnknownKeys(inbound, allowedForwardInboundFields, "inbound"); err != nil {
-		return nil, err
-	}
 	protocol, _ := inbound["protocol"].(string)
 	protocol = strings.TrimSpace(protocol)
+	allowed := allowedForwardInboundFields
+	if protocol == "trojan" || protocol == "vless" {
+		allowed = allowedTunnelInboundFields
+	}
+	if err := rejectUnknownKeys(inbound, allowed, "inbound"); err != nil {
+		return nil, err
+	}
 	tag, _ := inbound["tag"].(string)
 	tag = strings.TrimSpace(tag)
 	if tag == "" {
@@ -274,13 +278,18 @@ func inboundReceiver(listenAddr *commonnet.IPOrDomain, listenPort uint32, inboun
 	if err != nil {
 		return nil, err
 	}
+	sniffing, err := inboundSniffing(inbound["sniffing"])
+	if err != nil {
+		return nil, err
+	}
 	return typedMessage(&proxymanconfig.ReceiverConfig{
 		PortList: &commonnet.PortList{Range: []*commonnet.PortRange{{
 			From: listenPort,
 			To:   listenPort,
 		}}},
-		Listen:         listenAddr,
-		StreamSettings: stream,
+		Listen:           listenAddr,
+		StreamSettings:   stream,
+		SniffingSettings: sniffing,
 	})
 }
 
