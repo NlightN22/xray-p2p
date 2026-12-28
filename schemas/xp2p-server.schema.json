@@ -446,6 +446,9 @@
         "key": {
           "type": "string"
         },
+        "listen": {
+          "type": "string"
+        },
         "mode": {
           "type": "string"
         },
@@ -461,6 +464,9 @@
         "profile": {
           "type": "string"
         },
+        "public_port": {
+          "type": "string"
+        },
         "reverse_channels": {
           "additionalProperties": {
             "$ref": "#/definitions/server_server_reverse_channel"
@@ -474,12 +480,6 @@
           "type": "array"
         },
         "subscription_port": {
-          "type": "string"
-        },
-        "listen": {
-          "type": "string"
-        },
-        "public_port": {
           "type": "string"
         },
         "trojan_port": {
