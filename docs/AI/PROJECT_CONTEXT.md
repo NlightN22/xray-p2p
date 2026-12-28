@@ -5,13 +5,13 @@ publication of 0.3.7. No real node was touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.11
-Release commit: b2eb6b24 (tag v0.3.11). OpenWrt ipk and apk packages for six
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.12
+Release commit: 8acaa2b6 (tag v0.3.12). OpenWrt ipk and apk packages for six
 architectures are on `artifacts`; feeds and docs are deployed.
 
-0.3.11 gates: GitHub CI green, Go tests on Windows and WSL, one background audit
-of the fixes, targeted Debian tests. No full host suite ran on the
-release commit.
+0.3.12 adds server split DNS (`[server.dns]`). Gates: GitHub CI green, Go tests
+on Windows and WSL, lint, one background audit, a targeted Debian test. No full
+host suite ran on the release commit; OpenWrt was not tested.
 
 Open: xray-core 26.11.9 sometimes hangs at start (config read, never "started",
 health check fails after 30s). Seen once per full Debian run, in different
