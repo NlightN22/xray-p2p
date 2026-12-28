@@ -5,6 +5,8 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+
+	"github.com/NlightN22/xray-p2p/go/internal/xrayapi"
 )
 
 func TestApplyRoutingDiffSequencesRemoveBeforeAdd(t *testing.T) {
@@ -105,6 +107,11 @@ type recordingRoutingApplier struct {
 	order         []string
 	failAddTag    string
 	failRemoveTag string
+
+	running        []xrayapi.RoutingRuleInfo
+	replaces       int
+	failReplaceAt  int
+	ignoreOutbound bool
 }
 
 func newRecordingRoutingApplier(tags ...string) *recordingRoutingApplier {
@@ -147,6 +154,28 @@ func (a *recordingRoutingApplier) ListRuleTags(context.Context) ([]string, error
 		}
 	}
 	return result, nil
+}
+
+func (a *recordingRoutingApplier) ReplaceRules(_ context.Context, rules []map[string]any) error {
+	a.calls = append(a.calls, "replace")
+	a.replaces++
+	if a.replaces == a.failReplaceAt {
+		return errors.New("replace failed")
+	}
+	a.running = a.running[:0]
+	for _, rule := range rules {
+		tag, _ := rule["ruleTag"].(string)
+		outbound, _ := rule["outboundTag"].(string)
+		if a.ignoreOutbound {
+			outbound = "stale"
+		}
+		a.running = append(a.running, xrayapi.RoutingRuleInfo{RuleTag: tag, Tag: outbound})
+	}
+	return nil
+}
+
+func (a *recordingRoutingApplier) ListRules(context.Context) ([]xrayapi.RoutingRuleInfo, error) {
+	return a.running, nil
 }
 
 func removeString(items []string, value string) []string {

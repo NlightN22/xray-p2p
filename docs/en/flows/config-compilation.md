@@ -164,7 +164,31 @@ The final routing rule order is stable:
 6. Managed full-tunnel rule (when enabled).
 
 If user routing snippets are present, they are inserted at the configured extension points only.
+
 Managed redirects are sorted deterministically before compilation: domain redirects first, then CIDR redirects from the most specific prefix to the broadest prefix. Domain redirects compile as `domain:<value>`; internal reverse-domain rules keep exact `full:<value>` matching.
+
+### Switching outbounds without a restart
+
+While the service is running, editing a routing snippet (changing `outboundTag`
+or a match condition, adding, removing or reordering rules) is applied to the
+running Xray core. Xray keeps its process, TUN, routes and firewall, and open
+connections stay on the outbound they started with.
+
+- API capability: `RoutingService.AddRule` with `shouldAppend=false` replaces the
+  whole rule set in one call; Xray keeps the previous set if it rejects the new one.
+- Verification: `ListRule` must return the same `ruleTag` and outbound, in the same
+  order, before Live is published.
+- Every rule needs a unique `ruleTag`, and its `outboundTag` must name an existing
+  outbound. The name is not checked: Xray drops connections that match a rule
+  with an unknown outbound.
+- Supported rule fields: `type`, `ruleTag`, `outboundTag`, `ip`, `domain`,
+  `domains`, `port`, `source`, `sourceIP`, `sourcePort`, `inboundTag`, `user`,
+  `protocol`, `network`. A change that replaces the rule set while some rule has
+  another field (for example `balancerTag` or `attrs`), a `dotless:` domain, or an
+  empty or space-padded value restarts the service. Only appending such a rule
+  writes `apply.error`.
+- Success is logged as `runtime routing apply completed`. A rejected change writes
+  `apply.error` and leaves the running rules and Live unchanged.
 
 ### Outbounds, Inbounds, and Other Sections
 

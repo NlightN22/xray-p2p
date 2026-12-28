@@ -168,7 +168,31 @@ User snippets не должны создавать коллизии с reserved 
 6. Managed full-tunnel rule (если включено).
 
 Если user routing snippets присутствуют, они вставляются только в настроенные extension points.
+
 Managed redirects сортируются детерминированно перед компиляцией: сначала domain redirects, затем CIDR redirects от самого специфичного prefix к самому широкому. Domain redirects компилируются как `domain:<value>`; internal reverse-domain rules сохраняют точное `full:<value>` matching.
+
+### Переключение outbound без перезапуска
+
+Пока сервис запущен, правка routing-сниппета (смена `outboundTag` или условия,
+добавление, удаление или перестановка правил) применяется в работающем Xray.
+Процесс Xray, TUN, маршруты и firewall не трогаются, открытые соединения остаются
+на том outbound, через который начались.
+
+- Возможность API: `RoutingService.AddRule` с `shouldAppend=false` заменяет весь
+  набор правил одним вызовом; если Xray отклоняет новый набор, остаётся прежний.
+- Проверка: `ListRule` должен вернуть те же `ruleTag` и outbound в том же порядке,
+  только после этого публикуется Live.
+- У каждого правила должен быть уникальный `ruleTag`, а `outboundTag` должен
+  называть существующий outbound. Имя не проверяется: соединения, попавшие под
+  правило с неизвестным outbound, Xray закрывает.
+- Поддерживаемые поля правила: `type`, `ruleTag`, `outboundTag`, `ip`, `domain`,
+  `domains`, `port`, `source`, `sourceIP`, `sourcePort`, `inboundTag`, `user`,
+  `protocol`, `network`. Изменение, заменяющее набор правил, в котором есть другое
+  поле (например `balancerTag` или `attrs`), домен `dotless:` либо пустое или
+  обрамлённое пробелами значение, перезапускает сервис. Добавление такого правила
+  в конец записывает `apply.error`.
+- Успех пишется в лог как `runtime routing apply completed`. Отклонённое изменение
+  записывает `apply.error` и не меняет работающие правила и Live.
 
 ### Исходящие, входящие и другие секции
 

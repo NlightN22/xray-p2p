@@ -18,6 +18,8 @@ import (
 	servercore "github.com/NlightN22/xray-p2p/go/internal/server"
 	servicecontrol "github.com/NlightN22/xray-p2p/go/internal/service/control"
 	"github.com/NlightN22/xray-p2p/go/internal/xraylive"
+
+	"github.com/NlightN22/xray-p2p/go/internal/xrayapi"
 )
 
 type runtimeAPIMode int
@@ -40,6 +42,7 @@ type runtimeAPIRecorder struct {
 	failureSent   bool
 	desiredPath   string
 	desiredBackup string
+	running       []xrayapi.RoutingRuleInfo
 }
 
 func newRuntimeAPIRecorder(t *testing.T, path, role string, mode runtimeAPIMode) *runtimeAPIRecorder {
@@ -166,6 +169,25 @@ func (r *runtimeAPIRecorder) RemoveRule(_ context.Context, tag string) error {
 	r.mutationCalls++
 	delete(r.current.rules, tag)
 	return nil
+}
+
+func (r *runtimeAPIRecorder) ReplaceRules(_ context.Context, rules []map[string]any) error {
+	r.mutationCalls++
+	r.current.rules = make(map[string]map[string]any, len(rules))
+	r.running = nil
+	for _, rule := range rules {
+		tag := stringField(rule, "ruleTag")
+		r.current.rules[tag] = cloneObject(rule)
+		r.running = append(r.running, xrayapi.RoutingRuleInfo{RuleTag: tag, Tag: stringField(rule, "outboundTag")})
+	}
+	return nil
+}
+
+func (r *runtimeAPIRecorder) ListRules(context.Context) ([]xrayapi.RoutingRuleInfo, error) {
+	if err := r.verificationFailure(); err != nil {
+		return nil, err
+	}
+	return r.running, nil
 }
 
 func (r *runtimeAPIRecorder) ListRuleTags(context.Context) ([]string, error) {

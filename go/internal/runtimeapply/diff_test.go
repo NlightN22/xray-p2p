@@ -65,7 +65,7 @@ func TestClassifyXrayConfigDiffRejectsUntaggedRules(t *testing.T) {
 	}
 }
 
-func TestClassifyXrayConfigDiffRejectsTaggedRuleMutation(t *testing.T) {
+func TestClassifyXrayConfigDiffReplacesRuleChangedInPlace(t *testing.T) {
 	current := []byte(`{"routing":{"rules":[{"ruleTag":"a","outboundTag":"direct"}]}}`)
 	candidate := []byte(`{"routing":{"rules":[{"ruleTag":"a","outboundTag":"proxy"}]}}`)
 
@@ -73,12 +73,15 @@ func TestClassifyXrayConfigDiffRejectsTaggedRuleMutation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ClassifyXrayConfigDiff: %v", err)
 	}
-	if diff.Kind != DiffUnsupported {
-		t.Fatalf("kind = %s, want unsupported", diff.Kind)
+	if diff.Kind != DiffRoutingOnly || !diff.Replace {
+		t.Fatalf("diff = %+v, want routing replacement", diff)
+	}
+	if got := ruleTags(diff.CandidateRules); !stringSlicesEqual(got, []string{"a"}) {
+		t.Fatalf("candidate rules = %v", got)
 	}
 }
 
-func TestClassifyXrayConfigDiffRejectsOrderOnlyRoutingChange(t *testing.T) {
+func TestClassifyXrayConfigDiffReplacesReorderedRules(t *testing.T) {
 	current := []byte(`{"routing":{"rules":[{"ruleTag":"wide"},{"ruleTag":"narrow"}]}}`)
 	candidate := []byte(`{"routing":{"rules":[{"ruleTag":"narrow"},{"ruleTag":"wide"}]}}`)
 
@@ -86,8 +89,11 @@ func TestClassifyXrayConfigDiffRejectsOrderOnlyRoutingChange(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ClassifyXrayConfigDiff: %v", err)
 	}
-	if diff.Kind != DiffUnsupported {
-		t.Fatalf("kind = %s, want unsupported", diff.Kind)
+	if diff.Kind != DiffRoutingOnly || !diff.Replace {
+		t.Fatalf("diff = %+v, want routing replacement", diff)
+	}
+	if got := ruleTags(diff.CandidateRules); !stringSlicesEqual(got, []string{"narrow", "wide"}) {
+		t.Fatalf("candidate rules = %v", got)
 	}
 }
 
@@ -133,7 +139,7 @@ func TestClassifyXrayConfigDiffDetectsFullTunnelTargetReplacement(t *testing.T) 
 	}
 }
 
-func TestClassifyXrayConfigDiffRejectsPureRoutingReorder(t *testing.T) {
+func TestClassifyXrayConfigDiffReplacesPartlyReorderedRules(t *testing.T) {
 	current := []byte(`{"routing":{"rules":[{"ruleTag":"wide"},{"ruleTag":"narrow"},{"ruleTag":"last"}]}}`)
 	candidate := []byte(`{"routing":{"rules":[{"ruleTag":"narrow"},{"ruleTag":"wide"},{"ruleTag":"last"}]}}`)
 
@@ -141,8 +147,11 @@ func TestClassifyXrayConfigDiffRejectsPureRoutingReorder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ClassifyXrayConfigDiff: %v", err)
 	}
-	if diff.Kind != DiffUnsupported {
-		t.Fatalf("kind = %s, want unsupported", diff.Kind)
+	if diff.Kind != DiffRoutingOnly || !diff.Replace {
+		t.Fatalf("diff = %+v, want routing replacement", diff)
+	}
+	if got := ruleTags(diff.CandidateRules); !stringSlicesEqual(got, []string{"narrow", "wide", "last"}) {
+		t.Fatalf("candidate rules = %v", got)
 	}
 }
 

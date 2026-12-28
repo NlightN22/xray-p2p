@@ -8,8 +8,6 @@ import (
 	"time"
 
 	commonnet "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/commonnet"
-	commonserial "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/commonserial"
-	routerconfig "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/routerconfig"
 	routingcommand "github.com/NlightN22/xray-p2p/go/internal/xrayapi/proto/gen/routingcommand"
 )
 
@@ -100,27 +98,28 @@ func OverrideBalancerTarget(ctx context.Context, opts RoutingRuleOptions, balanc
 }
 
 func (c *Client) AddRule(ctx context.Context, rule map[string]any) error {
-	protoRule, err := routingRuleFromMap(cloneRuleMap(rule))
-	if err != nil {
-		return err
-	}
-	var msg *commonserial.TypedMessage
-	if c.geodataRouting {
-		msg, err = encodeGeodataRoutingRule(protoRule)
-	} else {
-		msg, err = typedMessage(&routerconfig.Config{Rule: []*routerconfig.RoutingRule{protoRule}})
-	}
-	if err != nil {
-		return err
-	}
-	_, err = c.routing.AddRule(ctx, &routingcommand.AddRuleRequest{
-		Config:       msg,
-		ShouldAppend: true,
-	})
-	if err != nil {
+	if err := c.submitRules(ctx, []map[string]any{rule}, true); err != nil {
 		return fmt.Errorf("add routing rule: %w", err)
 	}
 	return nil
+}
+
+// ReplaceRules swaps the whole rule set in one call, so no connection is ever
+// routed by a partially updated set and Xray keeps the old set on failure.
+func (c *Client) ReplaceRules(ctx context.Context, rules []map[string]any) error {
+	if err := c.submitRules(ctx, rules, false); err != nil {
+		return fmt.Errorf("replace routing rules: %w", err)
+	}
+	return nil
+}
+
+func (c *Client) submitRules(ctx context.Context, rules []map[string]any, shouldAppend bool) error {
+	msg, err := routingMessage(rules, c.geodataRouting)
+	if err != nil {
+		return err
+	}
+	_, err = c.routing.AddRule(ctx, &routingcommand.AddRuleRequest{Config: msg, ShouldAppend: shouldAppend})
+	return err
 }
 
 func (c *Client) RemoveRule(ctx context.Context, ruleTag string) error {

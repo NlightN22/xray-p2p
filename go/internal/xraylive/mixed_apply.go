@@ -196,10 +196,20 @@ func reverseMixedPhase(diff runtimeapply.Diff) runtimeapply.Diff {
 }
 
 func routingRemovePhase(diff runtimeapply.Diff) runtimeapply.Diff {
+	if diff.Replace {
+		return runtimeapply.Diff{Kind: runtimeapply.DiffRoutingOnly}
+	}
 	return runtimeapply.Diff{Kind: runtimeapply.DiffRoutingOnly, RemovedRuleTag: diff.RemovedRuleTag, RemovedRules: diff.RemovedRules}
 }
 
 func routingAddPhase(diff runtimeapply.Diff) runtimeapply.Diff {
+	if diff.Replace {
+		return runtimeapply.Diff{
+			Kind: runtimeapply.DiffRoutingOnly, Replace: true,
+			CurrentRules: diff.CurrentRules, CandidateRules: diff.CandidateRules,
+			AddedRules: diff.AddedRules, RemovedRules: diff.RemovedRules, RemovedRuleTag: diff.RemovedRuleTag,
+		}
+	}
 	return runtimeapply.Diff{Kind: runtimeapply.DiffRoutingOnly, AddedRules: diff.AddedRules}
 }
 

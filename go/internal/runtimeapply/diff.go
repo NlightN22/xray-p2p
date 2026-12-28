@@ -45,9 +45,14 @@ type InboundUserChange struct {
 }
 
 type Diff struct {
-	Kind                DiffKind
-	AddedRules          []RoutingRuleChange
-	RemovedRuleTag      []string
+	Kind           DiffKind
+	AddedRules     []RoutingRuleChange
+	RemovedRuleTag []string
+	// Replace swaps CurrentRules for CandidateRules in one call; Added and
+	// Removed rules then only describe what differs.
+	Replace             bool
+	CurrentRules        []map[string]any
+	CandidateRules      []map[string]any
 	RemovedRules        []RoutingRuleChange
 	CandidateRuleTags   []string
 	AddedInbounds       []InboundChange
@@ -218,22 +223,13 @@ func classifyRoutingRules(currentRules, candidateRules []map[string]any) (Diff, 
 			})
 			continue
 		}
-		if reflect.DeepEqual(current, candidate) {
-			continue
-		}
-		if !markerReassigned(current, candidate) {
-			return unsupported("tagged routing rule changed in place"), nil
-		}
-		changed = true
+		changed = changed || !reflect.DeepEqual(current, candidate)
+	}
+	replace := func() Diff {
+		return routingReplaceDiff(currentRules, candidateRules, currentByTag, candidateByTag)
 	}
 	if changed {
-		// RoutingService cannot replace a rule in position, so everything from
-		// the first difference is removed and appended again.
-		rewrite, ok := routingSuffixRewriteDiff(currentTags, candidateTags, currentByTag, candidateByTag)
-		if !ok {
-			return unsupported("diagnostics marker reassignment requires service-layer apply"), nil
-		}
-		return rewrite, nil
+		return replace(), nil
 	}
 	for _, tag := range candidateTags {
 		candidate := candidateByTag[tag]
@@ -247,19 +243,16 @@ func classifyRoutingRules(currentRules, candidateRules []map[string]any) (Diff, 
 	}
 	if len(diff.AddedRules) == 0 && len(diff.RemovedRuleTag) == 0 {
 		if !stringSlicesEqual(currentTags, candidateTags) {
-			return unsupported("routing rule order change requires service-layer apply"), nil
+			return replace(), nil
 		}
 		diff.Kind = DiffNoop
 	}
+	// Removing and appending separately would leave a moment without the rule.
+	if len(diff.AddedRules) > 0 && len(diff.RemovedRuleTag) > 0 {
+		return replace(), nil
+	}
 	if diff.Kind == DiffRoutingOnly && !canAppendRoutingDiffReachOrder(currentTags, diff.RemovedRuleTag, diff.AddedRules, candidateTags) {
-		if tagSetsEqual(currentTags, candidateTags) {
-			return unsupported("routing rule order change requires service-layer apply"), nil
-		}
-		rewrite, ok := routingSuffixRewriteDiff(currentTags, candidateTags, currentByTag, candidateByTag)
-		if !ok {
-			return unsupported("routing rule order change requires service-layer apply"), nil
-		}
-		return rewrite, nil
+		return replace(), nil
 	}
 	return diff, nil
 }
@@ -486,48 +479,6 @@ func canAppendRoutingDiffReachOrder(currentTags []string, removedTags []string, 
 		got = append(got, change.RuleTag)
 	}
 	return stringSlicesEqual(got, candidateTags)
-}
-
-func routingSuffixRewriteDiff(currentTags, candidateTags []string, currentByTag, candidateByTag map[string]map[string]any) (Diff, bool) {
-	prefix := 0
-	for prefix < len(currentTags) && prefix < len(candidateTags) && currentTags[prefix] == candidateTags[prefix] &&
-		reflect.DeepEqual(currentByTag[currentTags[prefix]], candidateByTag[candidateTags[prefix]]) {
-		prefix++
-	}
-	diff := Diff{Kind: DiffRoutingOnly, CandidateRuleTags: candidateTags}
-	for _, tag := range currentTags[prefix:] {
-		current, exists := currentByTag[tag]
-		if !exists {
-			return Diff{}, false
-		}
-		diff.RemovedRuleTag = append(diff.RemovedRuleTag, tag)
-		diff.RemovedRules = append(diff.RemovedRules, RoutingRuleChange{RuleTag: tag, Rule: current})
-	}
-	for _, tag := range candidateTags[prefix:] {
-		candidate, exists := candidateByTag[tag]
-		if !exists {
-			return Diff{}, false
-		}
-		diff.AddedRules = append(diff.AddedRules, RoutingRuleChange{RuleTag: tag, Rule: candidate})
-	}
-	return diff, len(diff.AddedRules)+len(diff.RemovedRuleTag) > 0
-}
-
-func tagSetsEqual(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	seen := make(map[string]int, len(left))
-	for _, tag := range left {
-		seen[tag]++
-	}
-	for _, tag := range right {
-		seen[tag]--
-		if seen[tag] < 0 {
-			return false
-		}
-	}
-	return true
 }
 
 func stringSlicesEqual(left, right []string) bool {

@@ -61,9 +61,12 @@ func TestTryApplyRoutingPendingAppliesAndPublishesLive(t *testing.T) {
 	if string(got) != string(candidate) {
 		t.Fatalf("live xray mismatch: %s", string(got))
 	}
-	wantCalls := []string{"remove:old", "add:new"}
-	if !reflect.DeepEqual(applier.calls, wantCalls) {
-		t.Fatalf("calls = %v, want %v", applier.calls, wantCalls)
+	// One replacement, so the old rule is never missing before the new one.
+	if want := []string{"replace"}; !reflect.DeepEqual(applier.calls, want) {
+		t.Fatalf("calls = %v, want %v", applier.calls, want)
+	}
+	if want := []string{"keep", "new"}; !reflect.DeepEqual(applier.tags, want) {
+		t.Fatalf("running rules = %v, want %v", applier.tags, want)
 	}
 }
 
@@ -416,8 +419,11 @@ func TestTryApplyRoutingPendingAppliesMixedRoutingOutboundDiff(t *testing.T) {
 	if string(got) != string(candidate) {
 		t.Fatalf("live xray mismatch: %s", string(got))
 	}
-	if want := []string{"remove:old-route", "add:new-route"}; !reflect.DeepEqual(routingApplier.calls, want) {
+	if want := []string{"replace"}; !reflect.DeepEqual(routingApplier.calls, want) {
 		t.Fatalf("routing calls = %v, want %v", routingApplier.calls, want)
+	}
+	if want := []string{"keep", "new-route"}; !reflect.DeepEqual(routingApplier.tags, want) {
+		t.Fatalf("running rules = %v, want %v", routingApplier.tags, want)
 	}
 	if want := []string{"remove:proxy-old", "add:proxy-new"}; !reflect.DeepEqual(outboundApplier.calls, want) {
 		t.Fatalf("outbound calls = %v, want %v", outboundApplier.calls, want)
@@ -705,6 +711,8 @@ func writeLive(t *testing.T, liveDir string, xrayJSON, metaJSON []byte) {
 type testRoutingApplier struct {
 	calls []string
 	tags  []string
+
+	running []xrayapi.RoutingRuleInfo
 }
 
 type testInboundApplier struct {
@@ -828,6 +836,22 @@ func (a *testRoutingApplier) RemoveRule(_ context.Context, tag string) error {
 		}
 	}
 	return nil
+}
+
+func (a *testRoutingApplier) ReplaceRules(_ context.Context, rules []map[string]any) error {
+	a.calls = append(a.calls, "replace")
+	a.tags, a.running = nil, nil
+	for _, rule := range rules {
+		tag, _ := rule["ruleTag"].(string)
+		outbound, _ := rule["outboundTag"].(string)
+		a.tags = append(a.tags, tag)
+		a.running = append(a.running, xrayapi.RoutingRuleInfo{RuleTag: tag, Tag: outbound})
+	}
+	return nil
+}
+
+func (a *testRoutingApplier) ListRules(context.Context) ([]xrayapi.RoutingRuleInfo, error) {
+	return a.running, nil
 }
 
 func (a *testRoutingApplier) ListRuleTags(context.Context) ([]string, error) {

@@ -101,6 +101,11 @@ func mergeDiffs(parts ...Diff) Diff {
 			continue
 		}
 		kinds++
+		if part.Replace {
+			merged.Replace = true
+			merged.CurrentRules, merged.CandidateRules = part.CurrentRules, part.CandidateRules
+			merged.CandidateRuleTags = part.CandidateRuleTags
+		}
 		merged.AddedRules = append(merged.AddedRules, part.AddedRules...)
 		merged.RemovedRuleTag = append(merged.RemovedRuleTag, part.RemovedRuleTag...)
 		merged.RemovedRules = append(merged.RemovedRules, part.RemovedRules...)

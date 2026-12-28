@@ -4,12 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/NlightN22/xray-p2p/go/internal/xrayapi"
 )
 
 type RoutingApplier interface {
 	AddRule(context.Context, map[string]any) error
 	RemoveRule(context.Context, string) error
 	ListRuleTags(context.Context) ([]string, error)
+	ReplaceRules(context.Context, []map[string]any) error
+	ListRules(context.Context) ([]xrayapi.RoutingRuleInfo, error)
 }
 
 func ApplyRoutingDiff(ctx context.Context, applier RoutingApplier, diff Diff) error {
@@ -18,6 +22,9 @@ func ApplyRoutingDiff(ctx context.Context, applier RoutingApplier, diff Diff) er
 	}
 	if applier == nil {
 		return errors.New("routing applier is nil")
+	}
+	if diff.Replace {
+		return replaceRoutingRules(ctx, applier, diff)
 	}
 
 	removed := make([]map[string]any, 0, len(diff.RemovedRules))

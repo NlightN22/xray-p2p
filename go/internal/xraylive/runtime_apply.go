@@ -175,6 +175,16 @@ func applyRuntimeArtifacts(ctx context.Context, opts Options, req apply.Request,
 		return RuntimeApplyUnsupported, nil
 	}
 
+	if diff.Replace {
+		// A replaced set re-sends every rule; one the API cannot express must
+		// not be dropped or altered.
+		if err := errors.Join(xrayapi.ValidateRoutingRules(diff.CandidateRules),
+			xrayapi.ValidateRoutingRules(diff.CurrentRules)); err != nil {
+			logging.Info("runtime apply unsupported", "role", role, "request_id", req.ID, "reason", err.Error())
+			return RuntimeApplyUnsupported, nil
+		}
+	}
+
 	address, err := xrayapi.APIListenFromConfig(current)
 	if err != nil || strings.TrimSpace(address) == "" {
 		if err == nil {
@@ -494,7 +504,10 @@ func serviceLayerRuntimeMetaKeys() []string {
 }
 
 func reverseRoutingDiff(diff runtimeapply.Diff) runtimeapply.Diff {
-	reversed := runtimeapply.Diff{Kind: runtimeapply.DiffRoutingOnly}
+	reversed := runtimeapply.Diff{
+		Kind: runtimeapply.DiffRoutingOnly, Replace: diff.Replace,
+		CurrentRules: diff.CandidateRules, CandidateRules: diff.CurrentRules,
+	}
 	for _, change := range diff.AddedRules {
 		reversed.RemovedRuleTag = append(reversed.RemovedRuleTag, change.RuleTag)
 		reversed.RemovedRules = append(reversed.RemovedRules, change)
