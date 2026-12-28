@@ -1,0 +1,12 @@
+services:
+  panel:
+    image: ghcr.io/mhsanaei/3x-ui:v3.2.0@sha256:1ca9ff9e4c3d143afb6e894c939a3dffdb7a434577c31c28047702de84f6322d
+    container_name: xp2p-3x-ui-v3-2-0
+    network_mode: host
+    environment:
+      XUI_ENABLE_FAIL2BAN: "false"
+    volumes:
+      - ./state:/etc/x-ui
+      - ../../../../../tests/fixtures/tls/integration-cert.pem:/etc/x-ui/fixture-cert.pem:ro
+      - ../../../../../tests/fixtures/tls/integration-key.pem:/etc/x-ui/fixture-key.pem:ro
+    restart: "no"

@@ -117,6 +117,85 @@ peak 121.6 MiB, reinforcing the need for a device-specific memory pilot.
 Initial fixture-only failures and the private-echo routing diagnosis remain
 in earlier timestamped directories. They were not counted as successful tests.
 
+## Reverse tunnel through 3x-ui
+
+`tests/host/linux/test_3xui_reverse.py` checks a client reverse channel against
+3x-ui 3.2.0 (bundled Xray 26.5.9), pinned in
+`infra/vagrant/debian12/deb-test/3x-ui/compose.v3.yaml`. It passed on
+2026-12-27 with the published XP2P 0.3.8 DEB over Trojan/TLS: forward traffic,
+reverse traffic to an address that exists only on the client, and both again
+after a client restart. XHTTP reverse, legacy clients on the same hub and other
+panel versions are not covered.
+
+Hub setup, all through the panel API (`three_x_ui_reverse_fixture.py`):
+
+1. Keep the public Trojan TLS inbound.
+2. Add a VLESS inbound on `127.0.0.1` without TLS, and set it as a fallback of
+   the Trojan inbound.
+3. Add a client to the VLESS inbound with `reverse.tag` set to the XP2P reverse
+   tag and the derived registration UUID (see the
+   [upgrade guide](xray-26.11.9-upgrade-preparation.md#external-hub-integration)).
+4. Route the traffic meant for the client network to that tag in the Xray
+   template.
+
+Connect the client with a connection link. Importing a subscription does not
+create a reverse channel.
+
+Legacy reverse is already removed from the cores bundled with 3x-ui 2.9.4 and
+later, so XP2P 0.2.9 reverse channels cannot use such a panel.
+
+## Legacy and native reverse on one 3x-ui 2.8.11 hub
+
+`tests/host/linux/test_3xui_mixed_reverse.py` runs XP2P 0.2.9 (legacy reverse)
+and 0.3.8 (VLESS reverse) clients at the same time against 3x-ui 2.8.11 (bundled
+Xray 26.2.6). It passed on 2026-12-27 on Debian 12 over Trojan/TLS: forward and
+reverse traffic for both clients, again after both clients restart, and again
+after the panel restarts its core. OpenWrt and XHTTP are not covered.
+
+This allows clients to move to the current XP2P one at a time while the panel
+stays on 2.8.11. Upgrade the panel to 2.9.4 or later only after the last legacy
+client has moved: its core has no legacy reverse.
+
+The panel version has no `reverse` client field, so the registration account
+lives in the Xray template.
+
+Panel inbound (both clients share it):
+
+- Trojan over TLS on the public port, one client per XP2P client;
+- fallback `{"dest": "127.0.0.1:16460"}`.
+
+Xray template additions:
+
+```json
+{
+  "inbounds": [{
+    "tag": "reverse-registration", "listen": "127.0.0.1", "port": 16460,
+    "protocol": "vless",
+    "settings": {"decryption": "none", "clients": [
+      {"id": "derived-reverse-uuid", "email": "reverse-account",
+       "reverse": {"tag": "new-client-reverse-tag"}}
+    ]},
+    "streamSettings": {"network": "tcp", "security": "none"}
+  }],
+  "reverse": {"portals": [
+    {"tag": "legacy-client-reverse-tag", "domain": "legacy-client-reverse-tag"}
+  ]},
+  "routing": {"rules": [
+    {"type": "field", "domain": ["full:legacy-client-reverse-tag"],
+     "user": ["legacy-client-email"], "outboundTag": "legacy-client-reverse-tag"}
+  ]}
+}
+```
+
+These are additions: keep the existing template entries, and place the rules
+before the default private-address block. Then route the traffic meant for each
+client network to its reverse tag, also before that block. The test does this
+with loopback SOCKS inbounds. Restart the core from the panel after saving.
+
+Each client keeps its own reverse tag. Moving a client changes its hub setup
+from a portal and registration rule to a VLESS account; the test does not cover
+upgrading a client in place.
+
 ## Advanced
 
 `-Package` selects another copy of the pinned package. `-KeepEnvironment` skips
