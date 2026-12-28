@@ -185,6 +185,11 @@ func applyRuntimeArtifacts(ctx context.Context, opts Options, req apply.Request,
 		}
 	}
 
+	if err := unsupportedResources(diff); err != nil {
+		logging.Info("runtime apply unsupported", "role", role, "request_id", req.ID, "reason", err.Error())
+		return RuntimeApplyUnsupported, nil
+	}
+
 	address, err := xrayapi.APIListenFromConfig(current)
 	if err != nil || strings.TrimSpace(address) == "" {
 		if err == nil {

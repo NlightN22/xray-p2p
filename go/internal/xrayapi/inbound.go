@@ -52,6 +52,9 @@ var allowedInboundCertificateFields = map[string]struct{}{
 	"keyFile":         {},
 }
 
+// ErrInboundCertificate marks a broken TLS inbound, not an unsupported shape.
+var ErrInboundCertificate = errors.New("inbound certificateFile and keyFile are required")
+
 func InboundFromMap(inbound map[string]any) (*coreconfig.InboundHandlerConfig, error) {
 	protocol, _ := inbound["protocol"].(string)
 	protocol = strings.TrimSpace(protocol)
@@ -353,7 +356,7 @@ func tlsServerSettings(raw any) (*tlsconfig.Config, error) {
 	certPath := stringFromAny(cert["certificateFile"])
 	keyPath := stringFromAny(cert["keyFile"])
 	if certPath == "" || keyPath == "" {
-		return nil, errors.New("inbound certificateFile and keyFile are required")
+		return nil, ErrInboundCertificate
 	}
 	certificate, err := os.ReadFile(certPath)
 	if err != nil {

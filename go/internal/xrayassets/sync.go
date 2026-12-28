@@ -29,7 +29,7 @@ func Sync(ctx context.Context, cfg Config, opts Options) (returnErr error) {
 	}
 	client := opts.HTTPClient
 	if client == nil {
-		owned := ownedhttp.NewClient(ownedhttp.ClientOptions{Timeout: 30 * time.Second})
+		owned := ownedhttp.NewClient(ownedhttp.ClientOptions{Timeout: downloadTimeout})
 		defer func() {
 			returnErr = errors.Join(returnErr, shutdownAssetClient(owned))
 		}()
@@ -101,7 +101,10 @@ func syncFile(ctx context.Context, client ownedhttp.Doer, file File, assetDir st
 	if file.URL == "" {
 		return nil
 	}
-	if err := download(ctx, client, file.URL, path); err != nil {
+	// A usable file exists, so a stalled refresh must not hold up xray start.
+	refreshCtx, cancel := context.WithTimeout(ctx, refreshTimeout)
+	defer cancel()
+	if err := download(refreshCtx, client, file.URL, path); err != nil {
 		logging.Warn("xray asset refresh failed; using existing file", "file", file.Name, "age", time.Since(info.ModTime()).Round(time.Second).String(), "err", err)
 		return nil
 	}

@@ -172,15 +172,15 @@ func TestTryApplyRoutingPendingAppliesInboundDiff(t *testing.T) {
 	current := []byte(`{
 		"api": {"listen": "127.0.0.1:10085"},
 		"inbounds": [
-			{"tag": "keep", "protocol": "socks"},
-			{"tag": "old", "protocol": "dokodemo-door"}
+			{"tag": "keep", "protocol": "socks", "listen": "127.0.0.1", "port": 51180, "settings": {"udp": true}},
+			{"tag": "old", "protocol": "dokodemo-door", "listen": "127.0.0.1", "port": 51181, "settings": {"address": "10.0.0.1", "port": 80, "network": "tcp"}}
 		]
 	}`)
 	candidate := []byte(`{
 		"api": {"listen": "127.0.0.1:10085"},
 		"inbounds": [
-			{"tag": "keep", "protocol": "socks"},
-			{"tag": "new", "protocol": "dokodemo-door"}
+			{"tag": "keep", "protocol": "socks", "listen": "127.0.0.1", "port": 51180, "settings": {"udp": true}},
+			{"tag": "new", "protocol": "dokodemo-door", "listen": "127.0.0.1", "port": 51182, "settings": {"address": "10.0.0.1", "port": 80, "network": "tcp"}}
 		]
 	}`)
 	writeLive(t, opts.LiveDir, current, []byte(`{"version":1}`))

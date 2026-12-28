@@ -31,6 +31,7 @@ NGINX = """server {
         client_body_timeout 1h;
         grpc_read_timeout 1h;
         grpc_send_timeout 1h;
+        grpc_set_header Host $host;
         grpc_pass grpcs://127.0.0.1:58443;
     }
     location / { return 200 "stub-page"; }
