@@ -5,12 +5,12 @@ publication of 0.3.7. No real node was touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.9
-Release commit: 9395cae5 (tag v0.3.9). OpenWrt ipk and apk packages for six
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.10
+Release commit: 68ff87ba (tag v0.3.10). OpenWrt ipk and apk packages for six
 architectures are on `artifacts`; feeds and docs are deployed.
 
-0.3.9 gates: GitHub CI green, Go tests on Windows and WSL, one background audit
-of the fronting changes, targeted Debian tests. No full host suite ran on the
+0.3.10 gates: GitHub CI green, Go tests on Windows and WSL, one background audit
+of the fixes, targeted Debian tests. No full host suite ran on the
 release commit.
 
 Open: xray-core 26.11.9 sometimes hangs at start (config read, never "started",
