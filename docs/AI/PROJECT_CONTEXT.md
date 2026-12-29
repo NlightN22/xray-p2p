@@ -11,6 +11,8 @@ architectures are on `artifacts`; feeds and docs are deployed.
 
 0.3.13 replaces the identity operation lock file with an OS lock. Gates: CI,
 Go tests on Windows and WSL, lint, one background audit; no host VM tests.
+After the release all Debian identity tests ran: 21 of 22 passed, the HA
+identity ACL test timed out once on HA commit and passed twice alone.
 0.3.12 added server split DNS (targeted Debian test, OpenWrt not tested).
 
 Follow-up from the audit: a killed identity sync leaves a pending generation
