@@ -5,9 +5,15 @@ publication of 0.3.7. No real node was touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.13
-Release commit: 22ea7628 (tag v0.3.13). OpenWrt ipk and apk packages for six
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.14
+Release commit: b661195d (tag v0.3.14). OpenWrt ipk and apk packages for six
 architectures are on `artifacts`; feeds and docs are deployed.
+
+0.3.14 keeps heartbeats out of hub routing rules (server `xp2p-control` route,
+probes without SNI, split timeouts). Gates: CI, Go tests on Windows and WSL,
+lint, background audits, Debian heartbeat tests; OpenWrt not tested on a host.
+Not checked: AB-Zavodskaya reverse on ex7; UDP packets after the first one of a
+session through `xp2p-control` (audit note).
 
 0.3.13 replaces the identity operation lock file with an OS lock. Gates: CI,
 Go tests on Windows and WSL, lint, one background audit; no host VM tests.
