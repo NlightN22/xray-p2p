@@ -137,6 +137,10 @@ func newControlHTTPClient(endpoint clientEndpointRecord, timeout time.Duration, 
 	if timeout <= 0 {
 		timeout = 3 * time.Second
 	}
+	tlsConfig := controlTLSConfig(endpoint)
+	if dialer != nil {
+		tlsConfig = ownedhttp.TunnelTLS(tlsConfig)
+	}
 	return ownedhttp.NewClient(ownedhttp.ClientOptions{
 		Timeout:               timeout,
 		DialTimeout:           timeout,
@@ -146,7 +150,7 @@ func newControlHTTPClient(endpoint clientEndpointRecord, timeout time.Duration, 
 		MaxIdleConns:          32,
 		MaxIdleConnsPerHost:   4,
 		ForceHTTP2:            true,
-		TLSConfig:             controlTLSConfig(endpoint),
+		TLSConfig:             tlsConfig,
 		Dialer:                dialer,
 	})
 }

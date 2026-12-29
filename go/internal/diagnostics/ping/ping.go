@@ -8,6 +8,7 @@ import (
 	"encoding/base32"
 	"errors"
 	"fmt"
+	"net"
 	"strconv"
 	"time"
 
@@ -84,6 +85,9 @@ func Run(ctx context.Context, target string, opts Options) (runErr error) {
 			tlsConfig.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
 				return verifyPinnedPeerCertificate(rawCerts, opts.PinnedPeerCertSHA256)
 			}
+		}
+		if opts.SocksProxy != "" && isMarkerTarget(target) {
+			tlsConfig = ownedhttp.TunnelTLS(tlsConfig)
 		}
 		client := ownedhttp.NewClient(ownedhttp.ClientOptions{
 			Timeout:   timeout,
@@ -179,6 +183,12 @@ func Run(ctx context.Context, target string, opts Options) (runErr error) {
 		return errors.New("no replies received")
 	}
 	return nil
+}
+
+// isMarkerTarget reports a diagnostics marker address routed by the tunnel.
+func isMarkerTarget(target string) bool {
+	ip := net.ParseIP(target).To4()
+	return ip != nil && ip[0] == 127 && ip[1] == 255
 }
 
 func shutdownHTTPClient(client ownedhttp.OwnedClient) error {

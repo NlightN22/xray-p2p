@@ -17,13 +17,16 @@ import (
 )
 
 // The service restarts xray-core only when the apply request handler asks for it.
+// A new port changes the control route, which reaches the running Xray via its API.
 func TestCommunicationChangeAppliesWithoutRestart(t *testing.T) {
 	load := communicationTestConfig(t)
 	root := os.Getenv("XP2P_CONFIG_ROOT")
 	certPath, keyPath := createTestCertificateFiles(t, root, "edge.example")
 	desired := config.ConfigPath(layout.ServerConfigFileName)
+	routing, apiListen := startFakeRoutingAPI(t)
 	if err := os.WriteFile(desired, []byte("[server]\nhost = \"edge.example\"\ncertificate = \""+
-		filepath.ToSlash(certPath)+"\"\nkey = \""+filepath.ToSlash(keyPath)+"\"\n"), 0o600); err != nil {
+		filepath.ToSlash(certPath)+"\"\nkey = \""+filepath.ToSlash(keyPath)+"\"\n"+
+		"[server.xray.logs.api]\nlisten = \""+apiListen+"\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	extensionsDir, err := config.DesiredExtensionsDirForRole(apply.RoleServer)
@@ -47,6 +50,7 @@ func TestCommunicationChangeAppliesWithoutRestart(t *testing.T) {
 		}
 	}
 
+	routing.load(t, artifacts.XrayJSON)
 	if _, err := ChangeCommunication(load(), CommunicationRequest{Port: "31000", Path: "/moved"}); err != nil {
 		t.Fatal(err)
 	}
@@ -56,8 +60,12 @@ func TestCommunicationChangeAppliesWithoutRestart(t *testing.T) {
 	}
 
 	xray, err := os.ReadFile(filepath.Join(liveDir, layout.XrayConfigFileName))
-	if err != nil || !bytes.Equal(xray, artifacts.XrayJSON) {
-		t.Fatalf("xray config changed: %v", err)
+	wantRoute := bytes.Replace(artifacts.XrayJSON, []byte(`"port": "62022"`), []byte(`"port": "31000,62022"`), 1)
+	if err != nil || !bytes.Equal(xray, wantRoute) {
+		t.Fatalf("only the control route may change: %v\n%s", err, xray)
+	}
+	if got := routing.controlPorts(); got != "31000-31000,62022-62022" {
+		t.Fatalf("running control route ports = %q", got)
 	}
 	data, err := os.ReadFile(filepath.Join(liveDir, layout.RuntimeMetaFileName))
 	if err != nil {

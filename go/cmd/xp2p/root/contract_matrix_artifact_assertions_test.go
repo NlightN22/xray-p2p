@@ -242,18 +242,18 @@ var (
 )
 
 var stage4HumanBaselineDigests = map[string]string{
-	"xp2p client debug bundle":       "bb0dde841263e80ef8c6591f0e61969ca15b2ed47e07708b5eef416b1ca47f77",
-	"xp2p client deploy":             "6798af6f04d8b0d11be63180dd64b412704b47dc79b3ec81a980f5a75980cb8f",
-	"xp2p client export":             "69a9693c2b968c11b256e47b71463187721685136c0ac843c92335d79cc49f18",
-	"xp2p client import":             "8cfc0a4cc4527074b3c25ddef60f287a3091695aa1947bcfc4303ac99cf814f3",
-	"xp2p client install":            "f6b9bc4ce37e09770ce79489418419ffcadc412e0047f1eee4154b9301f3a5e8",
-	"xp2p server debug bundle":       "5f2a4c3af140634a6143926529cb0c96ea5d7e1f51ad4cc6025187cab18bd321",
-	"xp2p server export":             "883180ab93132c25552c1b01a64dcb45c16f1e7c35d6612c297cb90eb8fee1dc",
-	"xp2p server identity provision": "a47aa6b8cc721f0be3e045c43e75d7682abde6c2f2d280fb402d79616542b4e4",
-	"xp2p server import":             "fa1578c36e90b20b647ff6e557ddd0dde76f857f09f995fadb2193791714a6b0",
-	"xp2p server install":            "8a75d76c5ad1d915b8c8f012883132b4ea0124aa82545dedef21651e07bc315a",
-	"xp2p server user add":           "0fb57a0f207b4f2a81f5f687d8aaa67efa3536a8d1037bbf4bf45af943438e79",
-	"xp2p server user rotate":        "093d8b41168111d6248ac8ea63286c8824a9d4b60c9e7ea12f32b7936af29497",
+	"xp2p client debug bundle":       "e085f328b35ceae45fd7e6f99b392aad7c12f32e4d47a4a89415bdd9a12b3d65",
+	"xp2p client deploy":             "070b6d8900e7ef9f4779824f3f7e52cb39d46a753e167582b72dd13e2be79d66",
+	"xp2p client export":             "f0c8b1018514bbb6becc51ac5c06b35bd4565458f1e8e88377f167e8df03beec",
+	"xp2p client import":             "e55ad9aefcc90ac9c3385e7213dc4f180e9ccdab2126c235ae7ce4074eee85e2",
+	"xp2p client install":            "1ead204a2bb79681fa55d5aa73a08b2665c0bbc239cb3b03ad7bf80f7caed088",
+	"xp2p server debug bundle":       "f684460fc6fbf28ae1d1060738ef8264bba881e5f7700ed497b480e01e01fd55",
+	"xp2p server export":             "23ddd5cfe55496c4f581a512ba34c667c53be6623a9617fd1c660d3161583d31",
+	"xp2p server identity provision": "041b977450b7ce15497541b55c1a021fc5e157aea83a4c7b31d37018f8c97d63",
+	"xp2p server import":             "4e2e673b2614e1473c3a52dc2b181f675ad70edf1bbdc155945bdd2189935f39",
+	"xp2p server install":            "0a5cda5c0f08008755c43a8014640bf5f6f725bed8cb9161b6b63791ed771614",
+	"xp2p server user add":           "ca41c36436f3673a4380dab8b1a2de0373621515328a81ee556413740dbe4e60",
+	"xp2p server user rotate":        "9596ade9063dbe833dbc4b34e8d56109587896b0f90781f52db267969093b9d8",
 }
 
 func assertStage4Human(

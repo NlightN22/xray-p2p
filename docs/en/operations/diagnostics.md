@@ -126,6 +126,14 @@ result. A full endpoint is never downgraded to `xp2p-diag` because of a `404`,
 timeout, or authentication failure. Failure stages are `marker`, `probe`,
 `report`, and `persistence`.
 
+The server keeps its own first routing rule, which sends tunnel traffic for the
+probe addresses (`127.255.0.0/16` on the communication port) to the
+`xp2p-control` outbound; that outbound only ever connects to the server itself.
+Upgraded clients also send no TLS server name with probes, so domain and geo
+rules cannot capture them; the certificate is still verified. An older client can
+still be captured if the server's routing `domain_strategy` is changed from
+`AsIs`. The `xp2p-control` outbound tag is reserved.
+
 The heartbeat `STATUS` values are:
 
 - `probing`: heartbeat support or current health is not established yet.

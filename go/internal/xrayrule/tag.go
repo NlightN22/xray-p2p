@@ -18,6 +18,10 @@ func DiagnosticsMarker(role, endpointTag string) string {
 	return tag(role, "diagnostics-marker", endpointTag)
 }
 
+func ControlChannel(role string) string {
+	return tag(role, "control-channel")
+}
+
 func ReverseDomain(role, reverseTag, endpointTag, domain string) string {
 	return tag(role, "reverse-domain", reverseTag, endpointTag, domain)
 }

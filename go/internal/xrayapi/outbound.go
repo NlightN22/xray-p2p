@@ -31,6 +31,7 @@ var allowedOutboundFields = map[string]struct{}{
 var allowedFreedomSettingsFields = map[string]struct{}{
 	"domainStrategy": {},
 	"finalRules":     {},
+	"redirect":       {},
 }
 
 var allowedTrojanSettingsFields = map[string]struct{}{
@@ -202,7 +203,11 @@ func freedomProxySettings(outbound map[string]any) (*freedomconfig.Config, error
 	if err != nil {
 		return nil, err
 	}
-	result := &freedomconfig.Config{DomainStrategy: strategy}
+	redirect, err := freedomRedirect(settings["redirect"])
+	if err != nil {
+		return nil, err
+	}
+	result := &freedomconfig.Config{DomainStrategy: strategy, DestinationOverride: redirect}
 	finalRules, err := freedomFinalRules(settings["finalRules"])
 	if err != nil {
 		return nil, err

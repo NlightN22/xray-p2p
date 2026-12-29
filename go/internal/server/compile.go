@@ -308,7 +308,10 @@ func buildServerXrayDoc(xrayCfg xrayconfig.ServerXrayConfig, desired desiredServ
 	}); err != nil {
 		return nil, err
 	}
-	if err := extensions.PreserveManagedEgress(doc, xrayCfg.DirectOutbound.Tag, directRandomTagWindows, directUDPTagWindows); err != nil {
+	if err := applyControlRoute(doc, cfg.Server, xrayCfg.Inbounds.Trojan.Tag); err != nil {
+		return nil, err
+	}
+	if err := extensions.PreserveManagedEgress(doc, xrayCfg.DirectOutbound.Tag, directRandomTagWindows, directUDPTagWindows, controlOutboundTag); err != nil {
 		return nil, err
 	}
 	if err := extensions.ApplyVLESSReverse(doc, "portals", activeReverseTags); err != nil {

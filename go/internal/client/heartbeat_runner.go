@@ -156,9 +156,6 @@ func (r *heartbeatRunner) runOnce(ctx context.Context) {
 }
 
 func (r *heartbeatRunner) pingEndpoint(parent context.Context, endpoint clientEndpointRecord, index int) {
-	ctx, cancel := context.WithTimeout(parent, r.timeout)
-	defer cancel()
-
 	targetHost, err := markerIPForIndex(index)
 	if err != nil {
 		logging.Warn("client heartbeat marker allocation failed", "host", endpoint.Hostname, "tag", endpoint.Tag, "err", err)
@@ -171,12 +168,19 @@ func (r *heartbeatRunner) pingEndpoint(parent context.Context, endpoint clientEn
 	client := r.heartbeatControlClient(endpoint)
 	capability := r.store.Capability(endpointID)
 	if capability != heartbeat.CapabilityXP2PHeartbeat {
-		discovered, discoverErr := discoverHeartbeatCapability(ctx, targetHost, port, client)
+		discoverCtx, discoverCancel := context.WithTimeout(parent, r.timeout)
+		discovered, discoverErr := discoverHeartbeatCapability(discoverCtx, targetHost, port, client)
+		discoverCancel()
 		if discoverErr == nil {
 			capability = discovered
+		} else {
+			logging.Debug("client heartbeat capability discovery failed", "tag", endpoint.Tag, "err", discoverErr)
 		}
 	}
-	if err := ping.Run(ctx, targetHost, ping.Options{
+	// Discovery, probe and report each get a full timeout: a slow earlier step must not starve the next.
+	pingCtx, pingCancel := context.WithTimeout(parent, r.timeout)
+	defer pingCancel()
+	if err := ping.Run(pingCtx, targetHost, ping.Options{
 		Count:                1,
 		Timeout:              r.timeout,
 		Port:                 port,
@@ -208,11 +212,13 @@ func (r *heartbeatRunner) pingEndpoint(parent context.Context, endpoint clientEn
 		RTTValid:   true,
 	}
 	if err := completeHeartbeatCheck(capability, func() error {
-		return postHeartbeat(ctx, targetHost, port, endpoint, endpoint.Password, payload, r.socks, client)
+		reportCtx, reportCancel := context.WithTimeout(parent, r.timeout)
+		defer reportCancel()
+		return postHeartbeat(reportCtx, targetHost, port, endpoint, endpoint.Password, payload, r.socks, client)
 	}); err != nil {
 		logging.Debug("client heartbeat report failed", "host", endpoint.Hostname, "tag", endpoint.Tag, "err", err)
 		r.recordHeartbeatFailure(endpoint)
-		entry, persisted := r.updateLocalHeartbeatAttempt(endpoint, endpointID, boolPointer(false), rttMillis, true, heartbeat.CapabilityXP2PHeartbeat, heartbeat.FailureStageReport, err.Error())
+		entry, persisted := r.updateLocalHeartbeatAttempt(endpoint, endpointID, boolPointer(false), rttMillis, true, capability, heartbeat.FailureStageReport, err.Error())
 		r.recordHeartbeatHealth(endpoint, entry, persisted)
 		return
 	}
