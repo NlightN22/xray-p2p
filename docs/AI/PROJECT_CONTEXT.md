@@ -5,13 +5,16 @@ publication of 0.3.7. No real node was touched.
 
 ## Published result
 
-Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.12
-Release commit: 8acaa2b6 (tag v0.3.12). OpenWrt ipk and apk packages for six
+Stable release: https://github.com/NlightN22/xray-p2p/releases/tag/v0.3.13
+Release commit: 22ea7628 (tag v0.3.13). OpenWrt ipk and apk packages for six
 architectures are on `artifacts`; feeds and docs are deployed.
 
-0.3.12 adds server split DNS (`[server.dns]`). Gates: GitHub CI green, Go tests
-on Windows and WSL, lint, one background audit, a targeted Debian test. No full
-host suite ran on the release commit; OpenWrt was not tested.
+0.3.13 replaces the identity operation lock file with an OS lock. Gates: CI,
+Go tests on Windows and WSL, lint, one background audit; no host VM tests.
+0.3.12 added server split DNS (targeted Debian test, OpenWrt not tested).
+
+Follow-up from the audit: a killed identity sync leaves a pending generation
+until the next successful sync; recovering it at lock entry is not done.
 
 Open: xray-core 26.11.9 sometimes hangs at start (config read, never "started",
 health check fails after 30s). Seen once per full Debian run, in different
