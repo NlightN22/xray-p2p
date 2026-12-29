@@ -297,8 +297,10 @@ directory API.
 ## Transactions and recovery
 
 Identity operations are serialized by a server-wide identity operation lock.
-The lock covers sync, provisioning, provider changes, and identity-dependent
-redirect changes.
+The lock covers synchronization and provisioning.
+
+The lock is released when its process exits, also after a crash or kill. An
+operation that waits logs a warning after 30 seconds and fails after 10 minutes.
 
 Runtime-capable operations follow the same strict apply flow as other server
 changes:

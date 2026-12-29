@@ -4,52 +4,49 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/NlightN22/xray-p2p/go/internal/apply"
 	"github.com/NlightN22/xray-p2p/go/internal/config"
+	"github.com/NlightN22/xray-p2p/go/internal/logging"
+)
+
+const (
+	lockWarnAfter = 30 * time.Second
+	lockTimeout   = 10 * time.Minute
 )
 
 type OperationLock struct {
-	path string
+	path            string
+	warnAfter, wait time.Duration
 }
 
+// DefaultOperationLock uses a file of its own: releases up to 0.3.12 treat the
+// mere existence of operation.lock as held, so it is not reused.
 func DefaultOperationLock() OperationLock {
-	return OperationLock{path: filepath.Join(config.IdentityStateDir(), "operation.lock")}
+	return OperationLock{path: filepath.Join(config.IdentityStateDir(), "operation.flock"), warnAfter: lockWarnAfter, wait: lockTimeout}
 }
 
+// With runs fn while no other process runs an identity operation.
 func (l OperationLock) With(ctx context.Context, fn func() error) error {
-	release, err := l.Acquire(ctx)
-	if err != nil {
-		return err
+	if l.path == "" {
+		return errors.New("identity operation lock path is empty")
 	}
-	defer release()
-	return fn()
-}
-
-func (l OperationLock) Acquire(ctx context.Context) (func(), error) {
-	path := filepath.Clean(l.path)
-	if path == "." || path == "" {
-		return nil, errors.New("identity operation lock path is empty")
+	waiting, cancel := context.WithTimeout(ctx, l.wait)
+	defer cancel()
+	warning := time.AfterFunc(l.warnAfter, func() {
+		logging.Warn("waiting for another identity operation to finish", "lock", l.path)
+	})
+	defer warning.Stop()
+	entered := false
+	err := apply.WithFileLock(waiting, filepath.Clean(l.path), func() error {
+		entered = true
+		warning.Stop()
+		return fn()
+	})
+	if !entered && ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("another identity operation is still running after %s", l.wait)
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return nil, fmt.Errorf("ensure identity lock dir: %w", err)
-	}
-	for {
-		file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-		if err == nil {
-			_, _ = file.WriteString(time.Now().UTC().Format(time.RFC3339Nano) + "\n")
-			_ = file.Close()
-			return func() { _ = os.Remove(path) }, nil
-		}
-		if !errors.Is(err, os.ErrExist) {
-			return nil, fmt.Errorf("acquire identity operation lock: %w", err)
-		}
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(100 * time.Millisecond):
-		}
-	}
+	return err
 }

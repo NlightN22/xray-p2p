@@ -20,7 +20,7 @@ func lockRoleFile(ctx context.Context, file *os.File) error {
 			return nil
 		}
 		if !errors.Is(err, windows.ERROR_LOCK_VIOLATION) {
-			return fmt.Errorf("apply: acquire role lock: %w", err)
+			return fmt.Errorf("apply: acquire lock: %w", err)
 		}
 		select {
 		case <-ctx.Done():
